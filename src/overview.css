@@ -8,10 +8,8 @@
 @media screen {
   body {
     padding-left: var(--side);
-    background:
-      radial-gradient(ellipse 65% 490px at 42% -8%, #afe1de, transparent),
-      linear-gradient(172deg, #d2eeed, #f4f8f6 70%);
-    background-attachment: fixed;
+    background: linear-gradient(to bottom, #000 0%, #fff 100%) top center / 100%
+      max(690px, 85vh) no-repeat #fff;
     min-height: 100vh;
   }
   .topNav {
@@ -589,24 +587,41 @@ a.priority:hover {
 }
 @media screen {
   :root {
-    color-scheme: dark;
-    --ink: #f1f3f3;
-    --quiet: #a2a9ae;
-    --line: #292b2d;
-    --accent: #5dbce8;
-    --hot: #f39064;
-    --green: #8cdac6;
-    --panel: #0c0d0e;
-    --field: #17191b;
+    color-scheme: light;
+    --panel: #fff;
+    --field: #f7f9fa;
   }
   body {
     padding: 0;
-    background: #000;
     color: var(--ink);
     font-weight: 500;
   }
+  .topNav,
+  .strip,
+  .mast {
+    --ink: #fff;
+    --quiet: #ebedee;
+    --line: #ffffff40;
+    --green: #8cdac6;
+  }
+  .mast h1 {
+    color: white;
+  }
   .topNav {
     border-bottom: 1px solid var(--line);
+  }
+  .strip select {
+    background: transparent;
+  }
+  .strip option {
+    color: #182d31;
+    background: white;
+  }
+  main.wrap {
+    background: #f6f8f8;
+    padding: clamp(16px, 2.5vw, 36px);
+    border-radius: 12px;
+    margin-top: 0;
   }
   .topNav .bar,
   .strip .bar,
@@ -657,10 +672,7 @@ a.priority:hover {
     height: 46px;
     gap: 18px;
   }
-  .strip select,
-  .dataset select {
-    background: #000;
-  }
+
   .strip label + label,
   .mast p span {
     border-color: var(--line);
@@ -720,7 +732,7 @@ a.priority:hover {
   .studio details input {
     border-radius: 5px;
     background: var(--field);
-    border: 1px solid #34373a;
+    border: 1px solid #d7dfde;
     color: var(--ink);
     font-size: 12px;
     font-weight: 600;
@@ -733,9 +745,15 @@ a.priority:hover {
   .commands a,
   .intake button:not(.plain):enabled,
   .export:enabled {
-    color: #051812;
+    color: white;
     background: var(--green);
     border-color: transparent;
+  }
+  .commands button {
+    color: #182d31;
+  }
+  .commands a {
+    color: #0a3027;
   }
   .commands > *:hover,
   .tileTitle :is(a, button):hover,
@@ -780,7 +798,7 @@ a.priority:hover {
     width: 65%;
     max-width: 16px;
     border-radius: 2px 2px 0 0;
-    background: #67b9a8;
+    background: #318f81;
   }
   .dotGraph button:hover,
   .dotGraph button:focus-visible {
@@ -788,7 +806,7 @@ a.priority:hover {
   }
   .dotGraph button:hover span,
   .dotGraph button:focus-visible span {
-    background: #b4ffeb;
+    background: #0b5149;
   }
   .ticks {
     margin-left: 38px;
@@ -826,7 +844,7 @@ a.priority:hover {
     color: var(--green);
   }
   .benchmark > div {
-    background: #242729;
+    background: #e9eeed;
     height: 6px;
     border-radius: 1px;
   }
@@ -835,7 +853,7 @@ a.priority:hover {
     background: #868e95;
   }
   .benchmark:nth-of-type(2) > div > div {
-    background: #76c8b6;
+    background: #268675;
   }
   .benchmark:last-child > div > div {
     background: #59646c;
@@ -859,8 +877,8 @@ a.priority:hover {
   .task:not(.labels):hover,
   .records button:hover,
   .intake input:hover {
-    background: #1c2021;
-    color: white;
+    background: #eef6f4;
+    color: var(--ink);
   }
   .overview footer {
     margin-top: 22px;
@@ -870,126 +888,20 @@ a.priority:hover {
     margin: 0 auto 16px;
     height: calc(100dvh - 130px);
   }
-  .explorer .dataset,
-  .dataset select,
-  .register,
-  .planner,
-  .surface,
-  .paper {
-    background: var(--panel);
+  .explorer .dataset select {
+    background: white;
   }
-  .regHead span,
-  .filters button,
-  .columns,
-  .keyline,
-  .task.labels,
-  .intake th,
-  .copy p,
-  .bottom p,
-  .foot,
-  .notice,
-  .tools p,
-  .studio label,
-  .detail p,
-  .planner p,
-  .readout,
+  .studio article.sheet {
+    border-top: 4px solid var(--green);
+  }
   .replay .readout {
-    color: var(--quiet);
+    background: #edf4f1;
   }
-  .filters [aria-pressed="true"],
-  .keyline b,
-  .readout strong,
-  .replay .readout strong,
-  .noTasks b {
-    color: var(--ink);
-  }
-  .columns,
-  .task.labels,
-  .intake th,
-  .intake .tag,
-  .intake .tag.low,
-  .replay .readout,
-  .studio article p,
-  .readout,
-  .tools input[type="file"]::file-selector-button,
-  .coverage > div > div,
-  .credit,
-  .fit,
-  .emptyMap {
-    background: var(--field);
-    color: var(--ink);
-    border-color: var(--line);
-  }
-  .intake .tag.high,
-  .intake [aria-invalid="true"],
-  .intake .tag.bad,
-  .intake [role="status"],
-  .confidence {
-    background: #321d15;
-    color: #ffbd99;
-  }
-  .intake .tag.low,
-  .replay [role="status"],
-  .records button[aria-pressed="true"] {
-    background: #122a24;
-    color: #b4e9d9;
-  }
-  .intake .tag {
-    border-radius: 4px;
-  }
-  .intake button.plain,
-  .actions a,
-  .studio article strong,
-  .tools small,
-  .tools a,
-  .studio summary,
-  .copy small,
-  .studio details summary {
-    color: var(--green);
-  }
-  .locked {
-    border-color: #616865;
-    color: var(--ink);
-  }
-  .geo {
-    background-color: #10171b;
-    background-image:
-      linear-gradient(#ffffff0d 1px, transparent 1px),
-      linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
-  }
-  .locality {
-    color: #e9edef;
-    text-shadow:
-      0 1px 3px #000,
-      1px 1px 1px black,
-      -1px -1px 1px black;
-  }
-  .leaflet-control-zoom a,
-  .leaflet-control-scale-line {
-    background: #1a2228;
-    color: white;
-    text-shadow: none;
-    border-color: #464e51;
-  }
-  .leaflet-control-zoom a:hover {
-    background: #354044;
-  }
-  .explorer .planned {
-    background: none;
-    border-color: white;
-  }
-  .coverage > div:first-of-type > div > div {
-    background: var(--green);
-  }
-  input {
-    accent-color: #6abca9;
-  }
-  select option {
-    color: var(--ink);
-    background: #141718;
+  .overview footer {
+    color: #394644;
   }
   :focus-visible {
-    outline-color: var(--green);
+    outline-color: #268675;
   }
 }
 @media screen and (max-width: 1000px) {
