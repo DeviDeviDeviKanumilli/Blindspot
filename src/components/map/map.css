@@ -309,9 +309,6 @@
 .aq-map-surface .leaflet-interactive {
   cursor: pointer;
 }
-.aq-offline-svg {
-  pointer-events: none;
-}
 .aq-map-tooltip {
   color: #27483e;
   font:

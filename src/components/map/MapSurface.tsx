@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import {
   CircleMarker,
   MapContainer,
-  SVGOverlay,
+  Polyline,
   Tooltip,
   useMap,
   useMapEvents,
@@ -12,10 +12,11 @@ import {
 import type { Measurement, WaterSource } from "../../types/aquifer";
 
 const initialCenter: [number, number] = [23.79, 90.4];
-const offlineBounds: [[number, number], [number, number]] = [
-  [20.5, 88.0],
-  [26.7, 92.8],
-];
+const gridStyle = {
+  color: "#8fa89a",
+  opacity: 0.62,
+  weight: 1,
+};
 
 const colors = {
   low: "#0c806c",
@@ -31,42 +32,62 @@ function tier(value: number | undefined): keyof typeof colors {
   return "high";
 }
 
-function OfflineBackdrop() {
+function gridCoordinates(min: number, max: number): number[] {
+  const target = (max - min) / 7;
+  if (!Number.isFinite(target) || target <= 0) return [];
+  const unit = 10 ** Math.floor(Math.log10(target));
+  const step =
+    ([1, 2, 5, 10].find((factor) => factor * unit >= target) ?? 10) * unit;
+  const coordinates: number[] = [];
+  for (
+    let index = Math.ceil(min / step);
+    index <= Math.floor(max / step);
+    index++
+  ) {
+    coordinates.push(index * step);
+  }
+  return coordinates;
+}
+
+function CoordinateGrid() {
+  const map = useMap();
+  const [bounds, setBounds] = useState(() => map.getBounds());
+  useMapEvents({
+    moveend: () => setBounds(map.getBounds()),
+    resize: () => setBounds(map.getBounds()),
+  });
+  const south = bounds.getSouth();
+  const north = bounds.getNorth();
+  const west = bounds.getWest();
+  const east = bounds.getEast();
+
   return (
-    <SVGOverlay
-      bounds={offlineBounds}
-      pane="tilePane"
-      attributes={{
-        className: "aq-offline-svg",
-        viewBox: "0 0 1000 720",
-        preserveAspectRatio: "none",
-      }}
-    >
-      <defs>
-        <pattern
-          id="aq-coordinate-grid"
-          width="100"
-          height="100"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d="M 100 0 L 0 0 0 100"
-            fill="none"
-            stroke="#dce5de"
-            strokeWidth="1"
-          />
-          <circle cx="0" cy="0" r="2" fill="#cbd8cf" />
-        </pattern>
-      </defs>
-      <rect x="0" y="0" width="1000" height="720" fill="#f1f5ef" />
-      <rect
-        x="0"
-        y="0"
-        width="1000"
-        height="720"
-        fill="url(#aq-coordinate-grid)"
-      />
-    </SVGOverlay>
+    <>
+      {gridCoordinates(south, north).map((latitude) => (
+        <Polyline
+          key={`lat-${latitude}`}
+          pane="tilePane"
+          interactive={false}
+          positions={[
+            [latitude, west],
+            [latitude, east],
+          ]}
+          pathOptions={gridStyle}
+        />
+      ))}
+      {gridCoordinates(west, east).map((longitude) => (
+        <Polyline
+          key={`lon-${longitude}`}
+          pane="tilePane"
+          interactive={false}
+          positions={[
+            [south, longitude],
+            [north, longitude],
+          ]}
+          pathOptions={gridStyle}
+        />
+      ))}
+    </>
   );
 }
 
@@ -190,7 +211,7 @@ export default function MapSurface({
         attributionControl={false}
         zoomControl
       >
-        <OfflineBackdrop />
+        <CoordinateGrid />
         <ViewportMarkers
           sources={sources}
           readings={readings}
