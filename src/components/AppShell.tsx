@@ -2,7 +2,8 @@ import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   Waves,
-  LayoutDashboard,
+  LayoutGrid,
+  MapPinned,
   History,
   PanelsTopLeft,
   Files,
@@ -10,12 +11,13 @@ import {
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 const labels = {
-  map: "Dashboard",
+  overview: "Overview",
+  map: "Well explorer",
   ingest: "Import data",
   replay: "Replay",
   cards: "Field cards",
 };
-const icons = [LayoutDashboard, Files, History, PanelsTopLeft];
+const icons = [LayoutGrid, MapPinned, Files, History, PanelsTopLeft];
 type Page = keyof typeof labels;
 export default function AppShell({
   pages,
@@ -49,17 +51,17 @@ export default function AppShell({
     };
   }, []);
   const keys = Object.keys(labels) as Page[];
-  const page = keys.find((k) => "#" + k === hash) ?? "map";
+  const page = keys.find((k) => "#" + k === hash.split("/")[0]) ?? "overview";
   return (
     <>
-      <header>
+      <header className="topNav">
         <div className="wrap bar">
           <strong>
             <Waves size={32} />
             Aquifer
           </strong>
-          <small>Workspace</small>
-          <nav>
+
+          <nav className="primary">
             {keys.map((k, i) => {
               const Icon = icons[i];
               return (
@@ -74,27 +76,31 @@ export default function AppShell({
               );
             })}
           </nav>
-          <svg className="tides" viewBox="0 0 220 170" aria-hidden="true">
-            {Array.from({ length: 25 }, (_, i) => (
-              <path
-                key={i}
-                d={`M-10 ${15 + 4 * i} C65 ${130 + 2 * i},135 ${-60 + 7 * i},230 ${53 + 4 * i}`}
-                fill="none"
-                stroke="currentColor"
-              />
-            ))}
-          </svg>
           <span className="network">
             {online ? "Online" : "Offline"}
             {cached ? " · Cached" : ""}
           </span>
         </div>
       </header>
+      <nav className="rail" aria-label="Views">
+        {keys.map((k, i) => {
+          const Icon = icons[i];
+          return (
+            <a
+              key={k}
+              title={labels[k]}
+              aria-label={labels[k]}
+              href={"#" + k}
+              aria-current={page === k ? "page" : undefined}
+            >
+              <Icon />
+            </a>
+          );
+        })}
+      </nav>
       <div className="strip">
         <div className="wrap bar">
-          <b className="crumb">
-            Workspace <i>/</i> {labels[page]}
-          </b>
+          <b className="crumb">Survey settings</b>
           <SlidersHorizontal />
           <a className="counter" href="#replay">
             {workspace.plans.filter((p) => p.status === "suspended").length}{" "}
@@ -138,7 +144,15 @@ export default function AppShell({
           </label>
         </div>
       </div>
-      <main className="wrap">
+      <main
+        className={
+          page === "map"
+            ? "workspace"
+            : page === "overview"
+              ? "dashboardHome"
+              : "wrap"
+        }
+      >
         {keys.map((k) => (
           <div key={k} hidden={page !== k}>
             {k === "ingest" || k === "replay" || k === page ? pages[k] : null}

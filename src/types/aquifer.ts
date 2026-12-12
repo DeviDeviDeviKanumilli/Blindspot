@@ -20,7 +20,7 @@ export interface Measurement {
   readonly original_unit: string;
   readonly normalized_ug_l: number;
   readonly collection_date: string;
-  readonly method: "lab" | "field_kit" | "user_entry";
+  readonly method: "lab" | "institutional" | "field_kit" | "user_entry";
   readonly verification_status: "verified" | "pending_review";
   readonly dataset_id: string;
 }

@@ -67,6 +67,18 @@ export default function Replay({ settings }: { settings: Settings }) {
     [error, say] = useState("");
   const [report, show] = useState<InvalidationReport>(),
     [level, edit] = useState("85");
+  const [scope, filter] = useState("all"),
+    [term, search] = useState("");
+  const tasks = local.tasks
+    .filter(
+      (t) =>
+        (scope === "all" || t.status === scope) &&
+        t.source_id.toLowerCase().includes(term.toLowerCase().trim()),
+    )
+    .sort(
+      (a, b) =>
+        a.priority - b.priority || a.source_id.localeCompare(b.source_id),
+    );
   const summary = transitions[settings.threshold];
   const changes = pairs.filter(
     (p) => p.before > settings.threshold !== p.after > settings.threshold,
@@ -224,8 +236,12 @@ export default function Replay({ settings }: { settings: Settings }) {
           ) : (
             <>
               <p>
-                Community well history ·{" "}
-                {history.map((m) => m.normalized_ug_l).join(" → ")} µg/L
+                Community well history{" "}
+                {history.map((m) => (
+                  <span className="historyLine" key={m.measurement_id}>
+                    {m.collection_date} · {m.normalized_ug_l} µg/L
+                  </span>
+                ))}
               </p>
               <label>
                 New reading (µg/L)
@@ -264,14 +280,31 @@ export default function Replay({ settings }: { settings: Settings }) {
       <div className="sheet queue">
         <div className="head">
           <h2>Field verification queue</h2>
-          {local.tasks.length} tasks
+          <span>
+            {tasks.length} of {local.tasks.length}
+          </span>
+          <select
+            aria-label="Task status"
+            value={scope}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="all">All tasks</option>
+            <option value="open">Open</option>
+            <option value="completed">Completed</option>
+          </select>
+          <input
+            aria-label="Find task"
+            placeholder="Find well ID"
+            value={term}
+            onChange={(e) => search(e.target.value)}
+          />
           <button
-            disabled={!local.tasks.length}
-            onClick={() => csv("fieldwork", local.tasks)}
+            disabled={!tasks.length}
+            onClick={() => csv("fieldwork", tasks)}
           >
             Export CSV
           </button>
-          <button disabled={!local.tasks.length} onClick={() => window.print()}>
+          <button disabled={!tasks.length} onClick={() => window.print()}>
             Print manifest / PDF
           </button>
         </div>
@@ -287,10 +320,24 @@ export default function Replay({ settings }: { settings: Settings }) {
             </div>
           </div>
         )}
-        {local.tasks.map((t) => (
-          <div key={t.task_id} className="foot">
-            {t.source_id} · {t.reason.replaceAll("_", " ")} ·{" "}
-            {t.affected_plans_count} affected plans · {t.status}{" "}
+        {local.tasks.length > 0 && !tasks.length && (
+          <p className="noTasks">No matching tasks</p>
+        )}
+        {tasks.length > 0 && (
+          <div className="task labels">
+            <span>Well ID</span>
+            <span>Reason</span>
+            <span>Plans</span>
+            <span>Status</span>
+            <span>Action</span>
+          </div>
+        )}
+        {tasks.map((t) => (
+          <div key={t.task_id} className="task">
+            <b>{t.source_id}</b>
+            <span>{t.reason.replaceAll("_", " ")}</span>
+            <span>{t.affected_plans_count}</span>
+            <span>{t.status}</span>
             <button
               onClick={() =>
                 db.verificationTasks.update(t.task_id, {

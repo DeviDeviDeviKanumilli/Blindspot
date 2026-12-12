@@ -1,3 +1,4 @@
+import { stale } from "../engine/spatial";
 import { extractText } from "../ai/ocrExtractor";
 import { useRef, useState } from "react";
 import {
@@ -12,7 +13,7 @@ import {
 import Papa from "papaparse";
 import type { Settings, Batch } from "../types/aquifer";
 import { rowSchema, validateBatch } from "../engine/validation";
-import Landscape from "../components/Landscape";
+
 const columns = [
   "source_id",
   "latitude",
@@ -37,6 +38,9 @@ export default function Ingest({
   settings: Settings;
   onApprove: (batch: Batch) => Promise<void>;
 }) {
+  const [words, confidence] = useState<{ text: string; confidence: number }[]>(
+    [],
+  );
   const [ocr, show] = useState("");
   const [notes, note] = useState("");
   const file = useRef<HTMLInputElement>(null);
@@ -49,6 +53,7 @@ export default function Ingest({
   const invalid = rows.filter((r) => !rowSchema.safeParse(r).success).length;
   function replace(next: Row[], label: string) {
     show("");
+    confidence([]);
     note("");
     set(next);
     title(label);
@@ -59,7 +64,7 @@ export default function Ingest({
     if (!f || busy) return;
     lock(true);
     try {
-      if (f.type.startsWith("image/")) {
+      if (f.type.startsWith("image/") || /\.pdf$/i.test(f.name)) {
         say("Reading the image on this device…");
         const scan = await extractText(f);
         const find = (re: RegExp) => scan.text.match(re)?.[1] || "";
@@ -78,6 +83,7 @@ export default function Ingest({
           ],
           f.name,
         );
+        confidence(scan.words);
         show(scan.text || "No text detected. Fill in the row manually.");
         note(
           "OCR confidence " +
@@ -86,7 +92,45 @@ export default function Ingest({
         );
         return;
       }
-      const result = Papa.parse<Record<string, string>>(await f.text(), {
+      let content = await f.text();
+      if (/\.(geojson|json)$/i.test(f.name)) {
+        const geo = JSON.parse(content);
+        if (
+          geo.type !== "FeatureCollection" ||
+          !Array.isArray(geo.features) ||
+          !geo.features.length
+        )
+          throw Error("Use a GeoJSON FeatureCollection of well points.");
+        content = Papa.unparse(
+          geo.features.map(
+            (item: {
+              geometry: { type: string; coordinates: number[] };
+              properties: Record<string, unknown>;
+            }) => {
+              if (
+                item.geometry?.type !== "Point" ||
+                !item.geometry.coordinates.slice(0, 2).every(Number.isFinite)
+              )
+                throw Error(
+                  "Use Point geometry with numeric longitude and latitude.",
+                );
+              return {
+                longitude: item.geometry.coordinates[0],
+                latitude: item.geometry.coordinates[1],
+                ...Object.fromEntries(
+                  Object.entries(item.properties ?? {}).filter(
+                    ([key]) =>
+                      !/^(lat|latitude|lng|lon|longitude|gps_n|gps_e)$/i.test(
+                        key,
+                      ),
+                  ),
+                ),
+              };
+            },
+          ),
+        );
+      }
+      const result = Papa.parse<Record<string, string>>(content, {
         header: true,
         skipEmptyLines: "greedy",
         transform: (s) => s.trim(),
@@ -97,9 +141,11 @@ export default function Ingest({
           re.test(k.toLowerCase().replace(/[^a-z0-9µμ]/g, "")),
         ) || "";
       const mapping = {
-        source_id: match(/^(sourceid|wellid|id|station)$/),
-        latitude: match(/^(lat|latitude)$/),
-        longitude: match(/^(lon|lng|longitude)$/),
+        source_id: match(
+          /^(sourceid|wellid|well|tubewell|tubewellid|id|station)$/,
+        ),
+        latitude: match(/^(lat|latitude|gpsn)$/),
+        longitude: match(/^(lon|lng|longitude|gpse)$/),
         arsenic: match(/^(arsenic|as)([muµμ]gl|ppb)?$/),
         unit: match(/^(unit|units|originalunit)$/),
         collection_date: match(/^(collectiondate|date|testdate|sampledate)$/),
@@ -188,11 +234,12 @@ export default function Ingest({
           load(e.dataTransfer.files[0]);
         }}
       >
-        <Landscape />
         <div className="copy">
-          <small>GROUNDWATER MONITORING</small>
           <h1>Import well data</h1>
-          <p>Drop a CSV or a lab sheet image here to review readings.</p>
+          <p>
+            Drop a CSV, GeoJSON, single-page PDF or lab photo here. Check each
+            reading before saving.
+          </p>
           <div className="actions">
             <button disabled={busy} onClick={() => file.current?.click()}>
               <Upload />
@@ -201,13 +248,34 @@ export default function Ingest({
             <input
               type="file"
               hidden
-              accept=".csv,text/csv,image/png,image/jpeg"
+              accept=".csv,.geojson,.json,.pdf,text/csv,image/png,image/jpeg"
               ref={file}
               onChange={(e) => {
                 load(e.target.files?.[0]);
                 e.target.value = "";
               }}
             />
+            <button
+              disabled={busy}
+              className="plain"
+              onClick={() =>
+                replace(
+                  [
+                    {
+                      source_id: "",
+                      latitude: "",
+                      longitude: "",
+                      unit: "µg/L",
+                      arsenic: "",
+                      collection_date: "",
+                    },
+                  ],
+                  "Manual entry",
+                )
+              }
+            >
+              Enter one reading
+            </button>
             <a
               download="aquifer-template.csv"
               href={
@@ -285,6 +353,22 @@ export default function Ingest({
                             );
                           }}
                         />
+                        {ocr && (
+                          <small className="confidence">
+                            {r[c]
+                              ? words.find((w) => w.text === r[c])
+                                  ?.confidence != null
+                                ? "OCR " +
+                                  words.find((w) => w.text === r[c])!
+                                    .confidence +
+                                  "% · Review"
+                                : "Review"
+                              : "Missing"}
+                          </small>
+                        )}
+                        {c === "collection_date" && r[c] && stale(r[c]) && (
+                          <small className="confidence">Retest needed</small>
+                        )}
                       </td>
                     ))}
                     <td>

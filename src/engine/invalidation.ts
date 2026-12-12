@@ -6,7 +6,7 @@ import type {
   InterventionPlan,
   VerificationTask,
 } from "../types/aquifer";
-import { latest, accessible, distanceMeters } from "./spatial";
+import { latest, stale, accessible, distanceMeters } from "./spatial";
 export async function applyBatch(
   batch: Batch,
   settings: Settings,
@@ -31,7 +31,14 @@ export async function applyBatch(
     const suspended_plan_ids: string[] = [],
       replacements: InterventionPlan[] = [],
       tasks: VerificationTask[] = [];
-    for (const m of batch.measurements) {
+    const changed = new Set(
+      batch.measurements
+        .filter((m) => m.analyte === "arsenic")
+        .map((m) => m.source_id),
+    );
+    for (const id of changed) {
+      const m = levels.get(id)!;
+
       const plans = await db.interventionPlans
         .where("candidate_source_id")
         .equals(m.source_id)
@@ -43,7 +50,12 @@ export async function applyBatch(
         )
         .toArray();
       const exceeded = m.normalized_ug_l > settings.threshold;
-      if (!exceeded && m.verification_status === "verified") continue;
+      if (
+        !exceeded &&
+        m.verification_status === "verified" &&
+        !stale(m.collection_date)
+      )
+        continue;
       for (const p of plans) {
         await db.interventionPlans.update(p.plan_id, { status: "suspended" });
         suspended_plan_ids.push(p.plan_id);
@@ -61,7 +73,7 @@ export async function applyBatch(
               accessible(s) &&
               test?.verification_status === "verified" &&
               test.normalized_ug_l <= settings.threshold &&
-              Date.now() - Date.parse(test.collection_date) < 365 * 86400000
+              !stale(test.collection_date)
             );
           })
           .map((s) => ({ s, d: distanceMeters(demand, s) }))
@@ -87,7 +99,11 @@ export async function applyBatch(
         priority: plans.length ? 1 : 2,
         affected_plans_count: plans.length,
         status: "open",
-        reason: exceeded ? "threshold_exceeded" : "missing_permission",
+        reason: exceeded
+          ? "threshold_exceeded"
+          : stale(m.collection_date)
+            ? "stale_test"
+            : "missing_permission",
       });
     }
     await db.interventionPlans.bulkAdd(replacements);

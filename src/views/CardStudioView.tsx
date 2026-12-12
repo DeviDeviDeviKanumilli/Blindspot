@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Printer, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 import { useWorkspace } from "../data/workspace";
-import { latest } from "../engine/spatial";
+import { stale, latest } from "../engine/spatial";
 import { draftLanguage } from "../ai/languageDrafter";
 import packs from "../data/lang_packs/cards.json";
 import { csv } from "../components/export";
@@ -14,6 +14,8 @@ export default function Cards({ settings }: { settings: Settings }) {
     [size, layout] = useState("A4"),
     [target, to] = useState("es"),
     [message, say] = useState("");
+  const [reviewer, sign] = useState(""),
+    [locale, packLocale] = useState("");
   const [draft, save] = useState<Record<string, string>>();
   const t = lang === "Draft" ? draft! : packs[lang as keyof typeof packs];
   const levels = latest(local.measurements);
@@ -84,7 +86,16 @@ export default function Cards({ settings }: { settings: Settings }) {
               : "≤ At or below"}{" "}
           {settings.threshold} µg/L
         </div>
+        {item.status === "suspended" && (
+          <b>Plan suspended · Request a new field check.</b>
+        )}
+        {stale(item.date || "") && <b> Retest needed.</b>}
         <p>{t.warning}</p>
+        <div className="locked">
+          IMPORTANT: This card covers arsenic only. Lower arsenic does NOT
+          guarantee this water is safe from bacteria, pathogens, fluoride, or
+          other untested contaminants. Retest periodically.
+        </div>
       </article>
     );
   }
@@ -134,6 +145,8 @@ export default function Cards({ settings }: { settings: Settings }) {
             onClick={async () => {
               try {
                 save(await draftLanguage(target, packs.English));
+                packLocale(target);
+                sign("");
                 set("Draft");
                 say("Needs native speaker review");
               } catch (e) {
@@ -143,6 +156,61 @@ export default function Cards({ settings }: { settings: Settings }) {
           >
             Translate on device
           </button>
+          {draft && (
+            <div className="pack">
+              <p>Draft · {locale}</p>
+              {Object.entries(draft).map(([k, v]) => (
+                <label key={k}>
+                  {k}
+                  <textarea
+                    value={v}
+                    onChange={(e) => {
+                      save({ ...draft, [k]: e.target.value });
+                      sign("");
+                    }}
+                  />
+                </label>
+              ))}
+              <label>
+                Native reviewer’s name after verification
+                <input
+                  value={reviewer}
+                  onChange={(e) => sign(e.target.value)}
+                />
+              </label>
+              <button
+                disabled={
+                  !reviewer.trim() ||
+                  Object.values(draft).some((v) => !v.trim())
+                }
+                onClick={() => {
+                  const a = document.createElement("a");
+                  a.download = "aquifer-language.json";
+                  a.href = URL.createObjectURL(
+                    new Blob(
+                      [
+                        JSON.stringify(
+                          {
+                            locale,
+                            reviewer: reviewer.trim(),
+                            reviewed_at: new Date().toISOString(),
+                            labels: draft,
+                          },
+                          null,
+                          2,
+                        ),
+                      ],
+                      { type: "application/json" },
+                    ),
+                  );
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                }}
+              >
+                Confirm review and export JSON
+              </button>
+            </div>
+          )}
           {message}
         </details>
         <label>
