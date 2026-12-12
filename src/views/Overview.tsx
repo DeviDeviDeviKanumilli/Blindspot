@@ -4,10 +4,8 @@ import {
   ArrowDownToLine,
   Plus,
   MapPin,
-  Droplets,
   ArrowUp,
   ArrowDown,
-  Scan,
   ChevronRight,
   CloudRain,
 } from "lucide-react";
@@ -29,43 +27,6 @@ const groups = [...counts]
   .slice(0, 36)
   .sort(([a], [b]) => a.localeCompare(b));
 const fmt = (n: number) => n.toLocaleString("en-US");
-const icons = [Droplets, ArrowUp, ArrowDown, Scan];
-function Spark({ data, index }: { data: number[]; index: number }) {
-  const points = data
-    .map((n, i) =>
-      [
-        (i * 240) / (data.length - 1),
-        48 - (n * 42) / Math.max(1, ...data),
-      ].join(","),
-    )
-    .join(" ");
-  return (
-    <svg
-      className="spark"
-      viewBox="0 0 240 56"
-      preserveAspectRatio="none"
-      aria-hidden
-    >
-      <defs>
-        <linearGradient id={"fill" + index} x2="0" y2="1">
-          <stop stopColor="currentColor" stopOpacity=".26" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity=".01" />
-        </linearGradient>
-      </defs>
-      <polygon
-        points={"0,56 " + points + " 240,56"}
-        fill={"url(#fill" + index + ")"}
-      />
-      <polyline
-        points={points}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
 export default function Overview({
   settings,
   budget,
@@ -110,7 +71,9 @@ export default function Overview({
       ranked.filter((r) => r.village === name).length,
     ];
   });
-  const max = Math.max(...series.map((s) => s[metric]), 1);
+  const peak = Math.max(...series.map((s) => s[metric]), 1);
+  const step = peak > 100 ? 50 : peak > 20 ? 10 : 2;
+  const max = Math.ceil(peak / step) * step;
   return (
     <div className="overview">
       <div className="mast">
@@ -167,26 +130,33 @@ export default function Overview({
                 fmt(series[hover][metric]) +
                 " wells"}
           </p>
-          <div className="dotGraph">
-            {groups.map(([place], i) => {
-              const n = series[i][metric],
-                height = (n / max) * 100;
-              return (
-                <button
-                  key={place}
-                  aria-label={place + ", " + n + " wells"}
-                  onFocus={() => focus(i)}
-                  onBlur={() => focus(null)}
-                  onMouseEnter={() => focus(i)}
-                  onMouseLeave={() => focus(null)}
-                  onClick={() => {
-                    focus(i);
-                  }}
-                >
-                  <span style={{ height: height + "%" }} />
-                </button>
-              );
-            })}
+          <div className="chartArea">
+            <div className="scale">
+              <span>{max}</span>
+              <span>{max / 2}</span>
+              <span>0</span>
+            </div>
+            <div className="dotGraph">
+              {groups.map(([place], i) => {
+                const n = series[i][metric],
+                  height = (n / max) * 100;
+                return (
+                  <button
+                    key={place}
+                    aria-label={place + ", " + n + " wells"}
+                    onFocus={() => focus(i)}
+                    onBlur={() => focus(null)}
+                    onMouseEnter={() => focus(i)}
+                    onMouseLeave={() => focus(null)}
+                    onClick={() => {
+                      focus(i);
+                    }}
+                  >
+                    <span style={{ height: height + "%" }} />
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="ticks">
             {[0, 7, 14, 21, 28, 35].map((i) => (
@@ -194,43 +164,32 @@ export default function Overview({
             ))}
           </div>
         </section>
-        <div className="summaries">
-          {values.map((v, i) => {
-            const Icon = icons[i];
-            return (
-              <section key={i} className={"summary tone" + i}>
-                <div>
-                  <Icon size={16} />
-                  {titles[i]}
-                </div>
-                <strong>{fmt(v)}</strong>
+        <section className="totals">
+          <div className="tileTitle">
+            <h2>Survey totals</h2>
+            <a href="#map" aria-label="Open well explorer">
+              <ArrowUpRight />
+            </a>
+          </div>
+          {values.map((v, i) => (
+            <div className="statLine" key={i}>
+              <div>
+                {titles[i]}
                 <small>
                   {
                     [
-                      counts.size + " villages",
+                      counts.size + " village groups",
                       "> " + settings.threshold + " µg/L",
                       "≤ " + settings.threshold + " µg/L",
-                      settings.radius + " m radius",
+                      settings.radius + " m from a planned site",
                     ][i]
                   }
                 </small>
-                {i < 3 ? (
-                  <Spark index={i} data={series.map((s) => s[i])} />
-                ) : (
-                  <div className="reach">
-                    <div
-                      style={{ width: (v / Math.max(1, high)) * 100 + "%" }}
-                    />
-                    <span>
-                      {((100 * v) / Math.max(1, high)).toFixed(1)}% of
-                      above-threshold wells
-                    </span>
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
+              </div>
+              <strong>{fmt(v)}</strong>
+            </div>
+          ))}
+        </section>
       </div>
       <div className="dashBottom">
         <section className="season">

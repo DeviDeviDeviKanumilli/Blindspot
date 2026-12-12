@@ -112,8 +112,8 @@ export function SurveyMap({
       const marker = L.circleMarker([r.lat, r.lng], {
         radius: r.rank ? 5.5 : 3,
         weight: r.rank ? 2 : 0.6,
-        color: r.rank ? "#14253a" : "#fff",
-        fillColor: r.value > threshold ? "#d85a32" : "#1574bb",
+        color: r.rank ? "#ffffff" : "#14191e",
+        fillColor: r.value > threshold ? "#f39064" : "#5dbce8",
         fillOpacity: 0.92,
       }).addTo(layer);
       const text = document.createElement("span");
@@ -131,7 +131,7 @@ export function SurveyMap({
     const circle = L.circleMarker(pos, {
       radius: 11,
       weight: 3,
-      color: "#111c2d",
+      color: "#fff3ae",
       fill: false,
       interactive: false,
     }).addTo(map);

@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: "Aquifer",
         short_name: "Aquifer",
-        theme_color: "#0F4C5C",
+        theme_color: "#000000",
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 8000000,

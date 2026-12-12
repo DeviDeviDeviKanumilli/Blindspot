@@ -82,22 +82,6 @@ export default function AppShell({
           </span>
         </div>
       </header>
-      <nav className="rail" aria-label="Views">
-        {keys.map((k, i) => {
-          const Icon = icons[i];
-          return (
-            <a
-              key={k}
-              title={labels[k]}
-              aria-label={labels[k]}
-              href={"#" + k}
-              aria-current={page === k ? "page" : undefined}
-            >
-              <Icon />
-            </a>
-          );
-        })}
-      </nav>
       <div className="strip">
         <div className="wrap bar">
           <b className="crumb">Survey settings</b>
