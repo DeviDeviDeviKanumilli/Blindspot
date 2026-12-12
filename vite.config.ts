@@ -13,7 +13,10 @@ export default defineConfig({
         short_name: "Aquifer",
         theme_color: "#0F4C5C",
       },
-      workbox: { globPatterns: ["**/*.{js,css,html,json,woff2,svg}"] },
+      workbox: {
+        maximumFileSizeToCacheInBytes: 8000000,
+        globPatterns: ["**/*.{js,css,html,json,woff2,svg,gz}"],
+      },
     }),
   ],
 });

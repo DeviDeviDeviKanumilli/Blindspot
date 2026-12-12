@@ -1,0 +1,5 @@
+{
+"English":{"title":"Field record","well":"Well ID","level":"Arsenic","date":"Test date","warning":"Arsenic alone cannot establish drinking-water safety. Confirm current testing and permission with field staff."},
+"বাংলা":{"title":"মাঠ পর্যায়ের নথি","well":"নলকূপের নম্বর","level":"আর্সেনিক","date":"পরীক্ষার তারিখ","warning":"শুধু আর্সেনিকের মাত্রা থেকে পানির নিরাপত্তা নিশ্চিত করা যায় না। মাঠকর্মীর কাছে সর্বশেষ পরীক্ষা ও অনুমতি যাচাই করুন।"},
+"हिन्दी":{"title":"क्षेत्रीय रिकॉर्ड","well":"कुएँ की पहचान","level":"आर्सेनिक","date":"जाँच की तारीख","warning":"केवल आर्सेनिक की जाँच से पेयजल की सुरक्षा तय नहीं होती। स्थानीय कार्यकर्ता से नई जाँच और अनुमति की पुष्टि करें।"}
+}

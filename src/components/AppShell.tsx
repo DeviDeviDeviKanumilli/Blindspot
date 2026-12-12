@@ -1,3 +1,4 @@
+import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   Waves,
@@ -25,6 +26,11 @@ export default function AppShell({
   settings: Settings;
   set: (s: Settings) => void;
 }) {
+  const workspace = useWorkspace();
+  const [cached, cache] = useState(false);
+  useEffect(() => {
+    navigator.serviceWorker?.ready.then(() => cache(true));
+  }, []);
   const [hash, change] = useState(location.hash);
   const [online, status] = useState(navigator.onLine);
   useEffect(() => {
@@ -64,12 +70,19 @@ export default function AppShell({
               );
             })}
           </nav>
-          <span className="network">{online ? "Online" : "Offline"}</span>
+          <span className="network">
+            {online ? "Online" : "Offline"}
+            {cached ? " · Cached" : ""}
+          </span>
         </div>
       </header>
       <div className="strip">
         <div className="wrap bar">
           <SlidersHorizontal />
+          <a className="counter" href="#replay">
+            {workspace.plans.filter((p) => p.status === "suspended").length}{" "}
+            suspended
+          </a>
           <label>
             Arsenic threshold{" "}
             <select

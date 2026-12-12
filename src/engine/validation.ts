@@ -7,7 +7,11 @@ const number = z
   .transform(Number)
   .pipe(z.number().finite());
 export const rowSchema = z.object({
-  source_id: z.string().trim().min(1),
+  source_id: z
+    .string()
+    .trim()
+    .min(1)
+    .refine((id) => !id.startsWith("DEMO-")),
   latitude: number.pipe(z.number().min(-90).max(90)),
   longitude: number.pipe(z.number().min(-180).max(180)),
   arsenic: number.pipe(z.number().nonnegative()),

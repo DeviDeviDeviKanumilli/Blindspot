@@ -1,3 +1,4 @@
+import { extractText } from "../ai/ocrExtractor";
 import { useRef, useState } from "react";
 import {
   Upload,
@@ -36,6 +37,8 @@ export default function Ingest({
   settings: Settings;
   onApprove: (batch: Batch) => Promise<void>;
 }) {
+  const [ocr, show] = useState("");
+  const [notes, note] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const [rows, set] = useState<Row[]>(sample);
   const [name, title] = useState("");
@@ -45,6 +48,8 @@ export default function Ingest({
   const start = page * 10;
   const invalid = rows.filter((r) => !rowSchema.safeParse(r).success).length;
   function replace(next: Row[], label: string) {
+    show("");
+    note("");
     set(next);
     title(label);
     go(0);
@@ -54,21 +59,102 @@ export default function Ingest({
     if (!f || busy) return;
     lock(true);
     try {
-      const result = Papa.parse<Row>(await f.text(), {
+      if (f.type.startsWith("image/")) {
+        say("Reading the image on this device…");
+        const scan = await extractText(f);
+        const find = (re: RegExp) => scan.text.match(re)?.[1] || "";
+        replace(
+          [
+            {
+              source_id: find(
+                /(?:well|source)[ _]*(?:id)?[:# ]+([a-z0-9_-]+)/i,
+              ),
+              latitude: find(/lat(?:itude)?[: ]+(-?[0-9.]+)/i),
+              longitude: find(/lon(?:gitude)?[: ]+(-?[0-9.]+)/i),
+              arsenic: find(/(?:arsenic|As)[: ]+(-?[0-9.]+)/i),
+              unit: find(/([umµμ]g\/L)/),
+              collection_date: find(/(\d{4}-\d{2}-\d{2})/),
+            },
+          ],
+          f.name,
+        );
+        show(scan.text || "No text detected. Fill in the row manually.");
+        note(
+          "OCR confidence " +
+            scan.confidence +
+            "% · Check every field against the image.",
+        );
+        return;
+      }
+      const result = Papa.parse<Record<string, string>>(await f.text(), {
         header: true,
         skipEmptyLines: "greedy",
-        transformHeader: (h) => h.trim().toLowerCase().replaceAll(" ", "_"),
         transform: (s) => s.trim(),
       });
+      const keys = result.meta.fields || [];
+      const match = (re: RegExp) =>
+        keys.find((k) =>
+          re.test(k.toLowerCase().replace(/[^a-z0-9µμ]/g, "")),
+        ) || "";
+      const mapping = {
+        source_id: match(/^(sourceid|wellid|id|station)$/),
+        latitude: match(/^(lat|latitude)$/),
+        longitude: match(/^(lon|lng|longitude)$/),
+        arsenic: match(/^(arsenic|as)([muµμ]gl|ppb)?$/),
+        unit: match(/^(unit|units|originalunit)$/),
+        collection_date: match(/^(collectiondate|date|testdate|sampledate)$/),
+      };
       if (
         result.errors.length ||
         !result.data.length ||
-        columns.some((c) => !result.meta.fields?.includes(c))
+        !mapping.source_id ||
+        !mapping.arsenic
       )
         throw Error(
-          "Check the CSV headers and rows against the template. The previous table is unchanged.",
+          "Check headers against the CSV template. Previous rows unchanged.",
         );
-      replace(result.data, f.name);
+      if (
+        new Set(Object.values(mapping).filter(Boolean)).size !==
+        Object.values(mapping).filter(Boolean).length
+      )
+        throw Error("Ambiguous column mapping. Check your headers.");
+      const inferred = /mg.?l/i.test(mapping.arsenic)
+        ? "mg/L"
+        : /([µμu]g.?l|ppb)/i.test(mapping.arsenic)
+          ? "µg/L"
+          : "";
+      if (
+        inferred &&
+        mapping.unit &&
+        result.data.some(
+          (r) =>
+            r[mapping.unit] &&
+            r[mapping.unit].replace(/[μµ]/, "u") !== inferred.replace("µ", "u"),
+        )
+      )
+        throw Error("The arsenic header and unit column disagree.");
+      replace(
+        result.data.map(
+          (r) =>
+            Object.fromEntries(
+              columns.map((c) => [
+                c,
+                r[mapping[c]] || (c === "unit" ? inferred : ""),
+              ]),
+            ) as Row,
+        ),
+        f.name,
+      );
+      note(
+        columns
+          .map(
+            (c) =>
+              (mapping[c] || (c === "unit" && inferred) || "Missing") +
+              " → " +
+              c,
+          )
+          .join(" · "),
+      );
     } catch (e) {
       say(String(e));
     } finally {
@@ -81,7 +167,7 @@ export default function Ingest({
       const batch = validateBatch(rows);
       await onApprove(batch);
       replace(sample, "");
-      say("Batch submitted for review. Showing sample rows.");
+      say("Saved locally for verification. See Replay for the review queue.");
     } catch (e) {
       say(
         String(e).includes("Not implemented")
@@ -106,16 +192,16 @@ export default function Ingest({
         <div className="copy">
           <small>GROUNDWATER MONITORING</small>
           <h1>Import well data</h1>
-          <p>Drop a CSV here or choose a file to review arsenic readings.</p>
+          <p>Drop a CSV or a lab sheet image here to review readings.</p>
           <div className="actions">
             <button disabled={busy} onClick={() => file.current?.click()}>
               <Upload />
-              Choose CSV
+              Choose file
             </button>
             <input
               type="file"
               hidden
-              accept=".csv,text/csv"
+              accept=".csv,text/csv,image/png,image/jpeg"
               ref={file}
               onChange={(e) => {
                 load(e.target.files?.[0]);
@@ -135,6 +221,8 @@ export default function Ingest({
           </div>
         </div>
       </section>
+      {notes && <p className="notice">{notes}</p>}
+      {ocr && <pre style={{ whiteSpace: "pre-wrap" }}>{ocr}</pre>}
       {msg && <p role="status">{msg}</p>}
       <section className="sheet">
         <div className="head">
@@ -279,7 +367,7 @@ export default function Ingest({
             ? "Sample rows are fictional and cannot be submitted."
             : "Check each cell before approval. Readings remain pending verification."}{" "}
           {invalid > 0 &&
-            "Check coordinates, nonnegative values, units (µg/L or mg/L) and dates (YYYY-MM-DD)."}
+            "Avoid reserved DEMO- IDs. Check coordinates, nonnegative values, units (µg/L or mg/L) and dates (YYYY-MM-DD)."}
         </p>
         <button
           disabled={!name || !!invalid || !rows.length || busy}
