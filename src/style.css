@@ -1,0 +1,79 @@
+@import "tailwindcss";
+body {
+  background: #f8fafc;
+  color: #1e293b;
+  font: 15px system-ui;
+}
+header,
+nav,
+aside,
+strong {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+header,
+aside {
+  padding: 0 4vw;
+  justify-content: space-between;
+}
+header {
+  background: #0f4c5c;
+  color: white;
+  min-height: 56px;
+}
+strong {
+  font-size: 22px;
+  gap: 0.5rem;
+}
+nav a {
+  padding: 16px 0;
+  border-bottom: 3px solid transparent;
+}
+[aria-current] {
+  border-color: #78e8db;
+}
+aside {
+  background: white;
+  border-bottom: 1px solid #dae4ea;
+  padding-block: 12px;
+  font-size: 14px;
+  justify-content: flex-start;
+}
+aside label:first-child {
+  margin-left: auto;
+}
+select {
+  font-weight: 600;
+  color: #0f4c5c;
+}
+main > section:has(> small:first-child) {
+  margin: 10vh 6vw;
+}
+small {
+  font: 13px monospace;
+  color: #0f4c5c;
+}
+h1 {
+  font: clamp(36px, 6vw, 80px) Georgia;
+  color: #0f4c5c;
+  letter-spacing: -0.04em;
+  margin: 16px 0;
+}
+@media (max-width: 850px) {
+  header {
+    padding-block: 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    font-size: 14px;
+  }
+  nav a {
+    padding: 5px 0;
+  }
+  aside label:first-child {
+    margin: 0;
+  }
+}

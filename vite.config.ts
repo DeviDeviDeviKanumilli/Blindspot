@@ -1,0 +1,19 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwind from "@tailwindcss/vite";
+import { VitePWA } from "vite-plugin-pwa";
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwind(),
+    VitePWA({
+      registerType: "autoUpdate",
+      manifest: {
+        name: "Aquifer",
+        short_name: "Aquifer",
+        theme_color: "#0F4C5C",
+      },
+      workbox: { globPatterns: ["**/*.{js,css,html,json,woff2,svg}"] },
+    }),
+  ],
+});
