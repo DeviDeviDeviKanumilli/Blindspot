@@ -1,17 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
+  Circle,
   CircleMarker,
   MapContainer,
+  Pane,
   Polyline,
+  TileLayer,
   Tooltip,
   useMap,
   useMapEvents,
 } from "react-leaflet";
 import type { Measurement, WaterSource } from "../../types/aquifer";
+import type { Alternative } from "../../engine/spatial";
 
 const initialCenter: [number, number] = [23.79, 90.4];
+const streetTiles =
+  import.meta.env.VITE_MAP_TILE_URL ||
+  "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const streetAttribution =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+type Position = { center: [number, number]; accuracy: number };
 const gridStyle = {
   color: "#8fa89a",
   opacity: 0.62,
@@ -66,7 +76,7 @@ function CoordinateGrid() {
       {gridCoordinates(south, north).map((latitude) => (
         <Polyline
           key={`lat-${latitude}`}
-          pane="tilePane"
+          pane="aq-coordinate-grid"
           interactive={false}
           positions={[
             [latitude, west],
@@ -78,7 +88,7 @@ function CoordinateGrid() {
       {gridCoordinates(west, east).map((longitude) => (
         <Polyline
           key={`lon-${longitude}`}
-          pane="tilePane"
+          pane="aq-coordinate-grid"
           interactive={false}
           positions={[
             [south, longitude],
@@ -185,6 +195,7 @@ export default function MapSurface({
   selectedId,
   onSelect,
   focusSource,
+  alternatives,
 }: {
   sources: WaterSource[];
   readings: Map<string, Measurement>;
@@ -192,40 +203,208 @@ export default function MapSurface({
   selectedId: string | null;
   onSelect: (sourceId: string) => void;
   focusSource: WaterSource | null;
+  alternatives: readonly Alternative[];
 }) {
+  const map = useRef<L.Map>(null);
   const [visibleCount, setVisibleCount] = useState(0);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const [streets, setStreets] = useState(true);
+  const [tilesMissing, setTilesMissing] = useState(false);
+  const [position, setPosition] = useState<Position | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const showStreets = online && streets;
+
+  useEffect(() => {
+    const update = () => {
+      setOnline(navigator.onLine);
+      setTilesMissing(false);
+    };
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
+  const tileEvents = useMemo(
+    () => ({
+      tileerror: () => setTilesMissing(true),
+      tileload: () => setTilesMissing(false),
+    }),
+    [],
+  );
+
+  function showLocation() {
+    if (!navigator.geolocation) {
+      setLocationError("This browser cannot provide your location.");
+      return;
+    }
+    setLocating(true);
+    setLocationError("");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const center: Position["center"] = [coords.latitude, coords.longitude];
+        setPosition({ center, accuracy: coords.accuracy });
+        map.current?.setView(center, Math.max(map.current.getZoom(), 15));
+        setLocating(false);
+      },
+      ({ code }) => {
+        setLocating(false);
+        setLocationError(
+          code === 1
+            ? "Location access was blocked. You can allow it in your browser’s site settings."
+            : "Your location is unavailable right now. Try again when your device has a location fix.",
+        );
+      },
+      { timeout: 10_000, maximumAge: 30_000 },
+    );
+  }
+
+  function returnToWells() {
+    const source = focusSource ?? sources[0];
+    if (source) map.current?.setView([source.latitude, source.longitude], 13);
+  }
+
   return (
-    <div
-      className="aq-map-surface"
-      role="region"
-      aria-label="Interactive well map"
-    >
-      <MapContainer
-        center={initialCenter}
-        zoom={8}
-        minZoom={5}
-        maxZoom={18}
-        scrollWheelZoom
-        keyboard
-        preferCanvas
-        attributionControl={false}
-        zoomControl
-      >
-        <CoordinateGrid />
-        <ViewportMarkers
-          sources={sources}
-          readings={readings}
-          threshold={threshold}
-          selectedId={selectedId}
-          onSelect={onSelect}
-          onVisibleCount={setVisibleCount}
-        />
-        <FlyToSelection source={focusSource} />
-      </MapContainer>
-      <div className="aq-map-scale-note" aria-live="polite">
-        <span>{visibleCount.toLocaleString()} visible markers</span>
-        <span>Canvas renderer</span>
+    <div role="region" aria-label="Interactive well map">
+      <div className="aq-map-actions">
+        <label>
+          Base map
+          <select
+            value={streets ? "streets" : "grid"}
+            onChange={(event) => {
+              setStreets(event.target.value === "streets");
+              setTilesMissing(false);
+            }}
+          >
+            <option value="streets">OpenStreetMap streets</option>
+            <option value="grid">Coordinate grid</option>
+          </select>
+        </label>
+        <button type="button" disabled={locating} onClick={showLocation}>
+          {locating ? "Finding your location…" : "Show my location"}
+        </button>
+        {position && (
+          <>
+            <button type="button" onClick={returnToWells}>
+              Back to wells
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPosition(null);
+                setLocationError("");
+                returnToWells();
+              }}
+            >
+              Hide location
+            </button>
+          </>
+        )}
+        {locationError && <p role="status">{locationError}</p>}
+        {!locationError && position && (
+          <p role="status">
+            Your location is on the map
+            {Number.isFinite(position.accuracy) && position.accuracy > 0
+              ? `, accurate to about ${Math.round(position.accuracy).toLocaleString()} m`
+              : ""}
+            .
+          </p>
+        )}
       </div>
+      <div className="aq-map-surface">
+        <MapContainer
+          ref={map}
+          center={initialCenter}
+          zoom={8}
+          minZoom={5}
+          maxZoom={18}
+          scrollWheelZoom
+          keyboard
+          preferCanvas
+          zoomControl
+        >
+          <Pane
+            name="aq-coordinate-grid"
+            style={{ zIndex: 190, pointerEvents: "none" }}
+          >
+            <CoordinateGrid />
+          </Pane>
+          {showStreets && (
+            <TileLayer
+              url={streetTiles}
+              attribution={streetAttribution}
+              eventHandlers={tileEvents}
+              maxNativeZoom={19}
+              updateWhenIdle
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          )}
+          {focusSource &&
+            alternatives.map(({ source }) => (
+              <Polyline
+                key={source.source_id}
+                interactive={false}
+                positions={[
+                  [focusSource.latitude, focusSource.longitude],
+                  [source.latitude, source.longitude],
+                ]}
+                pathOptions={{ color: "#0f4c5c", weight: 2, dashArray: "5 6" }}
+              />
+            ))}
+          <ViewportMarkers
+            sources={sources}
+            readings={readings}
+            threshold={threshold}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            onVisibleCount={setVisibleCount}
+          />
+          <FlyToSelection source={focusSource} />
+          {position && (
+            <Pane name="aq-device-location" style={{ zIndex: 450 }}>
+              {Number.isFinite(position.accuracy) && position.accuracy > 0 && (
+                <Circle
+                  center={position.center}
+                  radius={position.accuracy}
+                  interactive={false}
+                  pathOptions={{
+                    color: "#1d4ed8",
+                    weight: 1,
+                    fillOpacity: 0.08,
+                  }}
+                />
+              )}
+              <CircleMarker
+                center={position.center}
+                radius={7}
+                pathOptions={{
+                  color: "#fff",
+                  weight: 2,
+                  fillColor: "#1d4ed8",
+                  fillOpacity: 1,
+                }}
+              >
+                <Tooltip permanent direction="top">
+                  Your location
+                </Tooltip>
+              </CircleMarker>
+            </Pane>
+          )}
+        </MapContainer>
+        <div className="aq-map-scale-note" aria-live="polite">
+          <span>{visibleCount.toLocaleString()} visible markers</span>
+        </div>
+      </div>
+      {streets && (!online || tilesMissing) && (
+        <p className="aq-map-base-status" role="status">
+          {online
+            ? "Some street tiles are unavailable. The coordinate grid is still available."
+            : "Offline coordinate grid · Streets load when you’re online."}
+        </p>
+      )}
     </div>
   );
 }

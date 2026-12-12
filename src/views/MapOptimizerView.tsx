@@ -511,9 +511,6 @@ export default function MapOptimizerView({ settings }: { settings: Settings }) {
                   {activeBatch.sources.length.toLocaleString()} sources
                 </strong>
               </div>
-              <span className="aq-map-status">
-                <i /> {effectiveMode === "live" ? "Local cache" : "Offline map"}
-              </span>
             </div>
             <MapSurface
               sources={activeBatch.sources}
@@ -522,15 +519,16 @@ export default function MapOptimizerView({ settings }: { settings: Settings }) {
               selectedId={selected?.source_id ?? null}
               onSelect={setSelectedId}
               focusSource={selected}
+              alternatives={alternatives.slice(0, 4)}
             />
             <div className="aq-map-map-caption">
               <span>
                 Pan and zoom to explore. Select a well marker to inspect its
                 record.
               </span>
-              <span className="aq-map-schematic">
-                <Waves size={13} /> Coordinate grid · works offline
-              </span>
+              {alternatives.length > 0 && (
+                <span>Dashed lines show straight-line distances.</span>
+              )}
             </div>
           </div>
 
