@@ -1,12 +1,20 @@
 import { useState, useEffect, type ReactNode } from "react";
-import { Waves } from "lucide-react";
+import {
+  Waves,
+  Map,
+  History,
+  PanelsTopLeft,
+  Files,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { Settings } from "../types/aquifer";
 const labels = {
-  ingest: "Ingest & OCR",
+  ingest: "Import data",
   map: "Map & budget",
-  replay: "Invalidation & replay",
-  cards: "Cards & manifest",
+  replay: "Replay",
+  cards: "Field cards",
 };
+const icons = [Files, Map, History, PanelsTopLeft];
 type Page = keyof typeof labels;
 export default function AppShell({
   pages,
@@ -36,62 +44,77 @@ export default function AppShell({
   return (
     <>
       <header>
-        <strong>
-          <Waves /> Aquifer
-        </strong>
-        <nav>
-          {keys.map((k) => (
-            <a
-              key={k}
-              href={"#" + k}
-              aria-current={page === k ? "page" : undefined}
-            >
-              {labels[k]}
-            </a>
-          ))}
-        </nav>
-        <span>{online ? "Online" : "Offline"}</span>
+        <div className="wrap bar">
+          <strong>
+            <Waves size={32} />
+            Aquifer
+          </strong>
+          <nav>
+            {keys.map((k, i) => {
+              const Icon = icons[i];
+              return (
+                <a
+                  key={k}
+                  href={"#" + k}
+                  aria-current={page === k ? "page" : undefined}
+                >
+                  <Icon />
+                  {labels[k]}
+                </a>
+              );
+            })}
+          </nav>
+          <span className="network">{online ? "Online" : "Offline"}</span>
+        </div>
       </header>
-      <aside>
-        Preview only · No field data
-        <label>
-          Arsenic threshold{" "}
-          <select
-            value={settings.threshold}
-            onChange={(e) =>
-              set({
-                ...settings,
-                threshold: +e.target.value as Settings["threshold"],
-              })
-            }
-          >
-            {[10, 50].map((n) => (
-              <option key={n} value={n}>
-                {n} µg/L
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Radius{" "}
-          <select
-            value={settings.radius}
-            onChange={(e) =>
-              set({
-                ...settings,
-                radius: +e.target.value as Settings["radius"],
-              })
-            }
-          >
-            {[50, 100, 200].map((n) => (
-              <option key={n} value={n}>
-                {n} m
-              </option>
-            ))}
-          </select>
-        </label>
-      </aside>
-      <main>{pages[page]}</main>
+      <div className="strip">
+        <div className="wrap bar">
+          <SlidersHorizontal />
+          <label>
+            Arsenic threshold{" "}
+            <select
+              value={settings.threshold}
+              onChange={(e) =>
+                set({
+                  ...settings,
+                  threshold: +e.target.value as Settings["threshold"],
+                })
+              }
+            >
+              {[10, 50].map((n) => (
+                <option key={n} value={n}>
+                  {n} µg/L
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Search radius{" "}
+            <select
+              value={settings.radius}
+              onChange={(e) =>
+                set({
+                  ...settings,
+                  radius: +e.target.value as Settings["radius"],
+                })
+              }
+            >
+              {[50, 100, 200].map((n) => (
+                <option key={n} value={n}>
+                  {n} m
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+      <main className="wrap">
+        {keys.map((k) => (
+          <div key={k} hidden={page !== k}>
+            {k === "ingest" || k === page ? pages[k] : null}
+          </div>
+        ))}
+      </main>
     </>
   );
 }
