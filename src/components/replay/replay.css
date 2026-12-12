@@ -1,0 +1,183 @@
+.aquifer-replay {
+  max-width: 81rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: #1e293b;
+}
+
+.aquifer-replay .ar-intro {
+  margin-bottom: 1.5rem;
+}
+.aquifer-replay h1 {
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  line-height: 1.05;
+}
+.aquifer-replay h2 {
+  color: #0f4c5c;
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  font-weight: 700;
+}
+.aquifer-replay h3 {
+  font-weight: 700;
+}
+.aquifer-replay p {
+  margin-top: 0.6rem;
+  color: #475569;
+}
+.aquifer-replay .ar-provenance {
+  font-size: 0.88rem;
+}
+.aquifer-replay .ar-provenance a {
+  color: #0f4c5c;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.aquifer-replay .ar-panel {
+  padding: clamp(1rem, 2.8vw, 2rem);
+  margin-bottom: 1rem;
+  border: 1px solid #dbe5e9;
+  border-radius: 0.9rem;
+  background: #fff;
+}
+
+.aquifer-replay .ar-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.aquifer-replay .ar-tag {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.aquifer-replay button {
+  border: 1px solid #0f4c5c;
+  border-radius: 0.4rem;
+  background: #0f4c5c;
+  color: #fff;
+  font-weight: 650;
+  padding: 0.55rem 0.8rem;
+  cursor: pointer;
+}
+
+.aquifer-replay :is(button, select, .ar-scroll):focus-visible {
+  outline: 2px solid #0369a1;
+  outline-offset: 3px;
+}
+
+.aquifer-replay .ar-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.aquifer-replay .ar-metrics > div {
+  background: #f1f6f7;
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.8rem;
+}
+.aquifer-replay dt {
+  font-size: 0.85rem;
+  color: #475569;
+}
+.aquifer-replay dd {
+  font-size: 1.65rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.aquifer-replay dd span {
+  font-size: 0.85rem;
+}
+.aquifer-replay .ar-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+}
+.aquifer-replay select {
+  padding: 0.4rem;
+  background: white;
+  border: 1px solid #a9bdc5;
+  border-radius: 0.35rem;
+}
+.aquifer-replay .ar-scroll {
+  max-height: 24rem;
+  overflow: auto;
+  border: 1px solid #dbe5e9;
+  border-radius: 0.5rem;
+}
+.aquifer-replay table {
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.aquifer-replay :is(th, td) {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #e6edf0;
+  vertical-align: top;
+}
+.aquifer-replay thead {
+  position: sticky;
+  top: 0;
+  background: #f1f6f7;
+  line-height: 1.2;
+}
+.aquifer-replay tbody th {
+  font-weight: 650;
+}
+.aquifer-replay td small {
+  display: block;
+  color: #475569;
+  white-space: nowrap;
+}
+.aquifer-replay :is(.ar-alert, .ar-neutral) {
+  display: inline-block;
+  padding: 0.14rem 0.45rem;
+  border-radius: 0.35rem;
+  font-weight: 650;
+}
+.aquifer-replay .ar-alert {
+  color: #5b21b6;
+  background: #f1e9ff;
+}
+.aquifer-replay .ar-neutral {
+  color: #164e63;
+  background: #ecf8fa;
+}
+.aquifer-replay .ar-detail {
+  margin-top: 1rem;
+}
+.aquifer-replay .ar-detail h3 span {
+  margin-left: 0.35rem;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+.aquifer-replay .ar-detail ul {
+  max-height: 19rem;
+  overflow: auto;
+}
+.aquifer-replay .ar-detail li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.55rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #e6edf0;
+}
+.aquifer-replay .ar-detail li span {
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+.aquifer-replay .ar-detail li :is(.ar-alert, .ar-neutral) {
+  text-transform: capitalize;
+}
