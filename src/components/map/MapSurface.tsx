@@ -35,6 +35,7 @@ function OfflineBackdrop() {
   return (
     <SVGOverlay
       bounds={offlineBounds}
+      pane="tilePane"
       attributes={{
         className: "aq-offline-svg",
         viewBox: "0 0 1000 720",
