@@ -67,21 +67,22 @@
   }
 }
 :root {
-  --ink: #192f42;
-  --quiet: #4e6273;
-  --line: #dce2e5;
-  --green: #195b94;
-  --hot: #ca5129;
-  --accent: #2376b3;
+  --ink: #183638;
+  --quiet: #496265;
+  --line: #dce8e5;
+  --green: #126e68;
+  --hot: #dc693d;
+  --accent: #287fa2;
 }
 @media screen {
   body {
-    background: #f4f5f3;
+    background: linear-gradient(180deg, #d1edeb 0, #edf6f4 278px, #f5f7f6 530px)
+      no-repeat #f5f7f6;
     color: var(--ink);
     font-size: 14px;
   }
   .topNav {
-    background: #142a3e;
+    background: transparent;
   }
   .topNav .bar,
   .strip .bar,
@@ -116,7 +117,7 @@
     flex-wrap: wrap;
   }
   .strip .bar:has(.locationHeading) {
-    padding: 22px 0;
+    padding: 16px 0 22px;
   }
   .strip .locationHeading {
     margin-right: auto;
@@ -125,8 +126,8 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    font: 750 27px/1.25 Manrope;
-    letter-spacing: -0.8px;
+    font: 600 clamp(32px, 3vw, 42px)/1.14 Manrope;
+    letter-spacing: -0.052em;
   }
   .locationHeading p {
     font-size: 13px;
@@ -135,7 +136,7 @@
   .locationHeading a,
   .monitor a,
   .monitor .link {
-    color: #175a90;
+    color: #146d68;
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -202,13 +203,18 @@
 .figures {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  background: none;
+  border: none;
 }
 .figures > div {
   padding: 16px 22px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  border-left: 1px solid var(--line);
+  border: 1px solid #dfeae7;
+  background: white;
+  border-radius: 14px;
 }
 .figures > div:first-child {
   border: none;
@@ -232,12 +238,13 @@
   color: var(--quiet);
 }
 .figures .alertMetric {
-  background: #fff2eb;
-  box-shadow: inset 0 3px var(--hot);
+  background: linear-gradient(120deg, #177e79, #0e6866);
+  border-color: transparent;
 }
 .alertMetric strong,
-.alertMetric span {
-  color: #ac3815;
+.alertMetric span,
+.alertMetric small {
+  color: white;
 }
 .geography,
 .planning {
@@ -423,7 +430,7 @@
   color: var(--ink);
 }
 .blockHead + p + .strategy > div > div {
-  background: #1e5d95;
+  background: #24867e;
 }
 .planning .axis {
   margin-left: 136px;
@@ -458,7 +465,7 @@
 .monitor th {
   position: sticky;
   top: 0;
-  background: #f3f6f8;
+  background: #f2f7f6;
   font-size: 13px;
   color: #475c6c;
 }
@@ -480,8 +487,8 @@
   padding: 3px;
 }
 .monitor button:hover {
-  color: #084a85;
-  background: #e9f0f7;
+  color: #125951;
+  background: #e6f4f1;
 }
 @media (max-width: 1100px) {
   .figures > div {
@@ -575,7 +582,7 @@
     margin-left: 0;
   }
   .locationHeading h1 {
-    font-size: 22px;
+    font-size: 30px;
   }
   .figures strong {
     font-size: 27px;
@@ -638,5 +645,204 @@
   }
   .topNav .primary a {
     padding: 8px 6px;
+  }
+}
+
+@media screen {
+  .topNav strong,
+  .topNav strong svg {
+    color: #116865;
+  }
+  .topNav .primary {
+    align-items: center;
+    gap: 6px;
+  }
+  .topNav .primary a {
+    border: 0;
+    color: #3a5758;
+    background: #ffffff57;
+    padding: 10px 15px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+  .topNav .primary [aria-current],
+  .topNav .primary a:hover {
+    background: white;
+    color: #113e3f;
+    box-shadow: 0 2px 6px #12453b09;
+  }
+  .topNav .primary svg {
+    width: 15px;
+    height: 15px;
+  }
+  .topNav .network {
+    color: #305454;
+  }
+  .network:before {
+    background: #187b68;
+  }
+  .locationHeading p {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 7px;
+    flex-wrap: wrap;
+  }
+  .locationHeading p a {
+    border-left: 1px solid #abcac6;
+    padding-left: 10px;
+    margin-left: 4px;
+  }
+  .strip .bar:has(.locationHeading) {
+    align-items: flex-end;
+  }
+  .strip label {
+    padding-bottom: 2px;
+  }
+  .strip select,
+  .monitor select,
+  .blockHead button,
+  .monitor .switchView,
+  .intake button:not(.plain),
+  .planner select,
+  .register .lookup,
+  .export {
+    border-radius: 10px;
+    border-color: #d2e3df;
+  }
+  .strip select {
+    background: #ffffffcc;
+    color: var(--ink);
+  }
+  .monitor .switchView {
+    background: #f0f6f5;
+    border: none;
+  }
+  .switchView button {
+    border-radius: 8px;
+  }
+  .monitor section,
+  .sheet,
+  .tools aside.sheet {
+    border: 1px solid #e1ebe8;
+    border-radius: 15px;
+    box-shadow: 0 2px 6px #163f3704;
+  }
+  .figures > div:first-child {
+    border: 1px solid #dfeae7;
+  }
+  .figures span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .figures svg {
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    border: 1px solid #83aaa66b;
+    padding: 3px;
+  }
+  .figures strong {
+    font-size: 32px;
+    line-height: 1.5;
+    font-weight: 650;
+  }
+  .figures .alertMetric svg {
+    color: #fff;
+    border-color: #ffffff65;
+  }
+  .explorer {
+    border-radius: 16px;
+    overflow: hidden;
+    width: min(96%, 1570px);
+    margin: 0 auto 16px;
+    border: 1px solid var(--line);
+    height: calc(100dvh - 145px);
+  }
+  .studio .copy {
+    background: white;
+    border-radius: 14px;
+    padding: 22px;
+    align-self: start;
+  }
+  .studio article.sheet {
+    border-top: 5px solid var(--green);
+  }
+  .hero .actions,
+  .queue .head {
+    flex-wrap: wrap;
+  }
+  .intake button:not(.plain):enabled:hover,
+  .export:hover {
+    background: #125451;
+  }
+}
+@media (max-width: 1100px) {
+  .topNav .primary a {
+    padding: 9px 11px;
+  }
+  .figures {
+    gap: 10px;
+  }
+}
+@media (max-width: 940px) {
+  .explorer {
+    height: auto;
+  }
+  .topNav .primary a {
+    font-size: 12px;
+    padding: 9px 8px;
+  }
+}
+@media (max-width: 760px) {
+  .topNav .primary a {
+    font-size: 11px;
+    padding: 8px 6px;
+    border-radius: 8px;
+  }
+  .topNav .primary {
+    gap: 2px;
+  }
+  .topNav .primary svg {
+    display: none;
+  }
+  .locationHeading p {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .locationHeading p a {
+    padding-left: 6px;
+    margin-left: 2px;
+  }
+  .locationHeading h1 {
+    font-size: 30px;
+  }
+  .figures span {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .figures svg {
+    display: none;
+  }
+  .figures strong {
+    font-size: 26px;
+  }
+  .figures small {
+    font-size: 12px;
+  }
+  .strip .bar:has(.locationHeading) {
+    padding-bottom: 12px;
+  }
+  .strip .bar label {
+    gap: 4px;
+  }
+  .studio .copy {
+    margin-bottom: 16px;
+  }
+  .monitor section,
+  .figures > div {
+    border-radius: 12px;
   }
 }

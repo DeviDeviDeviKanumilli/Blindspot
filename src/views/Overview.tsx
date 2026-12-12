@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
+  Droplets,
+  ArrowUp,
+  ArrowDown,
+  Scan,
   Download,
   Map as MapIcon,
   Table2,
@@ -113,22 +117,34 @@ export default function Overview({
     <div className="monitor">
       <div className="figures">
         <div>
-          <span>Wells surveyed</span>
+          <span>
+            <Droplets />
+            Wells surveyed
+          </span>
           <strong>{fmt(wells.length)}</strong>
-          <small>Geolocated survey records</small>
+          <small>Individual test dates unavailable</small>
         </div>
         <div className="alertMetric">
-          <span>Above {threshold} µg/L</span>
+          <span>
+            <ArrowUp />
+            Above {threshold} µg/L
+          </span>
           <strong>{percent(high)}</strong>
           <small>{fmt(high)} wells exceed the threshold</small>
         </div>
         <div>
-          <span>At or below {threshold} µg/L</span>
+          <span>
+            <ArrowDown />
+            At or below {threshold} µg/L
+          </span>
           <strong>{fmt(wells.length - high)}</strong>
           <small>{percent(wells.length - high)} of surveyed wells</small>
         </div>
         <div>
-          <span>Inspection coverage</span>
+          <span>
+            <Scan />
+            Inspection coverage
+          </span>
           <strong>
             {fmt(plan.greedy)} <em>/ {fmt(high)}</em>
           </strong>

@@ -86,21 +86,17 @@ export default function AppShell({
         <div className="wrap bar">
           {page === "overview" && (
             <div className="locationHeading">
-              <h1>
-                <MapPin size={23} />
-                Araihazar, Bangladesh
-              </h1>
               <p>
-                Historical arsenic readings ·{" "}
+                <MapPin size={15} /> Araihazar, Bangladesh{" "}
                 <a
                   href="https://doi.org/10.1016/j.scitotenv.2013.12.049"
                   target="_blank"
                   rel="noreferrer"
                 >
                   Original survey 2000–01
-                </a>{" "}
-                · Individual test dates unavailable
+                </a>
               </p>
+              <h1>Groundwater overview</h1>
             </div>
           )}
           {page !== "overview" && (
