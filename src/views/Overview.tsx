@@ -1,69 +1,58 @@
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
-  ArrowDownToLine,
-  Plus,
-  MapPin,
-  Droplets,
-  ArrowUp,
-  ArrowDown,
-  Scan,
-  ChevronRight,
-  CloudRain,
+  Download,
+  Map as MapIcon,
+  Table2,
+  X,
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 import { historical } from "../data/workspace";
 import villages from "../data/villages.json";
-import transitions from "../data/transitions.json";
 import { optimize } from "../engine/greedyCoverage";
+import { distanceMeters } from "../engine/spatial";
 import { csv } from "../components/export";
-const places: Record<string, string> = villages;
-const counts = new Map<string, number[]>();
-for (const m of historical.measurements) {
-  const name = places[m.source_id] || "Unnamed";
-  if (!counts.has(name)) counts.set(name, []);
-  counts.get(name)!.push(m.normalized_ug_l);
-}
-const groups = [...counts]
-  .sort((a, b) => b[1].length - a[1].length)
-  .slice(0, 36)
-  .sort(([a], [b]) => a.localeCompare(b));
+import { SurveyMap } from "../components/SurveyMap";
+import type { Well } from "./MapOptimizerView";
+
+const names: Record<string, string> = villages;
+const sources = new Map(historical.sources.map((s) => [s.source_id, s]));
+const wells = historical.measurements.map((m) => {
+  const s = sources.get(m.source_id)!;
+  return {
+    id: m.source_id,
+    place: names[m.source_id] || "Unrecorded",
+    lat: s.latitude,
+    lng: s.longitude,
+    value: m.normalized_ug_l,
+  };
+});
 const fmt = (n: number) => n.toLocaleString("en-US");
-const icons = [Droplets, ArrowUp, ArrowDown, Scan];
-function Spark({ data, index }: { data: number[]; index: number }) {
-  const points = data
-    .map((n, i) =>
-      [
-        (i * 240) / (data.length - 1),
-        48 - (n * 42) / Math.max(1, ...data),
-      ].join(","),
-    )
-    .join(" ");
-  return (
-    <svg
-      className="spark"
-      viewBox="0 0 240 56"
-      preserveAspectRatio="none"
-      aria-hidden
-    >
-      <defs>
-        <linearGradient id={"fill" + index} x2="0" y2="1">
-          <stop stopColor="currentColor" stopOpacity=".26" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity=".01" />
-        </linearGradient>
-      </defs>
-      <polygon
-        points={"0,56 " + points + " 240,56"}
-        fill={"url(#fill" + index + ")"}
-      />
-      <polyline
-        points={points}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+const percent = (n: number, d = wells.length) =>
+  ((100 * n) / d).toFixed(1) + "%";
+const edges = [10, 50, 100, 200, 500, Infinity];
+const distribution = edges.map((limit, i) => ({
+  limit,
+  label: ["≤10", ">10–50", ">50–100", ">100–200", ">200–500", ">500"][i],
+  count: wells.filter(
+    (w) => w.value > (edges[i - 1] ?? -Infinity) && w.value <= limit,
+  ).length,
+}));
+const frequencyMax =
+  Math.ceil(Math.max(...distribution.map((b) => b.count)) / 500) * 500;
+function villagesByRisk(threshold: number) {
+  const groups = new Map<
+    string,
+    { name: string; total: number; above: number }
+  >();
+  for (const w of wells) {
+    const row = groups.get(w.place) ?? { name: w.place, total: 0, above: 0 };
+    row.total++;
+    if (w.value > threshold) row.above++;
+    groups.set(w.place, row);
+  }
+  return [...groups.values()].sort(
+    (a, b) => b.above - a.above || b.above / b.total - a.above / a.total,
   );
 }
 export default function Overview({
@@ -75,253 +64,334 @@ export default function Overview({
   budget: number;
   change: (n: number) => void;
 }) {
-  const [metric, set] = useState(0),
-    [hover, focus] = useState<number | null>(null);
-
+  const { threshold, radius } = settings;
+  const [selected, pick] = useState(""),
+    [table, toggle] = useState(false);
   const plan = useMemo(
     () => optimize(historical, budget, settings),
     [budget, settings],
   );
-  const india = transitions[settings.threshold];
-  const total = historical.sources.length;
-  const high = historical.measurements.filter(
-    (m) => m.normalized_ug_l > settings.threshold,
-  ).length;
-  const values = [total, high, total - high, plan.greedy];
-  const titles = [
-    "Wells surveyed",
-    "Above threshold",
-    "At or below",
-    "Wells in reach",
-  ];
-  const ranked = plan.source_ids.map((id, i) => ({
-    rank: i + 1,
-    id,
-    village: places[id],
-    arsenic_ug_l: historical.measurements.find((m) => m.source_id === id)
-      ?.normalized_ug_l,
-  }));
-  const series = groups.map(([name, list]) => {
-    const n = list.filter((x) => x > settings.threshold).length;
-    return [
-      list.length,
-      n,
-      list.length - n,
-      ranked.filter((r) => r.village === name).length,
-    ];
-  });
-  const max = Math.max(...series.map((s) => s[metric]), 1);
+  const rows = useMemo<Well[]>(
+    () =>
+      wells.map((w) => {
+        const i = plan.source_ids.indexOf(w.id);
+        return { ...w, rank: i >= 0 ? i + 1 : undefined };
+      }),
+    [plan],
+  );
+  const groups = useMemo(() => villagesByRisk(threshold), [threshold]);
+  const high = groups.reduce((n, r) => n + r.above, 0);
+  const ranked = useMemo(
+    () => rows.filter((w) => w.rank).sort((a, b) => a.rank! - b.rank!),
+    [rows],
+  );
+  const point = rows.find((w) => w.id === selected);
+  const nearby = useMemo(() => {
+    if (!point) return [];
+    const origin = sources.get(point.id)!;
+    return rows
+      .filter((w) => w.value <= threshold && w.id !== point.id)
+      .map((w) => ({
+        id: w.id,
+        distance: distanceMeters(origin, sources.get(w.id)!),
+      }))
+      .filter((w) => w.distance <= radius)
+      .sort((a, b) => a.distance - b.distance);
+  }, [point, rows, radius, threshold]);
+  const max =
+    Math.ceil(Math.max(plan.greedy, plan.density, plan.random_mean, 1) / 100) *
+    100;
+  const gain = plan.density
+    ? Math.round(((plan.greedy - plan.density) * 100) / plan.density)
+    : 0;
+  function reveal(id: string) {
+    toggle(false);
+    pick(id);
+    document.getElementById("survey-map")?.scrollIntoView({ block: "nearest" });
+  }
   return (
-    <div className="overview">
-      <div className="mast">
+    <div className="monitor">
+      <div className="figures">
         <div>
-          <p>
-            <MapPin size={14} /> Araihazar, Bangladesh{" "}
-            <span>Historical survey</span>
-          </p>
-          <h1>Groundwater overview</h1>
+          <span>Wells surveyed</span>
+          <strong>{fmt(wells.length)}</strong>
+          <small>Geolocated survey records</small>
         </div>
-        <div className="commands">
-          <button
-            onClick={() =>
-              csv(
-                "well-survey",
-                historical.measurements.map((m) => ({
-                  well_id: m.source_id,
-                  village: places[m.source_id],
-                  arsenic_ug_l: m.normalized_ug_l,
-                })),
-              )
-            }
-          >
-            <ArrowDownToLine />
-            Export survey
-          </button>
-          <a href="#ingest">
-            <Plus />
-            Import data
-          </a>
+        <div className="alertMetric">
+          <span>Above {threshold} µg/L</span>
+          <strong>{percent(high)}</strong>
+          <small>{fmt(high)} wells exceed the threshold</small>
+        </div>
+        <div>
+          <span>At or below {threshold} µg/L</span>
+          <strong>{fmt(wells.length - high)}</strong>
+          <small>{percent(wells.length - high)} of surveyed wells</small>
+        </div>
+        <div>
+          <span>Inspection coverage</span>
+          <strong>
+            {fmt(plan.greedy)} <em>/ {fmt(high)}</em>
+          </strong>
+          <small>
+            {percent(plan.greedy, high)} within {radius} m of a test site
+          </small>
         </div>
       </div>
-      <div className="dashTop">
-        <section className="dotsPanel">
-          <div className="tileTitle">
-            <h2>Wells by village</h2>
-            <select
-              aria-label="Village chart measure"
-              value={metric}
-              onChange={(e) => set(+e.target.value)}
-            >
-              {[...titles.slice(0, 3), "Planned sites"].map((t, i) => (
-                <option key={i} value={i}>
-                  {t}
-                </option>
-              ))}
-            </select>
+      <div className="geography">
+        <section id="survey-map">
+          <div className="blockHead">
+            <h2>{table ? "Villages by exceedance count" : "Well locations"}</h2>
+            <div className="switchView">
+              <button aria-pressed={!table} onClick={() => toggle(false)}>
+                <MapIcon />
+                Map
+              </button>
+              <button aria-pressed={table} onClick={() => toggle(true)}>
+                <Table2 />
+                Villages
+              </button>
+            </div>
           </div>
-          <p aria-live="polite">
-            {hover === null
-              ? "36 most surveyed villages · A–Z"
-              : groups[hover][0] +
-                " · " +
-                fmt(series[hover][metric]) +
-                " wells"}
-          </p>
-          <div className="dotGraph">
-            {groups.map(([place], i) => {
-              const n = series[i][metric],
-                height = (n / max) * 100;
-              return (
-                <button
-                  key={place}
-                  aria-label={place + ", " + n + " wells"}
-                  onFocus={() => focus(i)}
-                  onBlur={() => focus(null)}
-                  onMouseEnter={() => focus(i)}
-                  onMouseLeave={() => focus(null)}
-                  onClick={() => {
-                    focus(i);
-                  }}
-                >
-                  <span style={{ height: height + "%" }} />
-                </button>
-              );
-            })}
-          </div>
-          <div className="ticks">
-            {[0, 7, 14, 21, 28, 35].map((i) => (
-              <span key={i}>{groups[i][0]}</span>
-            ))}
-          </div>
-        </section>
-        <div className="summaries">
-          {values.map((v, i) => {
-            const Icon = icons[i];
-            return (
-              <section key={i} className={"summary tone" + i}>
-                <div>
-                  <Icon size={16} />
-                  {titles[i]}
+          {table ? (
+            <div className="villageScroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Village</th>
+                    <th>Surveyed</th>
+                    <th>Above {threshold}</th>
+                    <th>Share</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {groups.map((g) => (
+                    <tr key={g.name}>
+                      <td>{g.name}</td>
+                      <td>{g.total}</td>
+                      <td>{g.above}</td>
+                      <td>{percent(g.above, g.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="mainMap">
+              <SurveyMap
+                rows={rows}
+                pick={pick}
+                selected={point}
+                threshold={threshold}
+                history
+                radius={radius}
+              />
+              {point && (
+                <div className="inspect" aria-live="polite">
+                  <button
+                    aria-label="Close well details"
+                    onClick={() => pick("")}
+                  >
+                    <X />
+                  </button>
+                  <b>
+                    {point.id} · {point.place}
+                  </b>
+                  <p>
+                    {point.value} µg/L ·{" "}
+                    {point.rank
+                      ? "Retest priority #" + point.rank
+                      : point.value > threshold
+                        ? "Above threshold"
+                        : "At or below threshold"}
+                  </p>
+                  <p>
+                    {nearby.length} other wells at or below {threshold} µg/L
+                    within {radius} m.
+                  </p>
+                  {nearby.length > 0 && (
+                    <button className="link" onClick={() => pick(nearby[0].id)}>
+                      Nearest {nearby[0].id} · {Math.round(nearby[0].distance)}{" "}
+                      m
+                    </button>
+                  )}
+                  <small>Historical only. Access unverified.</small>
                 </div>
-                <strong>{fmt(v)}</strong>
-                <small>
-                  {
-                    [
-                      counts.size + " villages",
-                      "> " + settings.threshold + " µg/L",
-                      "≤ " + settings.threshold + " µg/L",
-                      settings.radius + " m radius",
-                    ][i]
-                  }
-                </small>
-                {i < 3 ? (
-                  <Spark index={i} data={series.map((s) => s[i])} />
-                ) : (
-                  <div className="reach">
-                    <div
-                      style={{ width: (v / Math.max(1, high)) * 100 + "%" }}
-                    />
-                    <span>
-                      {((100 * v) / Math.max(1, high)).toFixed(1)}% of
-                      above-threshold wells
-                    </span>
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      </div>
-      <div className="dashBottom">
-        <section className="season">
-          <div className="tileTitle">
-            <h2>Monsoon replay</h2>
-            <a href="#replay" aria-label="Open replay">
-              <ArrowUpRight />
+              )}
+            </div>
+          )}
+          <div className="legendBar">
+            {table ? (
+              <span>
+                All {groups.length} survey name groups, sorted by number above
+                threshold
+              </span>
+            ) : (
+              <>
+                <span>
+                  <i className="hot" />
+                  Above {threshold} µg/L
+                </span>
+                <span>
+                  <i />
+                  At or below {threshold} µg/L
+                </span>
+                <span>
+                  <i className="test" />
+                  Retest site
+                </span>
+              </>
+            )}
+            <a href="#map">
+              Well register <ArrowUpRight />
             </a>
           </div>
-          <p>
-            <CloudRain size={15} /> India · CGWB 2024
-          </p>
-          <strong>{fmt(india.total)}</strong> matched stations
-          <div className="seasonRow">
-            <ArrowUp />
-            Crossed above {settings.threshold} µg/L<b>{india.up}</b>
+        </section>
+        <section className="distribution">
+          <h2>Arsenic distribution</h2>
+          <p>Number of wells by concentration (µg/L)</p>
+          <div className="histogram">
+            {distribution.map((bin) => (
+              <div key={bin.label}>
+                <span>{bin.label}</span>
+                <div>
+                  <div
+                    className={bin.limit > threshold ? "hot" : ""}
+                    style={{ width: (bin.count / frequencyMax) * 100 + "%" }}
+                  />
+                </div>
+                <b>{fmt(bin.count)}</b>
+              </div>
+            ))}
+            <div className="axis">
+              <span>0</span>
+              <span>{fmt(frequencyMax / 2)}</span>
+              <span>{fmt(frequencyMax)}</span>
+            </div>
           </div>
-          <div className="seasonRow">
-            <ArrowDown />
-            Returned to or below<b>{india.down}</b>
+          <div className="riskNote">
+            <b>
+              {percent(wells.filter((w) => w.value > 50).length)} exceeded 50
+              µg/L
+            </b>
+            <p>
+              Historical arsenic levels cannot establish current drinking-water
+              safety. Confirm access and retest before use.
+            </p>
           </div>
         </section>
+      </div>
+      <div className="planning">
         <section>
-          <div className="tileTitle">
-            <h2>Inspection coverage</h2>
+          <div className="blockHead">
+            <h2>Inspection strategy</h2>
             <select
-              aria-label="Overview inspection budget"
+              aria-label="Inspection budget"
               value={budget}
               onChange={(e) => change(+e.target.value)}
             >
               {[5, 10, 20, 50, 100].map((n) => (
                 <option value={n} key={n}>
-                  {n} sites
+                  {n} inspections
                 </option>
               ))}
             </select>
           </div>
-          <p>Above-threshold wells within {settings.radius} m</p>
+          <p>
+            Wells above {threshold} µg/L within {radius} m of a selected site,
+            counted once.
+          </p>
           {Object.entries({
             "Greedy selection": plan.greedy,
             "Highest density": plan.density,
             "Random average": +plan.random_mean.toFixed(1),
-          }).map(([label, n]) => (
-            <div key={label} className="benchmark">
-              {label}
-              <b>{n}</b>
+          }).map(([k, v]) => (
+            <div className="strategy" key={k}>
+              <span>{k}</span>
               <div>
-                <div
-                  style={{
-                    width:
-                      (100 * n) / Math.max(plan.greedy, plan.density, 1) + "%",
-                  }}
-                />
+                <div style={{ width: (v / max) * 100 + "%" }} />
               </div>
+              <b>{fmt(v)}</b>
             </div>
           ))}
+          <div className="axis">
+            <span>0</span>
+            <span>{fmt(max / 2)}</span>
+            <span>{fmt(max)}</span>
+          </div>
+          <p className="improvement">
+            <b>
+              {Math.abs(gain)}% {gain < 0 ? "less" : "more"} coverage than
+              highest density.
+            </b>{" "}
+            Greedy selection adds the site that covers the most new wells at
+            each step. Highest density selects the busiest areas even when they
+            overlap.
+          </p>
         </section>
         <section>
-          <div className="tileTitle">
-            <h2>Priority test sites</h2>
+          <div className="blockHead">
+            <h2>Priority wells for retesting</h2>
             <button
-              aria-label="Export priority sites"
-              title="Export priority sites"
-              onClick={() => csv("priority-sites", ranked)}
+              onClick={() =>
+                csv(
+                  "retest-sites",
+                  ranked.map((w) => ({
+                    rank: w.rank,
+                    well_id: w.id,
+                    village: w.place,
+                    latitude: w.lat,
+                    longitude: w.lng,
+                    arsenic_ug_l: w.value,
+                    radius_m: radius,
+                    threshold_ug_l: threshold,
+                    action: "Retest and verify access",
+                  })),
+                )
+              }
             >
-              <ArrowDownToLine />
+              <Download />
+              Export CSV
             </button>
           </div>
-          <div className="priority heading">
-            <span>Well ID</span>
-            <span>Village</span>
-            <span>As (µg/L)</span>
+          <p>
+            These wells measured at or below {threshold} µg/L near higher
+            readings. They need current tests and access checks.
+          </p>
+          <div className="ranked">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Well ID</th>
+                  <th>Village</th>
+                  <th>As (µg/L)</th>
+                  <th>Map</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ranked.map((w) => (
+                  <tr key={w.id}>
+                    <td>{w.rank}</td>
+                    <td>
+                      <a href={"#map/" + w.id}>{w.id}</a>
+                    </td>
+                    <td>{w.place}</td>
+                    <td>{w.value}</td>
+                    <td>
+                      <button
+                        onClick={() => reveal(w.id)}
+                        aria-label={"Locate " + w.id}
+                      >
+                        <MapIcon />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          {ranked.slice(0, 5).map((r) => (
-            <a key={r.id} className="priority" href={"#map/" + r.id}>
-              <span>{r.id}</span>
-              <span>{r.village}</span>
-              <b>
-                {r.arsenic_ug_l} <ChevronRight size={13} />
-              </b>
-            </a>
-          ))}
         </section>
       </div>
-      <footer>
-        Historical readings for inspection planning only. Verify access and
-        retest before use.{" "}
-        <a href="https://doi.org/10.4211/hs.8e1373d87419447c945625af13f0a2ea">
-          Jameel · HydroShare · CC BY 4.0 ↗
-        </a>
-      </footer>
     </div>
   );
 }

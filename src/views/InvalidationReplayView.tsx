@@ -114,7 +114,10 @@ export default function Replay({ settings }: { settings: Settings }) {
       <div className="intro">
         <div>
           <h1>Measurement replay</h1>
-          <p>Compare survey periods and trace the impact of a new test.</p>
+          <p>
+            Compare Indian monitoring stations before and after the monsoon.
+            This dataset is separate from the Bangladesh well survey.
+          </p>
         </div>
       </div>
       <div className="tools">
@@ -129,7 +132,7 @@ export default function Replay({ settings }: { settings: Settings }) {
               <strong>
                 {(pairs.length || summary.total).toLocaleString()}
               </strong>
-              Matched stations
+              Stations tested in both seasons
             </div>
             <div>
               <strong>

@@ -7,7 +7,7 @@ import {
   History,
   PanelsTopLeft,
   Files,
-  SlidersHorizontal,
+  MapPin,
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 const labels = {
@@ -82,32 +82,35 @@ export default function AppShell({
           </span>
         </div>
       </header>
-      <nav className="rail" aria-label="Views">
-        {keys.map((k, i) => {
-          const Icon = icons[i];
-          return (
-            <a
-              key={k}
-              title={labels[k]}
-              aria-label={labels[k]}
-              href={"#" + k}
-              aria-current={page === k ? "page" : undefined}
-            >
-              <Icon />
-            </a>
-          );
-        })}
-      </nav>
       <div className="strip">
         <div className="wrap bar">
-          <b className="crumb">Survey settings</b>
-          <SlidersHorizontal />
-          <a className="counter" href="#replay">
-            {workspace.plans.filter((p) => p.status === "suspended").length}{" "}
-            suspended
-          </a>
+          {page === "overview" && (
+            <div className="locationHeading">
+              <h1>
+                <MapPin size={23} />
+                Araihazar, Bangladesh
+              </h1>
+              <p>
+                Historical arsenic readings ·{" "}
+                <a
+                  href="https://doi.org/10.1016/j.scitotenv.2013.12.049"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Original survey 2000–01
+                </a>{" "}
+                · Individual test dates unavailable
+              </p>
+            </div>
+          )}
+          {page !== "overview" && (
+            <a className="counter" href="#replay">
+              {workspace.plans.filter((p) => p.status === "suspended").length}{" "}
+              suspended household plans
+            </a>
+          )}
           <label>
-            Threshold{" "}
+            Arsenic threshold{" "}
             <select
               value={settings.threshold}
               onChange={(e) =>

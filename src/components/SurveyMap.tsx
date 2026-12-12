@@ -49,6 +49,7 @@ function labels(map: L.Map, rows: Well[]) {
   }
   draw();
   map.on("moveend", draw);
+  return () => map.off("moveend", draw);
 }
 export function SurveyMap({
   rows,
@@ -56,12 +57,14 @@ export function SurveyMap({
   pick,
   threshold,
   history,
+  radius,
 }: {
   rows: Well[];
   selected?: Well;
   pick: (id: string) => void;
   threshold: number;
   history: boolean;
+  radius?: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -80,7 +83,7 @@ export function SurveyMap({
     fit.current = () => {
       if (bounds.isValid() && root.current?.clientWidth)
         map.fitBounds(bounds, {
-          padding: [36, 38],
+          padding: [26, 24],
           maxZoom: 16,
           animate: false,
         });
@@ -96,10 +99,11 @@ export function SurveyMap({
       }
     });
     observer.observe(root.current!);
-    if (history) labels(map, rows);
+    const unbindLabels = history ? labels(map, rows) : undefined;
     L.control.scale({ imperial: false }).addTo(map);
     return () => {
       observer.disconnect();
+      unbindLabels?.();
       map.remove();
     };
   }, [rows, history]);
@@ -135,11 +139,22 @@ export function SurveyMap({
       fill: false,
       interactive: false,
     }).addTo(map);
+    const area = radius
+      ? L.circle(pos, {
+          radius,
+          weight: 1.5,
+          color: "#193d64",
+          dashArray: "5 4",
+          fillOpacity: 0.05,
+          interactive: false,
+        }).addTo(map)
+      : null;
     map.setView(pos, Math.max(map.getZoom(), 16), { animate: false });
     return () => {
       circle.remove();
+      area?.remove();
     };
-  }, [selected, rows]);
+  }, [selected, rows, radius]);
   return (
     <div className="canvas">
       <div className="geo" ref={root} />
