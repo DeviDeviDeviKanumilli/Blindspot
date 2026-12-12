@@ -115,6 +115,41 @@ function addVerificationTask(
     pending.set(id, task);
 }
 
+function mergePendingSource(
+  existing: WaterSource,
+  incoming: WaterSource,
+): WaterSource {
+  // A pending reading can carry only the upload form's placeholder metadata.
+  // Preserve established source details where the upload supplies no evidence.
+  const hasLocation = hasRoutingCoordinates(incoming);
+  return {
+    ...incoming,
+    country:
+      incoming.country === "unknown" ? existing.country : incoming.country,
+    latitude: hasLocation ? incoming.latitude : existing.latitude,
+    longitude: hasLocation ? incoming.longitude : existing.longitude,
+    location_precision: hasLocation
+      ? incoming.location_precision
+      : existing.location_precision,
+    source_type: existing.source_type,
+    ownership:
+      incoming.ownership === "unknown"
+        ? existing.ownership
+        : incoming.ownership,
+    sharing_status:
+      incoming.sharing_status === "unknown"
+        ? existing.sharing_status
+        : incoming.sharing_status,
+    operational_status:
+      incoming.operational_status === "unknown"
+        ? existing.operational_status
+        : incoming.operational_status,
+    preferred_language: ["unknown", "und"].includes(incoming.preferred_language)
+      ? existing.preferred_language
+      : incoming.preferred_language,
+  };
+}
+
 /**
  * Calculates an ingestion's effects without reading or writing IndexedDB.
  * The returned arrays are deltas suitable for an atomic Dexie transaction.
@@ -148,12 +183,29 @@ export function planBatch(
     snapshot.tasks.map((task) => [task.task_id, task]),
   );
 
-  const sourceWrites = incomingSources.filter((source) => {
-    const previous = existingSources.get(source.source_id);
-    return !previous || canonical(previous) !== canonical(source);
-  });
+  const measuredSourceIds = new Set(
+    incomingMeasurements.map((row) => row.source_id),
+  );
+  const verifiedSourceIds = new Set(
+    incomingMeasurements
+      .filter((row) => row.verification_status === "verified")
+      .map((row) => row.source_id),
+  );
   const sources = new Map(existingSources);
-  for (const source of incomingSources) sources.set(source.source_id, source);
+  const sourceWrites: WaterSource[] = [];
+  for (const incoming of incomingSources) {
+    const previous = existingSources.get(incoming.source_id);
+    const source =
+      previous &&
+      measuredSourceIds.has(incoming.source_id) &&
+      !verifiedSourceIds.has(incoming.source_id)
+        ? mergePendingSource(previous, incoming)
+        : incoming;
+    if (!previous || canonical(previous) !== canonical(source)) {
+      sourceWrites.push(source);
+      sources.set(source.source_id, source);
+    }
+  }
 
   const measurementWrites: Measurement[] = [];
   for (const measurement of incomingMeasurements) {
@@ -205,10 +257,7 @@ export function planBatch(
   const changedSources = new Set(
     sourceWrites.map((source) => source.source_id),
   );
-  const incomingMeasurementSources = new Set(
-    incomingMeasurements.map((measurement) => measurement.source_id),
-  );
-  for (const sourceId of incomingMeasurementSources) {
+  for (const sourceId of measuredSourceIds) {
     const oldVerified = previousLatest.get(sourceId);
     const newVerified = currentLatest.get(sourceId);
     if (
