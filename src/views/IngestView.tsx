@@ -23,7 +23,7 @@ const columns = [
 ] as const;
 type Row = Record<(typeof columns)[number], string>;
 const sample = ["4", "18", "7.5", "52", "9"].map((arsenic, i) => ({
-  source_id: "DEMO-0" + (i + 1),
+  source_id: "SAMPLE-0" + (i + 1),
   latitude: "23.78" + (102 + i * 17),
   longitude: "90.62" + (120 + i * 31),
   arsenic,

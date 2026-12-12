@@ -1,3 +1,4 @@
+import { ClipboardList, CloudRain, Route } from "lucide-react";
 import transitions from "../data/transitions.json";
 import { useState } from "react";
 import { matchIndia } from "../engine/replay";
@@ -97,11 +98,36 @@ export default function Replay({ settings }: { settings: Settings }) {
     );
   }
   return (
-    <div className="intake">
+    <div className="intake replay">
+      <div className="intro">
+        <div>
+          <h1>Measurement replay</h1>
+          <p>Compare survey periods and trace the impact of a new test.</p>
+        </div>
+      </div>
       <div className="tools">
         <aside className="sheet">
-          <small>INDIA · CGWB 2024</small>
+          <small>
+            <CloudRain size={19} />
+            INDIA · CGWB 2024
+          </small>
           <h2>Monsoon replay</h2>
+          <div className="readout">
+            <div>
+              <strong>
+                {(pairs.length || summary.total).toLocaleString()}
+              </strong>
+              Matched stations
+            </div>
+            <div>
+              <strong>
+                {pairs.length
+                  ? pairs.filter((p) => p.before > settings.threshold).length
+                  : summary.before}
+              </strong>
+              Above {settings.threshold} µg/L before monsoon
+            </div>
+          </div>
           <a
             href="https://github.com/josharu/Ground-Water-Analysis-in-India/blob/main/data/processed/CGWB_Groundwater_Quality_2024_Cleaned.csv"
             target="_blank"
@@ -129,14 +155,6 @@ export default function Replay({ settings }: { settings: Settings }) {
             />
           </label>
           {error}
-          <p>
-            {(pairs.length || summary.total).toLocaleString()} matched stations
-            ·{" "}
-            {pairs.length
-              ? pairs.filter((p) => p.before > settings.threshold).length
-              : summary.before}{" "}
-            above threshold before monsoon
-          </p>
           <button disabled={run} onClick={() => start(true)}>
             {pairs.length
               ? "Import post-monsoon batch"
@@ -173,8 +191,28 @@ export default function Replay({ settings }: { settings: Settings }) {
           )}
         </aside>
         <aside className="sheet">
-          <small>FICTIONAL HOUSEHOLDS</small>
+          <small>
+            <Route size={19} />
+            FICTIONAL HOUSEHOLDS
+          </small>
           <h2>Plan suspension</h2>
+          <div className="readout">
+            <div>
+              <strong>3</strong>Demo households
+            </div>
+            <div>
+              <strong>
+                {
+                  local.plans.filter(
+                    (p) =>
+                      p.status === "suspended" &&
+                      p.demand_location_id.startsWith("DEMO-"),
+                  ).length
+                }
+              </strong>
+              Suspended plans
+            </div>
+          </div>
           <p>
             Follow three household plans when a shared well receives a new test.
             Demo records stay on this device.
@@ -237,6 +275,18 @@ export default function Replay({ settings }: { settings: Settings }) {
             Print manifest / PDF
           </button>
         </div>
+        {!local.tasks.length && (
+          <div className="noTasks">
+            <ClipboardList size={28} />
+            <div>
+              <b>No field checks yet</b>
+              <p>
+                Import readings or record a demo test to create verification
+                tasks.
+              </p>
+            </div>
+          </div>
+        )}
         {local.tasks.map((t) => (
           <div key={t.task_id} className="foot">
             {t.source_id} · {t.reason.replaceAll("_", " ")} ·{" "}
