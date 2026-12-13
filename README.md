@@ -8,7 +8,43 @@ Aquifer is an offline fieldwork prototype for groundwater-testing teams. It help
 
 ![Illustrated river valley cutaway showing a hand-pump well and a roofed stone well with a bucket, both reaching the aquifer below.](docs/media/aquifer-landscape.png)
 
-[Quick start](#quick-start) · [Field workflow](#field-workflow) · [Datasets](#unified-international-dataset-registry-and-reproducibility) · [Validation](#cross-dataset-empirical-validation) · [Evidence rules](#evidence-authority-freshness-and-invalidation-rules) · [Storage and licenses](#local-storage-governance-limitations-licenses-and-ai-disclosure)
+[Why Aquifer exists](#why-aquifer-exists-a-groundwater-crisis-that-outlasted-the-headlines) · [Quick start](#quick-start) · [Field workflow](#field-workflow) · [Datasets](#unified-international-dataset-registry-and-reproducibility) · [Validation](#cross-dataset-empirical-validation) · [Evidence rules](#evidence-authority-freshness-and-invalidation-rules) · [Storage and licenses](#local-storage-governance-limitations-licenses-and-ai-disclosure) · [References](#references-and-data-sources)
+
+## Why Aquifer exists: a groundwater crisis that outlasted the headlines
+
+During the late twentieth century, Bangladesh expanded its use of tube wells to reduce reliance on surface water contaminated with disease-causing microorganisms. By the 1990s, widespread naturally occurring arsenic contamination had emerged as a major public-health crisis. Decades later, the emergency has outlasted the initial wave of public attention. A 2023 randomized study reported that mass testing and information campaigns had received relatively little attention in recent years, despite continued exposure [1–3].
+
+**An estimated 140 million people in at least 70 countries have consumed drinking water with arsenic concentrations above the WHO provisional guideline of 10 µg/L.** Independent global modeling estimates that 94–220 million people are potentially exposed to elevated groundwater arsenic [1, 4].
+
+Chronic arsenic exposure can cause arsenic poisoning, skin lesions, and cancer, and is associated with cardiovascular disease and developmental harm [1]. Despite the magnitude of this crisis, it no longer receives the widespread attention that accompanied its initial discovery in Bangladesh. The disappearance of a crisis from the headlines does not mean that the underlying problem has been resolved.
+
+### An overlooked opportunity for intervention
+
+The problem is not always a complete absence of alternative water sources. Arsenic concentrations can vary substantially between neighboring wells, meaning that communities exposed to elevated arsenic concentrations may already have access to potentially safer groundwater sources nearby.
+
+Research in Bangladesh and the Punjab plains demonstrates the potential of targeted testing, communication, and switching to lower-arsenic sources [3, 5–8]. A randomized controlled trial published in *PNAS Nexus* in 2023 found that a low-cost informational intervention reduced drinking-water arsenic exposure in Bangladesh [3].
+
+However, identifying suitable alternatives requires more than displaying historical measurements on a map. Field teams must determine which sources should be prioritized for testing, account for measurement uncertainty, preserve historical evidence, and reassess previously identified alternatives when new measurements become available.
+
+### How Aquifer addresses this problem
+
+**Aquifer aims to help communities find potentially safer sources of drinking water and prevent chronic arsenic poisoning by supporting the field teams responsible for testing and verification.**
+
+Aquifer addresses several practical barriers to arsenic mitigation:
+
+- **Prioritizing limited testing resources:** Identifies historical lower-arsenic candidate sources that could provide geographic coverage of nearby high-arsenic well records.
+- **Identifying potentially safer alternatives:** Helps field teams investigate nearby water sources that may offer opportunities to reduce arsenic exposure.
+- **Reducing reliance on outdated information:** Preserves measurement histories and flags intervention plans for reassessment when new or conflicting evidence arrives.
+- **Accounting for measurement uncertainty:** Distinguishes laboratory measurements, field-kit screening results, censored observations, and unverified submissions.
+- **Supporting underserved communities:** Provides offline functionality and printable field cards for fieldwork in areas with unreliable internet connectivity.
+- **Supporting international applicability:** Integrates groundwater datasets from multiple countries while restricting analytical methods to scientifically appropriate datasets.
+- **Supporting continued monitoring:** Identifies historical threshold crossings and demonstrates how intervention plans can be invalidated when their supporting evidence changes.
+
+Rather than simply aggregating groundwater contamination data, Aquifer transforms existing measurements into actionable inspection priorities and provides a framework for incorporating new evidence into fieldwork decisions.
+
+The intended long-term outcome is reduced arsenic exposure through independently verified, accessible alternative water sources. Current laboratory confirmation, other chemical and microbial hazards, accessibility, and consent must be assessed before any real-world switching recommendation.
+
+Aquifer is a fieldwork prototype and has not yet demonstrated reductions in human exposure, arsenic poisoning, or disease. Its empirical validation measures historical geographic coverage, measurement reliability, and testing prioritization rather than realized public-health outcomes.
 
 ## Quick start
 
@@ -267,3 +303,288 @@ flowchart TD
 - **Local browser storage only**: Aquifer stores operational imports, demo plans, persisted settings, and tasks in IndexedDB within one browser profile/origin. It does **not** provide multi-user sync, cross-device notifications, shared institutional audit logs, authentication, or encrypted shared storage. Use **Backup JSON** in `#replay` for local backups and avoid real sensitive household data.
 - **Software & third-party licenses**: Aquifer source code is licensed under the **MIT License** ([`LICENSE`](LICENSE)). Third-party assets retain their respective licenses: `tesseract.js` & `tesseract.js-core` (Apache 2.0, `public/ocr/LICENSE.md`), `@tesseract.js-data/eng` (Apache 2.0), Noto Sans Latin/Bengali/Devanagari + Manrope + Newsreader fonts (SIL OFL, `public/fonts/*-LICENSE`), and bundled datasets (CC BY 4.0, CC-BY-SA-4.0, CC0 1.0, US Public Domain, CA SWRCB Open Data, BGS/DPHE WC/00/19).
 - **AI disclosure**: AI coding assistants (OpenAI Codex during initial development; Google Antigravity during corrective integration, dataset expansion, testing, and hardening) assisted with implementation, verification, draft translations, and documentation. Tesseract runs locally for English OCR; optional browser translation uses an installed local model. No generative AI model selects wells, assigns permissions, sets thresholds, or approves plans.
+
+## References and data sources
+
+### Public-health context and peer-reviewed research
+
+1. World Health Organization (2022). **Arsenic.**
+   - Global estimate of 140 million people across at least 70 countries exposed to drinking-water arsenic above the WHO provisional guideline.
+   - Health consequences of chronic arsenic exposure and the provisional drinking-water guideline of 10 µg/L.
+   - https://www.who.int/news-room/fact-sheets/detail/arsenic
+
+2. Kinniburgh, D. G., & Smedley, P. L. (Eds.). (2001). **Arsenic contamination of groundwater in Bangladesh.** British Geological Survey and Department of Public Health Engineering. British Geological Survey Technical Report WC/00/19.
+   - Historical background of the Bangladesh groundwater arsenic crisis.
+   - National Hydrochemical Survey, Mandari Village Survey, Special Study Areas, and BWDB monitoring datasets.
+   - https://www.bgs.ac.uk/groundwater/quality/groundwater-and-health/arsenic-contamination-of-groundwater/bangladesh-reports/
+
+3. **Low-cost informational intervention reduced drinking water arsenic exposure in Bangladesh.** (2023). *PNAS Nexus*, 2(3), pgac284.
+   - Randomized controlled trial investigating informational interventions to reduce arsenic exposure.
+   - Supports the rationale for communicating well-test results and identifying lower-arsenic alternatives.
+   - Discusses the declining attention given to mass testing and information campaigns.
+   - https://doi.org/10.1093/pnasnexus/pgac284
+
+4. Podgorski, J., & Berg, M. (2020). **Global threat of arsenic in groundwater.** *Science*, 368, 845–850.
+   - Global groundwater arsenic modeling and estimated potential human exposure of 94–220 million people.
+   - Scientific context for the Eawag global groundwater arsenic synthesis.
+   - https://doi.org/10.1126/science.aba1510
+
+5. van Geen, A., et al. (2003). **Spatial variability of arsenic in 6000 tube wells in a 25 km² area of Bangladesh.** *Water Resources Research*, 39.
+   - Documents substantial spatial variability in groundwater arsenic concentrations.
+   - Supports the scientific rationale for investigating nearby alternative wells.
+   - https://doi.org/10.1029/2002WR001617
+
+6. van Geen, A., et al. (2014). **Comparison of two blanket surveys of arsenic in tubewells conducted 12 years apart in a 25 km² area of Bangladesh.** *Science of the Total Environment*, 488–489, 484–492.
+   - Historical groundwater surveys and changes in the distribution of tested wells over time.
+   - https://doi.org/10.1016/j.scitotenv.2013.12.049
+
+7. **Well-Switching to Reduce Arsenic Exposure in Bangladesh: Making the Most of Inaccurate Field Kit Measurements.** (2021). *GeoHealth*.
+   - Research on well-switching, field-kit measurement limitations, and geographic opportunities for arsenic mitigation.
+   - Relevant to Aquifer's field-kit reliability analysis and laboratory-confirmation prioritization.
+   - https://doi.org/10.1029/2021GH000464
+
+8. **Field testing of over 30,000 wells for arsenic across 400 villages of the Punjab plains of Pakistan and India: Implications for prioritizing mitigation.** (2019).
+   - Large-scale arsenic field testing across Pakistan and India.
+   - Relevant to geographic prioritization and the feasibility of identifying alternative water sources.
+   - https://pubmed.ncbi.nlm.nih.gov/30841408/
+
+9. Winkel, L. H. E., et al. (2011). **Arsenic pollution of groundwater in Vietnam exacerbated by deep aquifer exploitation for more than a century.** *Proceedings of the National Academy of Sciences*, 108, 1246–1251.
+   - Groundwater arsenic contamination in Vietnam's Red River Delta.
+   - https://doi.org/10.1073/pnas.1011915108
+
+10. United States Environmental Protection Agency. **National Primary Drinking Water Regulations.**
+    - United States arsenic maximum contaminant level of 0.010 mg/L (10 µg/L).
+    - https://www.epa.gov/ground-water-and-drinking-water/national-primary-drinking-water-regulations
+
+11. UNICEF and World Health Organization. **Arsenic Primer.**
+    - Arsenic exposure, mitigation strategies, and the importance of considering both chemical and microbial drinking-water hazards.
+    - https://www.who.int/docs/default-source/food-safety/arsenic/unicef-who-arsenic-primer.pdf
+
+
+### Primary datasets and institutional data sources
+
+12. Jameel, M. Y. (2021). **Groundwater arsenic measurements from Araihazar, Bangladesh.** HydroShare.
+    - Source identified for `Dataset1.csv` and `Dataset2.csv`.
+    - Used for Araihazar historical laboratory measurements, paired field-kit/laboratory analysis, spatial optimization, and laboratory-confirmation prioritization.
+    - License: CC BY 4.0.
+    - https://doi.org/10.4211/hs.8e1373d87419447c945625af13f0a2ea
+
+13. Knappett, P., et al. (2024). **Mass fluxes of dissolved arsenic discharging to the Meghna River are sufficient to account for the mass of arsenic in riverbank sediments – Data.** HydroShare.
+    - Source identified in Aquifer for the extended Araihazar field-kit survey.
+    - License: CC BY 4.0.
+    - Dataset: https://doi.org/10.4211/hs.48e779d1aeac49609e3077625092e31b
+    - Associated research: https://doi.org/10.1016/j.jconhyd.2022.104068
+
+14. Open Development Cambodia. **Well locations in Cambodia (2010).**
+    - Source for the Cambodia WellMap dataset.
+    - License: CC BY 4.0.
+    - https://data.opendevelopmentmekong.net/dataset/well-locations-in-cambodia-2010
+    - Original WellMap platform: https://cambodiawellmap.com/worldbank/maps
+
+15. Heinle, M., Lisniak, D., & Saile, P. (2026). **UNEP GEMS/Water Global Freshwater Quality Archive, Version 3.** Zenodo.
+    - Source for the GEMStat groundwater monitoring dataset.
+    - Source archive: `GFQA_v3.zip`.
+    - License: CC BY 4.0.
+    - https://doi.org/10.5281/zenodo.18459694
+
+16. California State Water Resources Control Board. **Ground Water – Water Quality Results.**
+    - Groundwater Ambient Monitoring and Assessment (GAMA) and Division of Drinking Water (DDW) records.
+    - Used for untreated groundwater arsenic measurements, historical exceedance analysis, and temporal threshold crossings.
+    - https://publish.data.ca.gov/dataset/ground-water-water-quality-results
+
+17. United States Geological Survey and United States Environmental Protection Agency. **Water Quality Portal and National Water Information System.**
+    - Source for the national United States arsenic monitoring dataset.
+    - Query parameters, filtering criteria, duplicate resolution, and temporal analysis are documented in the dataset reconciliation section.
+    - https://waterqualitydata.us/
+    - WQX 3.0: https://waterqualitydata.us/beta/
+
+18. Central Ground Water Board, Government of India (2024). **Ground Water Quality Data and Annual Ground Water Quality Report 2024.**
+    - Institutional source for groundwater monitoring and seasonal groundwater-quality analysis.
+    - https://cgwb.gov.in/en/ground-water-quality
+    - https://cgwb.gov.in/cgwbpnm/publication-detail/1331
+    - Processed CSV mirror identified in Aquifer:
+      https://github.com/josharu/Ground-Water-Analysis-in-India/blob/main/data/processed/CGWB_Groundwater_Quality_2024_Cleaned.csv
+    - Specific reuse terms for the processed mirror remain unverified.
+
+
+### Additional dataset identifiers pending independent verification
+
+The following identifiers are retained from the existing project documentation. Their exact landing pages or source files could not be independently retrieved during the citation audit. They should not be interpreted as independently verified dataset citations.
+
+- **Northern Punjab, Pakistan — EarthChem**
+  - Dataset identifier: `2724-3`.
+  - Source file: `2724-3_ECL_Mushtaq_Well_individual_Dataset_v2.xlsx`.
+  - Reported attribution: Mushtaq et al. (2022).
+  - Reported license: CC BY-SA 4.0.
+  - https://doi.org/10.26022/IEDA/112724
+  - Related published research: Reference [8].
+
+- **Eawag Global Groundwater Arsenic Synthesis**
+  - Reported attribution: Podgorski and Berg (2020).
+  - Reported license: CC0 1.0.
+  - https://doi.org/10.25678/0001ZT
+  - Associated peer-reviewed publication: Reference [4].
+
+- **Comarca Lagunera, Mexico**
+  - Reported Zenodo record: `23424291`.
+  - Source file: `Dataset_WRENG7711_revised.xlsx`.
+  - Reported license: CC BY 4.0.
+  - https://zenodo.org/records/23424291
+
+- **Vietnam Red River Delta**
+  - Source file identified in Aquifer: `database_rrd_vietnam.xls`.
+  - Associated peer-reviewed publication: Reference [9].
+  - The exact spreadsheet and its redistribution terms were not independently inspected during this citation audit.
+
+- **India CGWB 2024 processed dataset**
+  - Associated institutional sources: Reference [18].
+  - The exact processed CSV was not independently inspected during this citation audit.
+
+
+### Statistical methods and computational reproducibility
+
+19. Wilson, E. B. (1927). **Probable inference, the law of succession, and statistical inference.** *Journal of the American Statistical Association*, 22(158), 209–212.
+    - Original reference for the Wilson score interval.
+    - Relevant to Aquifer's 95% confidence intervals for conditional laboratory exceedance probabilities, sensitivity, and specificity.
+    - https://doi.org/10.2307/2276774
+
+20. **HiGHS and SciPy mixed-integer linear programming documentation.**
+    - Computational optimization resources relevant to Aquifer's exact maximum-coverage benchmarks.
+    - HiGHS: https://ergo-code.github.io/HiGHS/stable/
+    - SciPy MILP: https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html
+
+21. **Aquifer — Original computational experiments and reproducibility materials.**
+    - [Full experimental results](RESULTS.md)
+    - [Validation experiments](scripts/run_validation_experiments.py)
+    - [Dataset registry](src/data/registry.ts)
+    - [Baseline benchmarks](scripts/baseline.mjs)
+    - [Release verification](scripts/check-release.mjs)
+    - Dataset preprocessing scripts listed in the preprocessing section.
+
+    The following results are original project-reported computational findings rather than results taken directly from external research publications:
+
+    - Dataset reconciliation, filtering, and retained-record counts.
+    - Duplicate-coordinate and duplicate-measurement analysis.
+    - Historical threshold exceedance rates.
+    - Temporal threshold crossings.
+    - Field-kit confusion matrices and conditional laboratory exceedance probabilities.
+    - Spatial optimization benchmarks and comparisons against exact MILP solutions.
+    - Comparisons against NMS, farthest-point, naive-density, and analytical random baselines.
+    - Held-out laboratory-confirmation prioritization.
+    - Fictional intervention-plan invalidation experiments.
+
+    These results are documented in the repository's reproducibility materials. They were not independently rerun during the citation audit.
+
+    Historical geographic coverage must not be interpreted as the number of households served, people protected, cases of arsenic poisoning prevented, or demonstrated improvements in human health.
+
+
+### Software and technical resources
+
+- **Node.js**
+  - https://nodejs.org/
+
+- **Python**
+  - https://www.python.org/
+
+- **TypeScript**
+  - https://www.typescriptlang.org/
+
+- **OpenStreetMap**
+  - Map data and attribution requirements.
+  - https://www.openstreetmap.org/copyright
+
+- **OpenFreeMap**
+  - Online map infrastructure.
+  - https://openfreemap.org/
+
+- **Tesseract.js**
+  - Local optical character recognition.
+  - https://github.com/naptha/tesseract.js
+
+- **Tesseract.js language data**
+  - https://github.com/naptha/tesseract.js-data
+
+- **Workbox**
+  - Service-worker precaching and offline application infrastructure.
+  - https://developer.chrome.com/docs/workbox/
+
+- **Dexie.js**
+  - IndexedDB abstraction and transactional local storage.
+  - https://dexie.org/
+
+- **IndexedDB**
+  - Browser-based structured data storage.
+  - https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API
+
+- **PDF.js**
+  - Browser-based PDF processing.
+  - https://mozilla.github.io/pdf.js/
+
+- **GeoJSON — RFC 7946**
+  - Geographic data interchange format used for supported Point FeatureCollection imports.
+  - https://www.rfc-editor.org/rfc/rfc7946
+
+- **Noto Fonts**
+  - https://fonts.google.com/noto
+
+- **Manrope**
+  - https://fonts.google.com/specimen/Manrope
+
+- **Newsreader**
+  - https://fonts.google.com/specimen/Newsreader
+
+
+### Licensing and attribution
+
+Aquifer's source-code license does not supersede the licenses or redistribution requirements of third-party datasets, software, fonts, or mapping resources.
+
+- **MIT License**
+  - Aquifer source code: [LICENSE](LICENSE)
+  - https://opensource.org/license/mit
+
+- **Creative Commons Attribution 4.0 International (CC BY 4.0)**
+  - https://creativecommons.org/licenses/by/4.0/
+
+- **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**
+  - https://creativecommons.org/licenses/by-sa/4.0/
+
+- **Creative Commons Zero 1.0 Universal (CC0 1.0)**
+  - https://creativecommons.org/publicdomain/zero/1.0/
+
+- **Apache License 2.0**
+  - https://www.apache.org/licenses/LICENSE-2.0
+
+- **SIL Open Font License**
+  - https://openfontlicense.org/
+
+- **United States government works — 17 U.S.C. § 105**
+  - https://www.law.cornell.edu/uscode/text/17/105
+
+- **British Geological Survey and Department of Public Health Engineering**
+  - Technical Report WC/00/19 and associated dataset acknowledgement requirements.
+  - See Reference [2].
+
+- **California State Water Resources Control Board**
+  - Dataset-specific public-use terms.
+  - See Reference [16].
+
+Individual dataset records and bundled license files should be consulted for the applicable attribution and redistribution requirements. Unverified reuse terms are not treated as unrestricted permission.
+
+
+### Scientific interpretation and limitations
+
+Aquifer's public-health motivation is supported by published research on groundwater arsenic contamination, spatial variability, informational interventions, and well-switching.
+
+The following distinctions apply throughout this documentation:
+
+- The WHO estimate of 140 million people describes global arsenic exposure, not Aquifer's potential or demonstrated user reach.
+- The WHO provisional guideline of 10 µg/L is an arsenic concentration guideline, not a comprehensive certification of drinking-water safety.
+- The 50 µg/L threshold is used for historical and regional comparisons and does not imply compliance with the WHO provisional guideline.
+- Historical lower-arsenic measurements identify candidates for further investigation, not currently verified safe water sources.
+- Geographic coverage measures spatial proximity, not walking distance, legal access, household consent, or actual adoption.
+- Field-kit readings are screening measurements and may disagree with laboratory assays.
+- Aquifer's freshness intervals and evidence-authority hierarchy are explicitly defined prototype policies, not universally established scientific or regulatory requirements.
+- Fictional demonstrations do not represent real households or verified intervention outcomes.
+- Published evidence that well-switching can reduce arsenic exposure does not independently establish that Aquifer itself reduces exposure.
+
+Aquifer's intended contribution is to help field teams convert existing groundwater evidence into prioritized testing and verification activities, maintain measurement histories, and identify opportunities for reducing chronic arsenic exposure through independently confirmed alternative water sources.
