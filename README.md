@@ -40,6 +40,13 @@ For offline verification, run `npm run build` and `npm run preview`, open the pr
    - **Field-kit reliability vs lab assay (`HydroShare Dataset 1`, n = 943)**: Confusion matrices, sensitivity/specificity/FNR/FPR/PPV/NPV, and conditional laboratory exceedance probabilities with Wilson 95% confidence intervals.
 5. **Field cards (`#cards`)**: Generate A4 (2-up) or A5 (1-up) printable cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations are explicitly labeled **`Draft · Unreviewed translation`**.
 
+### Import a local CSV or GeoJSON
+
+1. Open **Import**, click **Choose file**, and select a CSV or a GeoJSON Point `FeatureCollection`. Files are parsed in the browser; review the rows and correct any flagged values.
+2. Enter a **Dataset / org namespace** and select **Approve transcription**. Use the same namespace for later readings from the same survey. Aquifer stores the reviewed readings in this browser as `pending_review`.
+3. Open **Explore**, click the current dataset button to open **Datasets**, and choose **Local imports** (**Stored on this device**) to inspect the imported readings.
+4. Imports stay in the same browser profile across reloads. To work offline, visit while online, open **Settings**, and wait for **`Offline ready (app, OCR & datasets cached)`**. Then disconnect and reload. Clearing the site's browser storage removes local imports.
+
 ## Unified international dataset registry and reproducibility
 
 The datasets share one normalized schema and metadata registry (`src/data/registry.ts`). Larger map datasets load on demand and are precached for offline PWA use.

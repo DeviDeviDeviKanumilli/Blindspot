@@ -135,6 +135,17 @@ test("CSV and GeoJSON ingest parsers carry sample_event_id end-to-end into valid
   assert.equal(geoBatch.measurements[0].sample_event_id, "REP-X");
 });
 
+test("recognized spaced unit headers still infer their declared unit", () => {
+  const parsed = parseIngestFileContent(
+    "spaced-unit.csv",
+    "source_id,latitude,longitude,arsenic (mg / l),collection_date\nTW-1,23.78,90.62,0.02,2026-10-01\n",
+  );
+  assert.equal(parsed.rows[0].unit, "mg/L");
+  const batch = validateBatch(parsed.rows, { now: NOW });
+  assert.equal(batch.measurements[0].original_unit, "mg/L");
+  assert.equal(batch.measurements[0].normalized_ug_l, 20);
+});
+
 test("GeoJSON preserves sample event IDs that appear after the first feature", () => {
   const properties = {
     well_id: "TW-9",

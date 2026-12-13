@@ -13,6 +13,10 @@ export const INGEST_COLUMNS = [
 export type IngestColumn = (typeof INGEST_COLUMNS)[number];
 export type IngestRow = Record<IngestColumn, string>;
 
+function normalizeHeader(header: string): string {
+  return header.toLowerCase().replace(/[^a-z0-9µμ]/g, "");
+}
+
 export function emptyIngestRow(): IngestRow {
   return {
     source_id: "",
@@ -92,7 +96,7 @@ export function parseIngestFileContent(
   const match = (re: RegExp) => {
     const matches = keys.filter((key) => {
       const header = result.meta.renamedHeaders?.[key] ?? key;
-      return re.test(header.toLowerCase().replace(/[^a-z0-9µμ]/g, ""));
+      return re.test(normalizeHeader(header));
     });
     if (matches.length > 1) {
       throw new Error("Ambiguous column mapping. Check your headers.");
@@ -128,11 +132,12 @@ export function parseIngestFileContent(
     throw new Error("Ambiguous column mapping. Check your headers.");
   }
 
-  const inferred = /mg.?l/i.test(mapping.arsenic)
+  const normalizedArsenicHeader = normalizeHeader(mapping.arsenic);
+  const inferred = /mgl$/.test(normalizedArsenicHeader)
     ? "mg/L"
-    : /ppb/i.test(mapping.arsenic)
+    : /ppb$/.test(normalizedArsenicHeader)
       ? "ppb"
-      : /[µμu]g.?l/i.test(mapping.arsenic)
+      : /[µμu]gl$/.test(normalizedArsenicHeader)
         ? "µg/L"
         : "";
   if (
