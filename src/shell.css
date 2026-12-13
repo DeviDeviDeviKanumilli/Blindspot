@@ -20,28 +20,8 @@
   .aqbar .policyButton[aria-expanded="true"] {
     background: #edf0f3;
   }
-  main.fieldMain[data-page="replay"] {
-    padding-top: 12px;
-  }
-  .reviewTabs {
-    gap: 26px;
-    margin-bottom: 22px;
-    border-bottom: 1px solid #dce0e4;
-  }
-  .reviewTabs a {
-    margin-bottom: -1px;
-    color: #505960;
-    text-decoration: none;
-  }
-  .reviewTabs a:hover {
-    color: #161615;
-  }
-  .reviewTabs [aria-current="true"] {
-    color: #161615;
-    border-color: #161615;
-  }
 }
-/* ——— Shared work-page system: Import, Field cards, India history ——— */
+/* ——— Shared work-page system: Import, Field cards ——— */
 @media screen {
   main.fieldMain {
     --w-ink: #161615;
@@ -281,5 +261,170 @@
     background-position: right 13px center !important;
     background-size: 12px !important;
     padding-right: 36px !important;
+  }
+}
+@media screen {
+  .aqnav a[href="#replay/overview"]:not([aria-current]) svg {
+    color: #996220;
+  }
+  .aqnav a[aria-current] {
+    background: #ebeff1;
+    color: #17232b;
+  }
+  main.fieldMain:is([data-page="replay"], [data-page="overview"]) {
+    width: 100%;
+    max-width: 1510px;
+    margin-block: 0;
+    padding: 28px clamp(20px, 3vw, 52px) 90px;
+  }
+  .rv .rv-title,
+  .ov .ov-head {
+    align-items: center;
+    gap: 16px;
+    margin: 0;
+  }
+  .rv .rv-titleSide {
+    gap: 18px;
+  }
+  .rv .rv-threshold,
+  .ov .ov-threshold {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1px 14px;
+    align-items: center;
+    justify-items: start;
+    padding: 0;
+    border: 0;
+  }
+  :is(.rv-threshold, .ov-threshold) .rv-segmented {
+    grid-area: 1/2/3/3;
+  }
+  .rv .rv-threshold small,
+  .ov .ov-threshold span:last-child {
+    grid-column: 1;
+    font-size: 11px;
+  }
+  .rv .rv-title p,
+  .ov .ov-head p {
+    font-size: 13px;
+    margin: 5px 0 0;
+  }
+  main.fieldMain :is(.rv-title, .ov-head) h1 {
+    font:
+      750 26px/1.2 Manrope,
+      sans-serif;
+    letter-spacing: -0.04em;
+  }
+  main .rv,
+  main .ov {
+    display: grid;
+    gap: 22px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov .ov-panel {
+    margin: 0;
+    padding: 22px;
+  }
+  .ov .ov-demo {
+    order: 1;
+  }
+  .rv .rv-readout {
+    margin: 0;
+  }
+  .surveyJump {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fffffff5;
+    color: #222;
+    padding: 9px 13px;
+    border-radius: 7px;
+    box-shadow: 0 1px 5px #16243324;
+    font: 700 12px Manrope;
+    z-index: 500;
+  }
+  .surveyJump:hover {
+    background: #edf2f4;
+  }
+  .rv .rv-aerial {
+    border-radius: 10px;
+  }
+  .rv .rv-ledger {
+    background: white;
+  }
+  .rv .rv-hero {
+    font: 700 38px/1.15 Manrope;
+    letter-spacing: -0.04em;
+  }
+  .rv .rv-hero em {
+    font: inherit;
+  }
+  .rv .rv-villageList button {
+    padding-block: 5px;
+  }
+}
+@media screen and (min-width: 1050px) {
+  .rv .rv-aerial {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    height: clamp(490px, 60vh, 640px);
+  }
+  .rv .rv-aerialMap {
+    height: 100%;
+  }
+  .rv .rv-ledger {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    border-left: 1px solid #e2e6e9;
+    border-top: none;
+    padding: 22px;
+  }
+  .rv .rv-villages {
+    padding-top: 15px;
+    margin-top: 15px;
+    border-top: 1px solid #e2e6e9;
+  }
+}
+@media screen and (max-width: 759px) {
+  .aqnav a {
+    min-width: 0;
+    flex: 1;
+    padding: 0;
+    white-space: nowrap;
+    font-size: clamp(10px, 2.7vw, 12px);
+  }
+  main.fieldMain:is([data-page="replay"], [data-page="overview"]) {
+    padding: 15px 12px 85px;
+  }
+  .rv .rv-title,
+  .ov .ov-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .rv .rv-titleSide {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rv .rv-threshold,
+  .ov .ov-threshold {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  :is(.rv-threshold, .ov-threshold) .rv-segmented {
+    grid-area: auto;
+  }
+  .rv .rv-title p {
+    max-width: 34ch;
+  }
+  .ov .ov-panel {
+    padding: 14px;
+  }
+  main .rv,
+  main .ov {
+    gap: 16px;
   }
 }

@@ -1,16 +1,14 @@
 import { useState } from "react";
-import { AlertTriangle, Download, RotateCcw, ArrowUpRight } from "lucide-react";
-import transitions from "../../data/transitions.json";
+import { AlertTriangle, RotateCcw, ArrowUpRight } from "lucide-react";
 import hsPaired from "../../data/hs_paired_validation.json";
 import caGamaMeta from "../../data/ca_gama_meta.json";
 import usgsMeta from "../../data/usgs_wqp_meta.json";
 import gemstatMeta from "../../data/gemstat_gw_meta.json";
 import bdMeta from "../../data/bd_meta.json";
-import { matchIndia } from "../../engine/replay";
 import type { InvalidationReport, Settings } from "../../types/aquifer";
 import { clearDemoWorkspace, useWorkspace } from "../../data/workspace";
 import { applyBatch } from "../../engine/invalidation";
-import { csv, exportJsonBackup } from "../../components/export";
+import { exportJsonBackup } from "../../components/export";
 import { db } from "../../db/aquiferDb";
 import { seedDemoHouseholds } from "../InvalidationReplayView";
 import "./overview.css";
@@ -27,17 +25,9 @@ export default function Overview({
 }) {
   const local = useWorkspace();
   const threshold = settings.threshold;
-  const [pairs, setPairs] = useState<ReturnType<typeof matchIndia>>([]);
-  const [ran, setRan] = useState(false);
   const [error, setError] = useState("");
   const [level, setLevel] = useState("85");
   const [report, setReport] = useState<InvalidationReport>();
-  const summary = threshold === 50 ? transitions["50"] : transitions["10"];
-  const meta = transitions.meta;
-  const changes = pairs.filter(
-    (p) => p.before > threshold !== p.after > threshold,
-  );
-  const upward = changes.filter((p) => p.after > threshold);
   const strict =
     threshold === 50 ? hsPaired.thresholds["50"] : hsPaired.thresholds["10"];
   const inclusive =
@@ -72,13 +62,6 @@ export default function Overview({
           .any_consecutive,
       of: usgsMeta.multi_date_wells,
       href: "#map/us-usgs-wqp",
-    },
-    {
-      name: "India CGWB 2024",
-      kind: "Monitoring stations · pre to post monsoon",
-      crossed: pairs.length ? changes.length : summary.up + summary.down,
-      of: pairs.length || summary.total,
-      href: "#replay/india",
     },
   ];
 
@@ -123,9 +106,7 @@ export default function Overview({
       <div className="ov-head">
         <div>
           <h1>Monitoring dashboard</h1>
-          <p>
-            Compare changes in arsenic readings across four monitoring networks.
-          </p>
+          <p>Arsenic readings across {networks.length} monitoring networks</p>
         </div>
         <div className="ov-threshold">
           <span id="ov-th">Arsenic threshold</span>
@@ -189,214 +170,110 @@ export default function Overview({
           );
         })}
       </section>
-      <div className="ov-grid">
-        <section className="ov-panel">
-          <h2>India monsoon replay</h2>
-          <p className="sub">
-            {pairs.length
-              ? "Station rows from the CSV on this device."
-              : "Published seasonal aggregate. Open a CSV for station rows."}
-          </p>
-          <dl className="ov-metrics">
-            <div>
-              <dt>Matched stations</dt>
-              <dd>{(pairs.length || summary.total).toLocaleString()}</dd>
-            </div>
-            <div>
-              <dt>Above {threshold} pre-monsoon</dt>
-              <dd>
-                {pairs.length
-                  ? pairs.filter((p) => p.before > threshold).length
-                  : summary.before}
-              </dd>
-            </div>
-            {ran && (
-              <div>
-                <dt>Up · down</dt>
-                <dd>
-                  {pairs.length ? upward.length : summary.up} ·{" "}
-                  {pairs.length ? changes.length - upward.length : summary.down}
-                </dd>
-              </div>
-            )}
-          </dl>
-          <label className="ov-file">
-            Complete 2024 CSV (stays on this device)
-            <input
-              type="file"
-              accept=".csv"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                try {
-                  setPairs(matchIndia(await file.text()));
-                  setRan(false);
+      <section className="ov-panel ov-demo">
+        {error && <p role="alert">{error}</p>}
+        <div className="ov-demoHead">
+          <h2>Plan reassessment</h2>
+          <span className="ov-tag">Fictional</span>
+        </div>
+        <p className="sub">
+          Test how a new reading affects three fictional household plans.
+        </p>
+        <p>
+          <b>3</b> households share a community well.{" "}
+          {suspended ? (
+            <>
+              <b>{suspended}</b> plans suspended, <b>{pending}</b> replacements
+              waiting for an access check.
+            </>
+          ) : (
+            "No plans suspended yet."
+          )}
+        </p>
+        {ready && (
+          <button
+            type="button"
+            className="rv-btn ghost sm"
+            onClick={() =>
+              clearDemoWorkspace()
+                .then(() => {
+                  setReport(undefined);
                   setError("");
-                } catch (err) {
-                  setPairs([]);
-                  setError(err instanceof Error ? err.message : String(err));
-                }
-              }}
-            />
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <div className="ov-row">
-            <button
-              type="button"
-              className="rv-btn secondary"
-              disabled={ran}
-              onClick={() => setRan(true)}
-            >
-              {pairs.length
-                ? "Replay station transitions"
-                : "Show seasonal transitions"}
-            </button>
-            {ran && (
+                })
+                .catch((err) => setError(String(err)))
+            }
+          >
+            <RotateCcw size={14} aria-hidden />
+            Reset
+          </button>
+        )}
+        {!ready ? (
+          <button
+            type="button"
+            className="rv-btn secondary"
+            onClick={() =>
+              seedDemoHouseholds().catch((err) => setError(String(err)))
+            }
+          >
+            Load demo households
+          </button>
+        ) : (
+          <>
+            <div className="ov-history">
+              {history.map((m) => (
+                <span
+                  key={m.measurement_id}
+                  className={m.normalized_ug_l > threshold ? "hot" : undefined}
+                >
+                  {m.collection_date}
+                  <b>{m.normalized_ug_l} µg/L</b>
+                  <em>{m.method}</em>
+                </span>
+              ))}
+            </div>
+            <div className="ov-row">
+              <label>
+                New demo reading
+                <input
+                  type="number"
+                  min="0"
+                  value={level}
+                  onChange={(e) => setLevel(e.target.value)}
+                />
+              </label>
               <button
                 type="button"
-                className="rv-btn secondary"
-                disabled={!changes.length}
-                onClick={() =>
-                  csv(
-                    "india-cgwb-station-review",
-                    changes.map((p) => ({
-                      data_scope: "historical_monitoring_stations",
-                      source_type: "monitoring_well",
-                      ...p,
-                      threshold_ug_l: threshold,
-                      action:
-                        p.after > threshold
-                          ? "Priority monitoring review"
-                          : "Verify seasonal decrease",
-                      provenance:
-                        "CGWB 2024 processed CSV (monitoring stations only, not household wells)",
-                    })),
-                  )
-                }
+                className="rv-btn primary"
+                disabled={!level || !Number.isFinite(+level) || +level < 0}
+                onClick={() => {
+                  const num = Number(level);
+                  if (!Number.isFinite(num) || num < 0) return;
+                  record(num).catch((err) => setError(String(err)));
+                }}
               >
-                <Download size={15} aria-hidden />
-                Station review CSV
+                Record test
               </button>
+            </div>
+            {report && (
+              <p role="status">
+                {report.suspended_plan_ids.length} newly suspended ·{" "}
+                {report.replacements.length} replacement
+                {report.replacements.length === 1 ? "" : "s"} pending
+              </p>
             )}
-          </div>
-          <p className="sub">
-            <a href={meta.processed_csv_url} target="_blank" rel="noreferrer">
-              Processed 2024 CSV
-            </a>
-            {" · "}
-            <a href={meta.official_url} target="_blank" rel="noreferrer">
-              CGWB source
-            </a>
-            . Stations are not household wells.
-          </p>
-        </section>
-
-        <section className="ov-panel ov-demo">
-          <div className="ov-demoHead">
-            <h2>Plan reassessment</h2>
-            <span className="ov-tag">Fictional</span>
-          </div>
-          <p className="sub">
-            Test how a new reading affects three fictional household plans.
-          </p>
-          <p>
-            <b>3</b> households share a community well.{" "}
-            {suspended ? (
-              <>
-                <b>{suspended}</b> plans suspended, <b>{pending}</b>{" "}
-                replacements waiting for an access check.
-              </>
-            ) : (
-              "No plans suspended yet."
-            )}
-          </p>
-          {ready && (
-            <button
-              type="button"
-              className="rv-btn ghost sm"
-              onClick={() =>
-                clearDemoWorkspace()
-                  .then(() => {
-                    setReport(undefined);
-                    setError("");
-                  })
-                  .catch((err) => setError(String(err)))
-              }
-            >
-              <RotateCcw size={14} aria-hidden />
-              Reset
-            </button>
-          )}
-          {!ready ? (
-            <button
-              type="button"
-              className="rv-btn secondary"
-              onClick={() =>
-                seedDemoHouseholds().catch((err) => setError(String(err)))
-              }
-            >
-              Load demo households
-            </button>
-          ) : (
-            <>
-              <div className="ov-history">
-                {history.map((m) => (
-                  <span
-                    key={m.measurement_id}
-                    className={
-                      m.normalized_ug_l > threshold ? "hot" : undefined
-                    }
-                  >
-                    {m.collection_date}
-                    <b>{m.normalized_ug_l} µg/L</b>
-                    <em>{m.method}</em>
+            <ul className="ov-plans">
+              {demoPlans.map((plan) => (
+                <li key={plan.plan_id}>
+                  <span>
+                    {plan.demand_location_id} → {plan.candidate_source_id}
                   </span>
-                ))}
-              </div>
-              <div className="ov-row">
-                <label>
-                  New demo reading
-                  <input
-                    type="number"
-                    min="0"
-                    value={level}
-                    onChange={(e) => setLevel(e.target.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="rv-btn primary"
-                  disabled={!level || !Number.isFinite(+level) || +level < 0}
-                  onClick={() => {
-                    const num = Number(level);
-                    if (!Number.isFinite(num) || num < 0) return;
-                    record(num).catch((err) => setError(String(err)));
-                  }}
-                >
-                  Record test
-                </button>
-              </div>
-              {report && (
-                <p role="status">
-                  {report.suspended_plan_ids.length} newly suspended ·{" "}
-                  {report.replacements.length} replacement
-                  {report.replacements.length === 1 ? "" : "s"} pending
-                </p>
-              )}
-              <ul className="ov-plans">
-                {demoPlans.map((plan) => (
-                  <li key={plan.plan_id}>
-                    <span>
-                      {plan.demand_location_id} → {plan.candidate_source_id}
-                    </span>
-                    <span>{plan.status}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      </div>
+                  <span>{plan.status}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <section className="ov-panel ov-limits">
         <h2>Evidence and limits</h2>
@@ -421,9 +298,6 @@ export default function Overview({
                 </li>
                 <li>
                   <b>USGS WQX 3.0.</b> Monitoring wells, not household wells.
-                </li>
-                <li>
-                  <b>India CGWB 2024.</b> Monitoring stations only.
                 </li>
                 <li>
                   <b>Demo households.</b> Fictional DEMO- records. Replacement
@@ -455,11 +329,6 @@ export default function Overview({
               <ul>
                 <li>{hsPaired.transferability_warning}</li>
                 <li>{hsPaired.lab_detection_note}</li>
-                <li>
-                  India CGWB reports {meta.pre_monsoon_zero_count} pre-monsoon
-                  and {meta.post_monsoon_zero_count} post-monsoon values as 0.0
-                  ppb, likely below the detection limit.
-                </li>
                 <li>
                   Workspace data stays in this browser.
                   <button

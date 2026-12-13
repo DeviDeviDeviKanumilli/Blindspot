@@ -130,7 +130,11 @@ export default function RiskMap({ wells, threshold, focus, highlight }: Props) {
       pendingFit.current = bounds;
       return;
     }
-    map.flyToBounds(bounds, { duration: 0.7, maxZoom: 16 });
+    if (focus && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      map.flyToBounds(bounds, { duration: 0.4, maxZoom: 16 });
+    } else {
+      map.fitBounds(bounds, { animate: false, maxZoom: 16 });
+    }
   }, [focus, wells]);
 
   return (

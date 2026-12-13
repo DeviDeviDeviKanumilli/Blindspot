@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppShell from "./components/AppShell";
-import Stations from "./views/StationHistory";
 import Ingest from "./views/IngestView";
 import MapView from "./views/MapOptimizerView";
 import Replay from "./views/InvalidationReplayView";
@@ -172,7 +171,6 @@ export default function App() {
       policyNotice={policyNotice}
       onDismissNotice={() => setPolicyNotice("")}
       pages={{
-        stations: <Stations settings={settings} />,
         ingest: (
           <Ingest
             settings={settings}

@@ -20,7 +20,6 @@ import type { Settings } from "../types/aquifer";
 import { useWorkspace } from "../data/workspace";
 import {
   MAP_DATASETS,
-  DATASET_REGISTRY,
   loadMapDataset,
   type LoadedDataset,
   type MapDatasetId,
@@ -729,23 +728,6 @@ export default function MapView({
                   </span>
                   {isLocal && <Check />}
                 </button>
-                <h3>Other analyses</h3>
-                {DATASET_REGISTRY.filter(
-                  (d) => !d.supportedModes.includes("map"),
-                ).map((d) => (
-                  <a
-                    key={d.id}
-                    className="dataRow"
-                    href={
-                      d.id === "in-cgwb-2024"
-                        ? "#replay/india"
-                        : "#replay/calibration"
-                    }
-                  >
-                    {d.shortName}
-                    <ChevronRight />
-                  </a>
-                ))}
               </>
             )}
             {panel === "filter" && (

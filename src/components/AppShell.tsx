@@ -4,9 +4,10 @@ import Landing from "../views/Landing";
 import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
 import {
-  Globe2 as MapIcon,
+  ClipboardCheck,
+  ChartNoAxesColumn,
   FileUp,
-  History,
+  Globe2 as MapIcon,
   PanelsTopLeft,
   CloudOff,
   SlidersHorizontal,
@@ -25,11 +26,18 @@ const Globe = lazy(() => import("../views/Globe"));
 const labels = {
   map: "Explore",
   ingest: "Import",
-  replay: "Review",
+  replay: "Field review",
+  overview: "Dashboard",
   cards: "Field cards",
 };
-const icons = [MapIcon, FileUp, History, PanelsTopLeft];
-type Page = keyof typeof labels | "stations" | "overview";
+const icons = [
+  MapIcon,
+  FileUp,
+  ClipboardCheck,
+  ChartNoAxesColumn,
+  PanelsTopLeft,
+];
+type Page = keyof typeof labels;
 
 async function checkOfflineCacheReady(): Promise<{
   status: OfflineCacheStatus;
@@ -147,13 +155,11 @@ export default function AppShell({
   if (!hash || hash === "#home") return <Landing />;
   const route = hash.slice(1).split("/")[0];
   const page: Page =
-    hash === "#replay/india"
-      ? "stations"
-      : hash === "#replay/overview" || hash === "#replay/trends"
-        ? "overview"
-        : Object.hasOwn(labels, route)
-          ? (route as Page)
-          : "map";
+    hash === "#replay/overview" || hash === "#replay/trends"
+      ? "overview"
+      : Object.hasOwn(labels, route)
+        ? (route as Page)
+        : "map";
   const count = workspace.plans.filter((p) => p.status === "suspended").length;
 
   const missingCount =
@@ -181,14 +187,8 @@ export default function AppShell({
             return (
               <a
                 key={k}
-                aria-current={
-                  (page === "stations" || page === "overview"
-                    ? "replay"
-                    : page) === k
-                    ? "page"
-                    : undefined
-                }
-                href={"#" + k}
+                aria-current={page === k ? "page" : undefined}
+                href={k === "overview" ? "#replay/overview" : "#" + k}
               >
                 <Icon />
                 {labels[k]}
@@ -307,19 +307,6 @@ export default function AppShell({
         className={page === "map" ? "mapMain" : "wrap fieldMain"}
         data-page={page}
       >
-        {(page === "replay" || page === "stations" || page === "overview") && (
-          <div className="reviewTabs">
-            <a href="#replay" aria-current={page === "replay"}>
-              Field review
-            </a>
-            <a href="#replay/overview" aria-current={page === "overview"}>
-              Dashboard
-            </a>
-            <a href="#replay/india" aria-current={page === "stations"}>
-              India station history
-            </a>
-          </div>
-        )}
         {hash === "#map" && (
           <Suspense fallback={<div className="spatial">Loading globe…</div>}>
             <Globe />

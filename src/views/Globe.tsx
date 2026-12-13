@@ -480,12 +480,6 @@ export default function Globe() {
                 <ChevronRight size={15} />
               </a>
             )}
-            {place?.name === "India" && (
-              <a href="#replay/india">
-                India station history
-                <ChevronRight size={15} />
-              </a>
-            )}
           </div>
         </div>
         <div className="atlasTools">

@@ -286,8 +286,7 @@ test("Offline cache audit requires each new dataset chunk and all India history 
     "bgs_bwdb",
     "bgs_special",
     "hs_paired_points",
-    "india-pre-01",
-    "india-post-03",
+    "hubeau",
   ]) {
     const missing = allCached.filter((url) => !url.includes(`/${prefix}-CURRENT.`));
     const audit = evaluateOfflineCacheEntries(missing, shell);

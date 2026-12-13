@@ -10,7 +10,6 @@ import {
   RotateCcw,
   Search,
 } from "lucide-react";
-import transitions from "../data/transitions.json";
 import hsPaired from "../data/hs_paired_validation.json";
 import caGamaMeta from "../data/ca_gama_meta.json";
 import usgsMeta from "../data/usgs_wqp_meta.json";
@@ -230,7 +229,6 @@ export default function Replay({
         a.source_id.localeCompare(b.source_id),
     );
 
-  const summary = threshold === 50 ? transitions["50"] : transitions["10"];
 
   const strict =
     threshold === 50 ? hsPaired.thresholds["50"] : hsPaired.thresholds["10"];
@@ -276,13 +274,6 @@ export default function Replay({
           .any_consecutive,
       of: usgsMeta.multi_date_wells,
       href: "#map/us-usgs-wqp",
-    },
-    {
-      name: "India CGWB 2024",
-      kind: "Monitoring stations · pre → post monsoon",
-      crossed: summary.up + summary.down,
-      of: summary.total,
-      href: "#replay/india",
     },
   ];
   async function recordDemoReading(value: number) {
@@ -338,12 +329,8 @@ export default function Replay({
     <div className="rv">
       <div className="rv-title">
         <div>
-          <h1>
-            Arsenic review
-          </h1>
-          <p>
-            Historical well results and follow-up testing
-          </p>
+          <h1>Field review</h1>
+          <p>Araihazar, Bangladesh · Historical survey · Test dates unavailable</p>
         </div>
         <div className="rv-titleSide">
           <div className="rv-threshold">
@@ -383,12 +370,7 @@ export default function Replay({
             focus={focus}
             highlight={hovered ?? focus}
           />
-          <div className="rv-mapTag">
-            <b>Araihazar, Bangladesh</b>
-            <span>
-              Historical survey · test dates unavailable
-            </span>
-          </div>
+          <a className="surveyJump" href="#map/bd-araihazar">Explore wells <ArrowRight size={14}/></a>
           <ul className="rv-mapLegend" aria-label="Legend">
             <li>
               <i style={{ background: RISK_LIGHT.below }} />≤ {threshold}
@@ -533,7 +515,7 @@ export default function Replay({
           <span className="rv-readLabel">Threshold crossings</span>
           <strong>{totalCrossings.toLocaleString()}</strong>
           <span className="rv-readSub">
-            of {totalRepeat.toLocaleString()} repeat-tested sites, 4 networks
+            of {totalRepeat.toLocaleString()} repeat-tested sites, {crossings.length} networks
           </span>
         </a>
       </section>

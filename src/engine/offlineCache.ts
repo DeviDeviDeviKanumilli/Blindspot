@@ -34,12 +34,6 @@ export const REQUIRED_LAZY_DATASET_PREFIXES = [
   "mx_lagunera",
   "villages",
   "california",
-  "india-pre-01",
-  "india-pre-02",
-  "india-pre-03",
-  "india-post-01",
-  "india-post-02",
-  "india-post-03",
 ] as const;
 
 // PDF uploads use two lazy JavaScript chunks and a module worker asset.

@@ -8,7 +8,6 @@ import bgsMandariMeta from "./bgs_mandari_meta.json";
 import bgsSpecialMeta from "./bgs_special_meta.json";
 import bgsBwdbMeta from "./bgs_bwdb_meta.json";
 import hsPaired from "./hs_paired_validation.json";
-import indiaMeta from "./transitions.json";
 import usgsMeta from "./usgs_wqp_meta.json";
 import caGamaMeta from "./ca_gama_meta.json";
 import eawagMeta from "./eawag_global_meta.json";
@@ -51,9 +50,7 @@ export type MapDatasetId =
   | "us-usgs-wqp"
   | "global-eawag-2020";
 
-export type RegistryDatasetId =
-  | MapDatasetId
-  | "in-cgwb-2024";
+export type RegistryDatasetId = MapDatasetId;
 
 export interface TemporalSummary {
   multiDateWells: number;
@@ -550,29 +547,6 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
       crossings10: gemstatMeta.temporal_crossings["10"],
       crossings50: gemstatMeta.temporal_crossings["50"],
     },
-  },
-  {
-    id: "in-cgwb-2024",
-    name: "India CGWB 2024 Seasonal Monitoring (Aggregate + Local CSV)",
-    shortName: "India CGWB 2024",
-    country: "India",
-    region: "National groundwater monitoring network",
-    category: "regional_monitoring",
-    categoryLabel: "Seasonal institutional monitoring stations",
-    provenanceUrl: indiaMeta.meta.official_url,
-    citation: "Central Ground Water Board (CGWB), Ground Water Quality Data 2024 (processed mirror).",
-    license: "Aggregate statistics only; supply third-party CSV locally for row-level replay",
-    recordCount: indiaMeta.meta.matched_pairs,
-    method: "monitoring_aggregate",
-    instrument: "CGWB institutional monitoring station reports (pre/post-monsoon)",
-    availableAnalytes: ["Arsenic (ppb)", "Fluoride", "Nitrate", "Iron", "Uranium (via local CSV)"],
-    collectionDatePrecision: "2024 seasonal labels only (Pre-Monsoon / Post-Monsoon)",
-    geographicPrecision: "Monitoring station coordinates (not household drinking wells)",
-    limitations: [
-      "Institutional monitoring stations only — do not equate with household drinking-water wells.",
-      `${indiaMeta.meta.pre_monsoon_zero_count} pre-monsoon and ${indiaMeta.meta.post_monsoon_zero_count} post-monsoon records report 0.0 ppb (likely below detection limit).`,
-    ],
-    supportedModes: ["temporal_replay"],
   },
   ...regions.map(({id,name,count}): DatasetDescriptor => ({
     id: id as MapDatasetId, name: `ADES groundwater arsenic · ${name}, France (2024)`,
