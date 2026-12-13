@@ -1,4 +1,4 @@
-import Overview from "./views/Overview";
+import Stations from "./views/StationHistory";
 import { useState } from "react";
 import AppShell from "./components/AppShell";
 import Ingest from "./views/IngestView";
@@ -41,9 +41,7 @@ export default function App() {
       policyNotice={policyNotice}
       onDismissNotice={() => setPolicyNotice("")}
       pages={{
-        overview: (
-          <Overview settings={settings} budget={budget} change={setBudget} />
-        ),
+        stations: <Stations settings={settings} />,
         ingest: (
           <Ingest
             settings={settings}
@@ -52,7 +50,14 @@ export default function App() {
             }}
           />
         ),
-        map: <MapView settings={settings} budget={budget} set={setBudget} />,
+        map: (
+          <MapView
+            update={updateSettings}
+            settings={settings}
+            budget={budget}
+            set={setBudget}
+          />
+        ),
         replay: <Replay settings={settings} />,
         cards: <Cards settings={settings} />,
       }}

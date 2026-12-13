@@ -1,27 +1,24 @@
 import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
 import {
-  Waves,
-  LayoutGrid,
-  MapPinned,
+  Map as MapIcon,
+  FileUp,
   History,
   PanelsTopLeft,
-  Files,
-  MapPin,
+  CloudOff,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 import { DEFAULT_FRESHNESS_DAYS } from "../engine/spatial";
-
 const labels = {
-  overview: "Overview",
-  map: "Well explorer",
-  ingest: "Import data",
-  replay: "Replay",
+  map: "Explore",
+  ingest: "Import",
+  replay: "Review",
   cards: "Field cards",
 };
-const icons = [LayoutGrid, MapPinned, Files, History, PanelsTopLeft];
-type Page = keyof typeof labels;
-
+const icons = [MapIcon, FileUp, History, PanelsTopLeft];
+type Page = keyof typeof labels | "stations";
 type CacheStatus = "checking" | "cached" | "not_cached";
 
 async function checkOfflineCacheReady(): Promise<CacheStatus> {
@@ -36,7 +33,11 @@ async function checkOfflineCacheReady(): Promise<CacheStatus> {
     for (const key of keys) {
       const cache = await caches.open(key);
       const entries = await cache.keys();
-      if (entries.length > 0) return "cached";
+      if (
+        entries.some((e) => new URL(e.url).pathname === "/index.html") &&
+        entries.some((e) => new URL(e.url).pathname.endsWith(".js"))
+      )
+        return "cached";
     }
     return "not_cached";
   } catch {
@@ -96,70 +97,117 @@ export default function AppShell({
     };
   }, []);
 
-  const keys = Object.keys(labels) as Page[];
-  const page = keys.find((k) => "#" + k === hash.split("/")[0]) ?? "overview";
-  const cacheLabel =
-    cacheStatus === "cached"
-      ? "Offline ready (cached)"
-      : cacheStatus === "checking"
-        ? "Checking cache…"
-        : "Not yet cached";
-
+  const [policy, showPolicy] = useState(false);
+  useEffect(() => {
+    if (!policy) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!(event.target as Element).closest(".aqpolicy,.policyButton"))
+        showPolicy(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [policy]);
+  useEffect(() => {
+    showPolicy(false);
+    if (hash === "#replay/calibration")
+      requestAnimationFrame(() =>
+        document.getElementById("calibration")?.scrollIntoView(),
+      );
+  }, [hash]);
+  const route = hash.slice(1).split("/")[0];
+  const page: Page =
+    hash === "#replay/india"
+      ? "stations"
+      : Object.hasOwn(labels, route)
+        ? (route as Page)
+        : "map";
+  const count = workspace.plans.filter((p) => p.status === "suspended").length;
   return (
     <>
-      <header className="topNav">
-        <div className="wrap bar">
-          <strong>
-            <Waves size={32} />
-            Aquifer
-          </strong>
-
-          <nav className="primary">
-            {keys.map((k, i) => {
-              const Icon = icons[i];
-              return (
-                <a
-                  key={k}
-                  href={"#" + k}
-                  aria-current={page === k ? "page" : undefined}
-                >
-                  <Icon />
-                  {labels[k]}
-                </a>
-              );
-            })}
-          </nav>
-          <span
-            className="network"
-            title="Offline operation requires one successful online load to populate the service-worker cache. Data is stored locally in this browser profile only."
+      <div className="aqbar">
+        <a className="aqlogo" href="#map" aria-label="Aquifer map">
+          <svg
+            viewBox="0 0 34 36"
+            width="32"
+            height="34"
+            fill="none"
+            aria-hidden="true"
           >
-            {online ? "Online" : "Offline"} · {cacheLabel}
-          </span>
+            <path
+              fill="#087870"
+              d="M17 1C12 8 3 16 3 22a14 14 0 0 0 28 0C31 16 22 8 17 1"
+            />
+            <path
+              d="M3 23c11 0 12-9 24-10M4 29c13-1 14-10 27-10M10 34c9-2 12-9 21-9"
+              stroke="white"
+              strokeWidth="2.1"
+            />
+          </svg>
+          Aquifer
+        </a>
+        <div className="aqnav">
+          {(Object.keys(labels) as (keyof typeof labels)[]).map((k, i) => {
+            const Icon = icons[i];
+            return (
+              <a
+                key={k}
+                aria-current={
+                  (page === "stations" ? "replay" : page) === k
+                    ? "page"
+                    : undefined
+                }
+                href={"#" + k}
+              >
+                <Icon />
+                {labels[k]}
+                {k === "replay" && count > 0 && (
+                  <b title="Suspended plans">{count}</b>
+                )}
+              </a>
+            );
+          })}
         </div>
-      </header>
-      <div className="strip">
-        <div className="wrap bar">
-          {page === "overview" && (
-            <div className="locationHeading">
-              <p>
-                <MapPin size={15} /> Araihazar, Bangladesh · Historical survey{" "}
-                <a
-                  href="https://doi.org/10.1016/j.scitotenv.2013.12.049"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  2000–01 context
-                </a>
-              </p>
-              <h1>Groundwater overview</h1>
-            </div>
-          )}
-          {page !== "overview" && (
-            <a className="counter" href="#replay">
-              {workspace.plans.filter((p) => p.status === "suspended").length}{" "}
-              suspended plans
-            </a>
-          )}
+        {!online && (
+          <span className="offline">
+            <CloudOff />
+            Offline
+          </span>
+        )}
+        <button
+          className="policyButton"
+          title="Workspace settings"
+          aria-label="Workspace settings"
+          aria-expanded={policy}
+          onClick={() => showPolicy(!policy)}
+        >
+          <SlidersHorizontal />
+        </button>
+      </div>
+      {policy && (
+        <div
+          className="aqpolicy"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") showPolicy(false);
+          }}
+        >
+          <div className="drawerTitle">
+            <h2>Workspace settings</h2>
+            <button
+              autoFocus
+              aria-label="Close settings"
+              onClick={() => showPolicy(false)}
+            >
+              <X />
+            </button>
+          </div>
+          <p>
+            {online ? "Online" : "Offline"} ·{" "}
+            {cacheStatus === "cached"
+              ? "App cache detected"
+              : cacheStatus === "checking"
+                ? "Checking storage"
+                : "Cache unavailable"}
+          </p>
           <label>
             Arsenic threshold{" "}
             <select
@@ -212,32 +260,36 @@ export default function AppShell({
               <option value={730}>730 days</option>
             </select>
           </label>
-        </div>
-      </div>
-      {policyNotice && (
-        <div className="wrap" role="status" aria-live="polite" style={{ paddingTop: 10 }}>
-          <p className="notice" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-            <span>{policyNotice}</span>
-            {onDismissNotice && (
-              <button className="plain" onClick={onDismissNotice}>
-                Dismiss
-              </button>
-            )}
+
+          <p>
+            Changing these settings rechecks active plans. Freshness is a
+            demonstration policy.
           </p>
         </div>
       )}
-      <main
-        className={
-          page === "map"
-            ? "workspace"
-            : page === "overview"
-              ? "dashboardHome"
-              : "wrap"
-        }
-      >
-        {keys.map((k) => (
+      {policyNotice && (
+        <div className="policyNote" role="status">
+          {policyNotice}
+          <button onClick={onDismissNotice}>
+            <X />
+          </button>
+        </div>
+      )}
+      <main className={page === "map" ? "mapMain" : "wrap fieldMain"}>
+        {(page === "replay" || page === "stations") && (
+          <div className="reviewTabs">
+            <a href="#replay" aria-current={page === "replay"}>
+              Field review
+            </a>
+            <a href="#replay/india" aria-current={page === "stations"}>
+              India station history
+            </a>
+          </div>
+        )}
+        {(Object.keys(pages) as Page[]).map((k) => (
           <div key={k} hidden={page !== k}>
-            {k === "ingest" || k === "replay" || k === page ? pages[k] : null}
+            {(page === k || k === "map" || k === "ingest" || k === "replay") &&
+              pages[k]}
           </div>
         ))}
       </main>

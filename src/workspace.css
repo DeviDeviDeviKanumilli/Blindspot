@@ -1,0 +1,946 @@
+@media screen {
+  :root {
+    --bar: 60px;
+    --green: #076e6a;
+    --ink: #192d35;
+    --quiet: #56676e;
+    --line: #dce3e5;
+    --paper: #f5f7f8;
+    --lift: 0 1px 3px #172c3e24, 0 4px 15px #162c3c14;
+    --surface: 12px;
+    --edge: 20px;
+    --drawer: 352px;
+  }
+  body:has(.mapMain) {
+    overflow: hidden;
+  }
+  .aqbar,
+  .aqnav,
+  .aqlogo,
+  .aqnav a,
+  .offline,
+  .drawerTitle,
+  .floatTools,
+  .findBar,
+  .spatial button,
+  .mapKey span,
+  .aqpolicy label,
+  .drawerContent label,
+  .pages,
+  .reviewTabs,
+  .dataRow {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .aqbar {
+    height: var(--bar);
+    background: white;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    z-index: 10;
+    padding: 0 22px;
+    gap: 44px;
+  }
+  .aqlogo {
+    font: 800 22px Manrope;
+    letter-spacing: -1px;
+    color: var(--ink);
+  }
+  .aqnav {
+    height: 100%;
+    gap: 24px;
+  }
+  .aqnav a {
+    height: 100%;
+    font-size: 14px;
+    color: var(--quiet);
+    font-weight: 650;
+    border-bottom: 3px solid transparent;
+    padding: 3px 4px 0;
+  }
+  .aqnav a[aria-current],
+  .aqnav a:hover {
+    color: var(--green);
+    border-color: currentColor;
+  }
+  .aqnav svg,
+  .spatial svg,
+  .aqpolicy svg,
+  .policyButton svg,
+  .offline svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.8;
+    flex-shrink: 0;
+  }
+  .aqnav b {
+    color: #ae4323;
+  }
+  .offline {
+    margin-left: auto;
+    font-size: 12px;
+  }
+  .policyButton,
+  .drawerTitle button,
+  .findBar button,
+  .aqpolicy button {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-content: center;
+    border-radius: 8px;
+  }
+  .policyButton {
+    margin-left: auto;
+  }
+  .offline + .policyButton {
+    margin-left: 0;
+  }
+  .aqpolicy,
+  .policyNote {
+    position: fixed;
+    top: calc(var(--bar) + 8px);
+    right: 14px;
+    width: min(340px, 92vw);
+    background: white;
+    box-shadow: var(--lift);
+    z-index: 15;
+    padding: 12px 16px;
+    border-radius: var(--surface);
+  }
+  .policyNote {
+    top: auto;
+    bottom: 50px;
+  }
+  .policyNote button {
+    float: right;
+  }
+  .aqpolicy .drawerTitle {
+    padding: 0;
+  }
+  .aqpolicy p {
+    font-size: 13px;
+    color: var(--quiet);
+    margin: 10px 0;
+  }
+  .spatial {
+    position: relative;
+    isolation: isolate;
+    height: calc(100dvh - var(--bar));
+    background: #eef1ed;
+    color: var(--ink);
+    font:
+      550 14px/1.45 Manrope,
+      sans-serif;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  .surveyBase {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: #f0f1ea;
+  }
+  .gridOnly {
+    background-color: #e6edef;
+    background-image:
+      linear-gradient(#b6cad455 1px, transparent 1px),
+      linear-gradient(90deg, #b6cad455 1px, transparent 1px);
+    background-size: 72px 72px;
+  }
+  .surveyInk {
+    position: absolute;
+    pointer-events: none;
+  }
+  .spatial button,
+  .aqbar button,
+  .drawerTitle button {
+    cursor: pointer;
+    justify-content: center;
+    transition: background-color 0.12s;
+  }
+  .spatial button:disabled {
+    cursor: default;
+    opacity: 0.48;
+  }
+  .spatial :is(button, .dataRow):hover:not(:disabled),
+  .aqbar button:hover,
+  .drawerTitle button:hover {
+    background-color: #edf4f3;
+  }
+  .spatial [aria-pressed="true"] {
+    background: #e3f2f0;
+    color: #07635f;
+  }
+  .floatTools,
+  .planBtn,
+  .mapDrawer,
+  .mapTools,
+  .mapKey,
+  .baseCredit,
+  .mapNotice {
+    position: absolute;
+  }
+  .floatTools {
+    left: var(--edge);
+    top: var(--edge);
+    gap: 12px;
+    align-items: start;
+  }
+  .findBar,
+  .sourceBtn,
+  .planBtn,
+  .mapDrawer,
+  .mapTools > *,
+  .mapKey,
+  .mapNotice {
+    box-shadow: var(--lift);
+    background: white;
+    border-radius: var(--surface);
+  }
+  .findBar,
+  .sourceBtn {
+    height: 54px;
+    padding: 0 14px;
+    gap: 12px;
+  }
+  .findBar {
+    width: var(--drawer);
+    padding-right: 9px;
+    padding-left: 18px;
+  }
+  .findBar input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    font: 550 15px Manrope;
+    outline: none;
+    color: var(--ink);
+  }
+  .findBar input::placeholder {
+    color: #63717a;
+  }
+  .findBar:focus-within {
+    outline: 2px solid var(--green);
+  }
+  .findBar .sliders {
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    padding-left: 8px;
+  }
+  .sourceBtn {
+    text-align: left;
+    font: 700 14px Manrope;
+  }
+  .sourceBtn > svg:first-child {
+    color: var(--green);
+  }
+  .spatial small {
+    display: block;
+    color: var(--quiet);
+    font: 500 12px/1.4 Manrope;
+    margin-top: 2px;
+  }
+  .sourceBtn small {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sourceBtn > svg:last-child {
+    margin-left: 8px;
+    width: 16px;
+  }
+  .spatial .planBtn,
+  .spatial .primaryMap,
+  .spatial .export {
+    background: var(--green);
+    color: white;
+    font: 650 14px Manrope;
+    border-radius: 9px;
+    height: 44px;
+    padding: 0 16px;
+  }
+  .spatial .planBtn {
+    top: var(--edge);
+    right: var(--edge);
+    height: 48px;
+  }
+  .spatial :is(.planBtn, .primaryMap, .export):hover:not(:disabled) {
+    background: #075452;
+  }
+  .mapTools {
+    right: var(--edge);
+    bottom: 58px;
+    display: grid;
+    justify-items: end;
+    gap: 10px;
+  }
+  .mapTools > * {
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .mapTools button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mapTools > div > button + button {
+    border-top: 1px solid var(--line);
+  }
+  .mapTools .baseMenu {
+    position: absolute;
+    right: 54px;
+    bottom: 0;
+    width: 215px;
+    padding: 12px;
+  }
+  .baseMenu button {
+    width: 100%;
+    justify-content: start;
+    padding: 0 12px;
+  }
+  .baseMenu p {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .mapKey {
+    bottom: var(--edge);
+    left: var(--edge);
+    padding: 12px 16px;
+    font-size: 13px;
+  }
+  .spatial .mapKey {
+    gap: 16px;
+  }
+  .mapKey span {
+    gap: 7px;
+  }
+  .mapKey i {
+    width: 10px;
+    height: 10px;
+    background: #087bc2;
+    border-radius: 50%;
+  }
+  .mapKey span:last-of-type i {
+    background: #de5c2a;
+    transform: rotate(45deg);
+    border-radius: 1px;
+  }
+  .baseCredit {
+    bottom: 0;
+    right: 0;
+    font: 500 11px/19px Manrope;
+    background: #fffffff2;
+    padding: 0 8px;
+    color: #39484e;
+  }
+  .baseCredit a:hover {
+    text-decoration: underline;
+  }
+  .surveyBase .leaflet-control-scale {
+    margin: 0 var(--edge) 25px 0;
+  }
+  .surveyBase .leaflet-control-scale-line {
+    font: 600 11px/13px Manrope;
+    color: #233237;
+    border-color: currentColor;
+  }
+  .mapNotice {
+    top: 46%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 18px;
+    max-width: 350px;
+  }
+  .mapNotice :is(a, button) {
+    text-decoration: underline;
+  }
+  .mapDrawer {
+    top: calc(var(--edge) + 65px);
+    left: var(--edge);
+    width: var(--drawer);
+    max-height: calc(100% - 166px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .drawerTitle {
+    padding: 10px 12px 10px 18px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .drawerTitle h2 {
+    margin-right: auto;
+    font: 750 16px Manrope;
+    letter-spacing: -0.35px;
+  }
+  .spatial .expandBtn {
+    display: none;
+  }
+  .drawerContent {
+    overflow: auto;
+    padding: 0 18px 14px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    overflow-wrap: anywhere;
+  }
+  .drawerContent h3,
+  .baseMenu h3 {
+    font: 700 15px Manrope;
+    margin: 14px 0 6px;
+  }
+  .drawerContent p,
+  .reading small {
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.55;
+    margin: 8px 0;
+  }
+  .drawerContent .reading {
+    font: 650 22px Manrope;
+    margin: 16px 0;
+  }
+  .drawerContent a:not(.dataRow) {
+    color: var(--green);
+    font-size: 13px;
+    text-decoration: underline;
+  }
+  .drawerContent label,
+  .aqpolicy label,
+  .drawerContent dl div,
+  .pages {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    min-height: 48px;
+    font-size: 13px;
+  }
+  .drawerContent dl div {
+    align-items: baseline;
+    min-height: 0;
+    padding: 9px 0;
+  }
+  .drawerContent dd {
+    text-align: right;
+    font-weight: 650;
+  }
+  .drawerContent select,
+  .aqpolicy select {
+    font: 600 13px Manrope;
+    padding: 7px;
+    background: #f1f4f4;
+    border-radius: 6px;
+    max-width: 60%;
+  }
+  .drawerContent input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--green);
+  }
+  .drawerContent .hitList button,
+  .drawerContent .dataRow {
+    width: 100%;
+    gap: 12px;
+    justify-content: space-between;
+    min-height: 54px;
+    text-align: left;
+    padding: 10px 8px;
+    font-weight: 650;
+    border-bottom: 1px solid #e9eeee;
+  }
+  .hitList b {
+    font: 600 13px Manrope;
+    white-space: nowrap;
+  }
+  .pages button {
+    width: 38px;
+    height: 38px;
+  }
+  .drawerContent summary {
+    cursor: pointer;
+    padding: 12px 0;
+    font-weight: 650;
+  }
+  .drawerContent .coverage {
+    border: 0;
+    background: none;
+    margin: 14px 0;
+    padding: 0;
+  }
+  .drawerContent .coverage > strong {
+    font: 700 18px Manrope;
+  }
+  .drawerContent :is(.export, .primaryMap) {
+    margin: 14px 0;
+    width: 100%;
+  }
+  .drawerContent th,
+  .drawerContent td {
+    padding: 6px 3px;
+    border-bottom: 1px solid var(--line);
+  }
+  .fieldMain {
+    padding-block: 24px;
+  }
+  .fieldMain :is(h1, .intro h1, .copy h1) {
+    font: 730 26px/1.25 Manrope;
+    letter-spacing: -0.8px;
+  }
+  .fieldMain .sheet,
+  .fieldMain .copy {
+    box-shadow: none;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+  .reviewTabs {
+    gap: 22px;
+    margin-bottom: 16px;
+  }
+  .reviewTabs a {
+    font-size: 14px;
+    font-weight: 650;
+    padding: 9px 0;
+    border-bottom: 2px solid transparent;
+  }
+  .reviewTabs [aria-current="true"] {
+    color: var(--green);
+    border-color: currentColor;
+  }
+  @media (max-width: 1050px) {
+    :root {
+      --edge: 12px;
+      --drawer: 310px;
+    }
+    .aqbar {
+      gap: 18px;
+      padding: 0 14px;
+    }
+    .aqnav {
+      gap: 14px;
+    }
+    .planBtn span span {
+      display: none;
+    }
+    .sourceBtn small {
+      max-width: 185px;
+    }
+  }
+  @media (max-width: 759px) {
+    :root {
+      --bar: 52px;
+      --edge: 10px;
+      --drawer: 100%;
+    }
+    .aqbar {
+      gap: 10px;
+      padding: 0 10px;
+    }
+    .aqlogo {
+      font-size: 19px;
+      gap: 5px;
+    }
+    .aqlogo svg {
+      width: 27px;
+    }
+    .aqnav {
+      position: fixed;
+      height: 60px;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      justify-content: space-around;
+      gap: 0;
+      background: white;
+      border-top: 1px solid var(--line);
+    }
+    .aqnav a {
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      font-size: 12px;
+      min-width: 20%;
+      position: relative;
+    }
+    .aqnav b {
+      position: absolute;
+      right: 4px;
+      top: 5px;
+    }
+    .spatial {
+      height: calc(100dvh - var(--bar) - 60px);
+    }
+    .fieldMain {
+      padding-bottom: 84px;
+    }
+    .floatTools {
+      right: 10px;
+      display: grid;
+      gap: 8px;
+    }
+    .findBar {
+      height: 48px;
+    }
+    .sourceBtn {
+      height: 48px;
+      justify-self: start;
+      font-size: 13px;
+      max-width: calc(100vw - 111px);
+      padding: 0 10px;
+      text-overflow: ellipsis;
+    }
+    .sourceBtn span {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sourceBtn small {
+      font-size: 11px;
+      max-width: 100%;
+    }
+    .sourceBtn svg:last-child {
+      margin-left: 0;
+    }
+    .spatial .planBtn {
+      right: 10px;
+      top: 66px;
+      font-size: 13px;
+      padding: 0 10px;
+      gap: 5px;
+    }
+    .spatial .mapKey {
+      padding: 8px 12px;
+      gap: 10px;
+      font-size: 12px;
+      bottom: 25px;
+      left: 10px;
+      min-height: 44px;
+    }
+    .mapTools {
+      gap: 6px;
+      bottom: 48px;
+    }
+    .mapTools > div:not(.baseMenu) {
+      display: none;
+    }
+    .spatial .expandBtn {
+      display: flex;
+    }
+    .mapDrawer {
+      bottom: 0;
+      top: auto;
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-height: 45%;
+      border-radius: 16px 16px 0 0;
+      z-index: 3;
+    }
+    .spatial[data-expanded="true"] .mapDrawer {
+      max-height: 72%;
+    }
+    .spatial:not([data-panel=""]) {
+      --sheet: 45%;
+    }
+    .spatial[data-expanded="true"] {
+      --sheet: 72%;
+    }
+    .spatial:not([data-panel=""]) .mapKey {
+      bottom: calc(var(--sheet) + 23px);
+    }
+    .spatial:not([data-panel=""]) .baseCredit {
+      bottom: var(--sheet);
+    }
+    .spatial:not([data-panel=""]) .mapTools {
+      bottom: calc(var(--sheet) + 26px);
+    }
+    .spatial:not([data-panel=""]) .leaflet-control-scale {
+      display: none;
+    }
+    .spatial[data-expanded="true"] .mapTools,
+    .spatial[data-expanded="true"] .floatTools,
+    .spatial[data-expanded="true"] .planBtn {
+      display: none;
+    }
+    .drawerTitle {
+      padding: 4px 12px 4px 16px;
+    }
+    .findBar button,
+    .drawerTitle button,
+    .policyButton,
+    .pages button {
+      width: 44px;
+      height: 44px;
+    }
+    .findBar input {
+      font-size: 16px;
+    }
+    .drawerContent select {
+      min-height: 44px;
+    }
+    .spatial .baseCredit {
+      font-size: 11px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spatial * {
+      transition: none !important;
+    }
+  }
+}
+@media print {
+  .aqbar,
+  .aqpolicy,
+  .reviewTabs,
+  .policyNote {
+    display: none;
+  }
+}
+@media screen {
+  .spatial .jump {
+    padding: 6px 0;
+    color: var(--green);
+    font-size: 13px;
+  }
+  .groupKey b {
+    width: 21px;
+    height: 21px;
+    display: grid;
+    place-content: center;
+    color: white;
+    background: #173c46;
+    border: 2px solid #ff915f;
+    border-left-color: #43b6ee;
+    border-radius: 50%;
+    font-size: 11px;
+  }
+  .spatial .coverage > div {
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  .spatial .coverage > div > b {
+    float: right;
+  }
+  .spatial .coverage > div > div {
+    height: 6px;
+    background: #e4e9e9;
+    margin-top: 5px;
+  }
+  .spatial .coverage > div > div > div {
+    height: 100%;
+    background: #8da3ac;
+  }
+  .spatial .coverage > div:first-of-type > div > div {
+    background: var(--green);
+  }
+  .spatial .coverage > strong {
+    font-size: 19px;
+  }
+  .aqpolicy,
+  .fieldMain {
+    font-size: 14px;
+  }
+  .fieldMain .intake .copy {
+    border: none;
+  }
+  .fieldMain .actions,
+  .fieldMain .queue .head {
+    flex-wrap: wrap;
+  }
+  .fieldMain .studio .copy {
+    padding: 20px;
+    background: white;
+    align-self: start;
+  }
+  .fieldMain .sheet {
+    min-width: 0;
+  }
+  .fieldMain .sheet h2 {
+    letter-spacing: -0.3px;
+  }
+  .fieldMain .ar-panel {
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  .fieldMain .aquifer-replay {
+    padding: 0;
+  }
+  .fieldMain .aquifer-replay h2 {
+    font-size: 18px;
+    color: var(--ink);
+  }
+  .fieldMain .readout strong {
+    font-size: 22px;
+  }
+  .spatial .findBar input:focus-visible {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid #176ce1;
+    outline-offset: 2px;
+  }
+  @media (max-width: 759px) {
+    .spatial .groupKey {
+      display: none;
+    }
+    .spatial[data-panel=""] .mapTools > div:not(.baseMenu) {
+      display: block;
+    }
+    .spatial .jump,
+    .drawerContent summary {
+      min-height: 44px;
+    }
+    .spatial .mapTools .baseMenu {
+      max-height: 40dvh;
+      overflow: auto;
+    }
+    .mapTools .baseMenu p {
+      font-size: 12px;
+    }
+    .spatial:not([data-panel=""]) .mapTools button[title="Show my location"] {
+      display: none;
+    }
+    .spatial:not([data-panel=""]) .drawerContent {
+      padding: 0 16px 20px;
+    }
+    .spatial .drawerContent .reading {
+      font-size: 19px;
+      margin: 6px 0;
+    }
+    .drawerContent .jump {
+      float: right;
+      margin-top: -36px;
+    }
+    .spatial .drawerContent:has(.jump) h3 {
+      max-width: 60%;
+    }
+    .spatial .mapDrawer {
+      height: 45%;
+    }
+    .spatial[data-expanded="true"] .mapDrawer {
+      height: 72%;
+    }
+    .fieldMain .hero .copy,
+    .fieldMain .intro {
+      min-width: 0;
+    }
+  }
+  @media (max-height: 600px) and (max-width: 759px) {
+    .spatial:not([data-panel=""]) .floatTools > .sourceBtn,
+    .spatial:not([data-panel=""]) .planBtn,
+    .spatial:not([data-panel=""]) .mapTools {
+      display: none;
+    }
+    .spatial .mapTools > div:not(.baseMenu) {
+      display: none;
+    }
+  }
+}
+@media screen {
+  .spatial .jump {
+    float: right;
+    margin-top: -33px;
+    border-radius: 6px;
+    padding-inline: 6px;
+  }
+  .drawerContent:has(.jump) h3 {
+    max-width: 56%;
+  }
+  .fieldMain .tools small,
+  .fieldMain .copy small,
+  .fieldMain .ar-tag {
+    font: 600 12px/1.5 Manrope;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--quiet);
+  }
+  .fieldMain .hero .copy {
+    background: none;
+    padding: 0;
+  }
+  .fieldMain .head,
+  .fieldMain .actions {
+    flex-wrap: wrap;
+  }
+  .fieldMain .intro,
+  .fieldMain .hero {
+    margin-top: 0;
+  }
+  .fieldMain .intro p {
+    max-width: 72ch;
+  }
+  .fieldMain .intake button:not(.plain),
+  .fieldMain .studio button:not(.plain) {
+    border-radius: 7px;
+  }
+  .fieldMain .intake button:not(.plain):enabled:hover {
+    background: #075452;
+  }
+  .fieldMain .readout {
+    background: #f2f6f6;
+  }
+  .fieldMain .copy a,
+  .fieldMain .sheet a {
+    color: #05635d;
+  }
+  @media (max-width: 759px) {
+    .spatial .jump {
+      font-size: 12px;
+      margin-top: -36px;
+    }
+    .fieldMain .foot label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .fieldMain .foot :is(select, input) {
+      padding: 8px;
+      border-radius: 6px;
+      background: var(--paper);
+    }
+    .fieldMain .actions button,
+    .fieldMain .head button,
+    .fieldMain .studio select,
+    .reviewTabs a {
+      min-height: 44px;
+    }
+    .fieldMain .studio,
+    .fieldMain .tools {
+      min-width: 0;
+    }
+  }
+}
+@media screen {
+  .spatial .mapDrawer:focus {
+    outline: none;
+  }
+  .spatial .mapDrawer button:focus-visible,
+  .spatial .mapDrawer a:focus-visible {
+    outline-offset: -2px;
+  }
+  .spatial[data-typing] .mapDrawer {
+    height: calc(100% - 68px);
+    max-height: none;
+  }
+  .spatial[data-typing] :is(.sourceBtn, .mapKey, .planBtn, .mapTools) {
+    display: none;
+  }
+  .spatial[data-typing] .baseCredit {
+    top: 0;
+    bottom: auto;
+  }
+  @media (max-width: 359px) {
+    .spatial .mapKey {
+      font-size: 11px;
+      gap: 7px;
+      padding-inline: 8px;
+    }
+    .sourceBtn > svg:first-child {
+      display: none;
+    }
+  }
+}

@@ -399,7 +399,7 @@ export default function Replay({ settings }: { settings: Settings }) {
           wells.
         </p>
       </div>
-      <div className="sheet queue" style={{ marginBottom: 18 }}>
+      <div id="calibration" className="sheet queue" style={{ marginBottom: 18 }}>
         <div className="head">
           <h2>
             <FlaskConical size={18} style={{ verticalAlign: "-3px", marginRight: 6 }} />

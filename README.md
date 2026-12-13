@@ -12,25 +12,31 @@ Use **Node 24** and Python 3 (for reproducible data preprocessing).
 
 ```bash
 npm ci
-npm test                  # Run all 29 automated unit, invalidation & cross-dataset tests
+npm test                  # Run automated unit, invalidation & cross-dataset tests
 npm run dev               # Development server
 npm run build             # TypeScript check + production PWA build (with lazy dataset chunks)
 npm run preview           # Serve production build locally for offline testing
 node scripts/baseline.mjs # Reproduce canonical cross-dataset benchmarks and timings
 ```
 
-For offline verification, run `npm run build` and `npm run preview`, open the preview URL on `localhost` or HTTPS, wait for **`Offline ready (cached)`** in the header, disable the network, and reload. Offline operation requires one successful online load to populate the service-worker precache.
+For offline verification, run `npm run build` and `npm run preview`, open the preview URL on `localhost` or HTTPS, check **Workspace settings** for the app cache, disable the network, and reload. Offline operation requires one successful online load to populate the service-worker precache.
 
 ## Field workflow
 
-1. **Overview (`#overview`)**: Map-first Araihazar historical screening overview plus the **Validated International Dataset Registry** (9 datasets across Bangladesh, Pakistan, India, the United States, and global 1 km² synthesis, lazily loaded on demand).
-2. **Well explorer (`#map`)**: Switch between **Araihazar (6,595 · Lab)**, **Northern Punjab, Pakistan (20,575 · Field kit)**, **Mandari Village (236 · Lab)**, **Bangladesh National BGS (3,534 · Regional)**, **California GAMA & DDW (16,567 · Untreated public-supply & monitoring)**, **USGS WQX 3.0 (1,997 · Monitoring)**, **Eawag Global Synthesis (56,190 · 1 km² pixels)**, and **Local imports (Pending review; `DEMO-` excluded)**. Only scientifically applicable modes are enabled per dataset.
+1. **Explore** opens the survey directly at `/`, `#overview` or `#map`. The region selector switches datasets. Search by ID or place with arrow keys and Enter. Escape dismisses the current panel. Select a cluster to zoom, or select a record for evidence and nearby observations. Open the arsenic legend for distribution, limitations and export. **Plan inspections** shows budget, settings and candidate tests when supported. Changing policy rechecks active plans.
+2. **Datasets**. Switch between **Araihazar (6,595 · Lab)**, **Northern Punjab, Pakistan (20,575 · Field kit)**, **Mandari Village (236 · Lab)**, **Bangladesh National BGS (3,534 · Regional)**, **California GAMA & DDW (16,567 · Untreated public-supply & monitoring)**, **USGS WQX 3.0 (1,997 · Monitoring)**, **Eawag Global Synthesis (56,190 · 1 km² pixels)**, and **Local imports (Pending review; `DEMO-` excluded)**. Only scientifically applicable modes are enabled per dataset.
 3. **Import data (`#ingest`)**: Ingest CSV, GeoJSON Point FeatureCollections, manual entries, English PNG/JPEG lab sheets, or single-page PDFs (all processed locally on device). Supports organization/dataset namespaces, country/region, source type (`drinking_well` vs `monitoring_well`), and location precision to prevent cross-survey ID collisions. Approving commits a human-reviewed transcription as **`pending_review`** — it does not authenticate laboratory provenance.
 4. **Replay & validation (`#replay`)**:
-   - **India CGWB 2024**: Precomputed aggregate seasonal transitions across 2,007 uniquely matched monitoring stations (individual records not redistributed; load CSV locally for row-level replay).
+   - **India CGWB 2024**: Precomputed aggregate seasonal transitions across 2,007 uniquely matched monitoring stations (load CSV locally for row-level replay in Field review. The separate `#replay/india` station history retains the existing paired snapshot from main).
    - **Fictional household plan suspension**: Isolated `DEMO-` namespace demonstrating operational invalidation. Recording `85 µg/L` suspends 3 active plans, preserves prior evidence and status history, keeps replacement candidates **`pending`** (`access_verified: false`), and queues deterministic verification tasks. Changing global threshold, radius, or freshness policy automatically reevaluates active plans.
    - **Field-kit reliability vs lab assay (`HydroShare Dataset 1`, n = 943)**: Confusion matrices, sensitivity/specificity/FNR/FPR/PPV/NPV, and conditional laboratory exceedance probabilities with Wilson 95% confidence intervals.
 5. **Field cards (`#cards`)**: Generate A4 (2-up) or A5 (1-up) printable cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations are explicitly labeled **`Draft · Unreviewed translation`**.
+
+### Map behavior and privacy
+
+The default vector cartography uses [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Streets uses on-demand OpenStreetMap raster tiles. Neither service is bulk downloaded. Map requests expose the viewport to the provider. Local imports start in coordinates-only mode. Device location is opt-in. Basemap failure leaves observations available with a coordinate-only label. The worker caches application assets separately from online geography.
+
+A number is the count of records in a group. Its ring gives the fraction on each side of the selected arsenic threshold. Individual records use blue circles and orange diamonds. Village labels in the Araihazar layer approximate centers of recorded wells. Global synthesis pixels are not individual observations. `#map/us` goes to the USGS WQX layer, with the previous 2022–23 California snapshot available as an archived CSV in dataset details. The selector also links to `#replay/calibration` and `#replay/india`.
 
 ## Unified international dataset registry & reproducibility
 

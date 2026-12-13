@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { latest } from "../src/engine/spatial.ts";
-import { optimize } from "../src/engine/screening.ts";
+import { optimize } from "../src/engine/greedyCoverage.ts";
 import { california, californiaRecords } from "../src/data/california.ts";
 
 test("California observations preserve station identity, dates and units", () => {
