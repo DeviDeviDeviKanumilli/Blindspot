@@ -2,9 +2,9 @@ name: Verify Aquifer
 
 on:
   push:
-    branches: [main, "maintenance/**"]
+    branches: [master, main, "maintenance/**"]
   pull_request:
-    branches: [main]
+    branches: [master, main]
 
 permissions:
   contents: read

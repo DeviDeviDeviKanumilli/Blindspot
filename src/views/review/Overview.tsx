@@ -6,9 +6,10 @@ import caGamaMeta from "../../data/ca_gama_meta.json";
 import usgsMeta from "../../data/usgs_wqp_meta.json";
 import gemstatMeta from "../../data/gemstat_gw_meta.json";
 import bdMeta from "../../data/bd_meta.json";
-import type { InvalidationReport, Settings } from "../../types/aquifer";
+import type { Batch, InvalidationReport, Settings } from "../../types/aquifer";
 import { clearDemoWorkspace, useWorkspace } from "../../data/workspace";
 import { applyBatch } from "../../engine/invalidation";
+import { formatMeasurementReading } from "../../engine/spatial";
 import { exportJsonBackup } from "../../components/export";
 import { db } from "../../db/aquiferDb";
 import { seedDemoHouseholds } from "../InvalidationReplayView";
@@ -20,9 +21,11 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 export default function Overview({
   settings,
   update,
+  onApplyBatch,
 }: {
   settings: Settings;
   update?: (next: Settings) => void;
+  onApplyBatch?: (batch: Batch) => Promise<InvalidationReport>;
 }) {
   const local = useWorkspace();
   const threshold = settings.threshold;
@@ -81,24 +84,22 @@ export default function Overview({
       await db.measurements.where("source_id").equals(demo).toArray()
     ).sort((a, b) => a.collection_date.localeCompare(b.collection_date))[0];
     if (!current) return;
-    setReport(
-      await applyBatch(
+    const batch: Batch = {
+      sources: [],
+      measurements: [
         {
-          sources: [],
-          measurements: [
-            {
-              ...current,
-              value,
-              normalized_ug_l: value,
-              collection_date: new Date().toISOString().slice(0, 10),
-              measurement_id: `demo-${Date.now()}-${value}`,
-              provenance: "Fictional demonstration test entry",
-              data_scope: "demo",
-            },
-          ],
+          ...current,
+          value,
+          normalized_ug_l: value,
+          collection_date: new Date().toISOString().slice(0, 10),
+          measurement_id: `demo-${Date.now()}-${value}`,
+          provenance: "Fictional demonstration test entry",
+          data_scope: "demo",
         },
-        settings,
-      ),
+      ],
+    };
+    setReport(
+      await (onApplyBatch ? onApplyBatch(batch) : applyBatch(batch, settings)),
     );
   }
 
@@ -309,16 +310,21 @@ export default function Overview({
         ) : (
           <>
             <div className="ov-history">
-              {history.map((m) => (
-                <span
-                  key={m.measurement_id}
-                  className={m.normalized_ug_l > threshold ? "hot" : undefined}
-                >
-                  {m.collection_date}
-                  <b>{m.normalized_ug_l} µg/L</b>
-                  <em>{m.method}</em>
-                </span>
-              ))}
+              {history.map((m) => {
+                const formatted = formatMeasurementReading(m, threshold);
+                return (
+                  <span
+                    key={m.measurement_id}
+                    className={
+                      formatted.classification === "exceeds" ? "hot" : undefined
+                    }
+                  >
+                    {m.collection_date}
+                    <b>{formatted.text}</b>
+                    <em>{m.method}</em>
+                  </span>
+                );
+              })}
             </div>
             <div className="ov-row">
               <label>

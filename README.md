@@ -90,21 +90,21 @@ flowchart TD
     class map,review,cards action
 ```
 
-### Explore (`#map`)
+### Explore (`#map` and `#map/atlas`)
 
-From the landing page at `/`, select Explore map or open a featured dataset. Direct map links open on the interactive survey map with cluster rings, adaptive inspection drawers, search (arrow keys + Enter, Escape to dismiss), and automatic offline coordinate-grid fallback when map tiles are unavailable.
+Explore opens on the interactive globe (`#map`), showing the geographical footprint of available groundwater datasets. From the globe, open an individual country or survey, or launch the **Unified Global Atlas (`#map/atlas`)** to browse all canonical international datasets on one map with progressive spatial clustering, geometry-distinguished evidence types (laboratory surveys, field-kit screening, monitoring stations, and isolated 1 km² Eawag synthesis cells), searchable layer toggles, overlapping-observation inspection, and built-in offline coastline fallback when tile providers are unavailable.
 
-Set the **arsenic threshold** to **10 or 50 µg/L** in **Map filters → Arsenic threshold** or **Workspace settings → Arsenic threshold**. Fresh workspaces start at **10 µg/L** and retain the selected value across reloads.
+Set the **arsenic threshold** to **10 or 50 µg/L** in the atlas/map controls or **Workspace settings → Arsenic threshold**. Fresh workspaces start at **10 µg/L** and retain the selected value across reloads.
 
 ### Choose a dataset
 
-The map selector offers **15 bundled map datasets**:
+The registry covers **16 core datasets** (15 named map datasets plus India CGWB 2024 seasonal review) along with **18 French ADES regional partitions** (`9,733` stations, 2024) and **16 country views** of the canonical UNEP GEMStat groundwater archive:
 
 - **Bangladesh:** Araihazar lab (6,595), Araihazar field-kit readings (46,976), Mandari Village (236), BGS National Survey (3,534), BGS Special Study Areas (270 mapped wells), BWDB monitoring network (113), and Araihazar paired field-kit/lab (943 pairs).
-- **Other map datasets:** Northern Punjab, Pakistan (20,575 records), Cambodia WellMap (41,957), Vietnam Red River Delta (512), Comarca Lagunera, Mexico (116), California GAMA & DDW (16,669 wells), and national USGS/NWIS WQX 3.0 (6,300 wells; 49 states + DC).
-- **Multi-country and global:** UNEP GEMStat (3,216 groundwater stations across 16 countries) and Eawag Global Synthesis (56,190 1 km² pixels).
+- **Other map datasets:** Northern Punjab, Pakistan (20,575 records), Cambodia WellMap (41,957), Vietnam Red River Delta (512), Comarca Lagunera, Mexico (116), California GAMA & DDW (16,669 wells / 109,103 tests), national USGS/NWIS WQX 3.0 (**6,300 wells / 11,096 measurements** across 49 states + DC), and France ADES (9,733 stations across 18 `fr-*` regional partitions).
+- **Multi-country and global:** UNEP GEMStat (3,216 groundwater stations / 30,671 tests across 16 countries; `gems-*` country views filter this canonical archive without double-counting) and Eawag Global Synthesis (56,190 1 km² pixels).
 
-Counts describe retained records, observations, stations, or pixels as labeled; they do not always represent unique physical wells. Local imports are listed separately for pending-measurement screening; `DEMO-` records are excluded. India CGWB is under **Other analyses** because it supports seasonal review, not map view. Only scientifically applicable modes are enabled per dataset.
+Counts describe retained records, observations, stations, or pixels as labeled; they do not always represent unique physical wells. Local imports are listed separately as opt-in pending-measurement screening; `DEMO-` records are excluded. India CGWB (2,007 paired stations) supports seasonal review rather than well-level map view. Only scientifically applicable modes are enabled per dataset.
 
 ### Import (`#ingest`)
 
@@ -159,6 +159,7 @@ The datasets share one normalized schema and metadata registry (`src/data/regist
 | Eawag Global Synthesis | Global | 56,190 `1 km²` pixels | 1 km² pixel-averaged compilation | CC0 1.0 Public Domain (Podgorski & Berg 2020) | Map, macro-region summary (**NOT individual wells; switching disabled**) |
 | Araihazar Paired (`Dataset1.csv`) | Bangladesh | 943 pairs | Paired field kit & lab | CC BY 4.0 (Jameel 2021, HydroShare) | Map with field-kit categories and laboratory values, field-kit reliability in Replay |
 | Araihazar extended field-kit survey | Bangladesh | 46,976 readings | Historical field-kit categories | CC BY 4.0 ([Knappett et al. 2024, HydroShare](https://doi.org/10.4211/hs.48e779d1aeac49609e3077625092e31b)) | Map and union summary |
+| France ADES Groundwater (18 regions) | France (18 `fr-*` regions) | 9,733 stations (2024) | National monitoring lab (`< DL` preserved) | Licence Ouverte 2.0 (Eaufrance / BRGM Hub'Eau) | Map, commune summary (**local switching disabled**) |
 | CGWB 2024 Monitoring | India | 2,007 paired stations | Institutional monitoring stations | CGWB 2024 source and processed mirror; specific reuse terms unverified | Temporal replay (`#replay`, `#replay/india`) |
 
 ### Preprocessing scripts
@@ -220,7 +221,7 @@ python3 scripts/run_validation_experiments.py --dataset1 path/to/Dataset1.csv
 
 #### USGS/EPA Water Quality Portal — WQX 3.0, NWIS national query ([waterqualitydata.us](https://www.waterqualitydata.us/), U.S. Federal Public Domain)
 
-- Query: `countrycode=US`, `providers=NWIS`, `characteristicName=Arsenic`, `siteType=Well`, `2018-01-01` through `2025-12-31`. Of **11,422 raw rows**, **290** non-groundwater and **36** `Systematic Contamination` results were excluded; there were **0** unit, coordinate, or numeric-value exclusions. The resulting **11,096 eligible measurements** cover **6,300 sites across 49 states and DC** (no qualifying Alaska results). All **1,997** sites in the earlier CA/NV/ME extract remain; the national query adds **4,303**.
+- Query: `countrycode=US`, `providers=NWIS`, `characteristicName=Arsenic`, `siteType=Well`, `2018-01-01` through `2025-12-31`. Of **11,422 raw rows**, **290** non-groundwater and **36** `Systematic Contamination` results were excluded; there were **0** unit, coordinate, or numeric-value exclusions. The resulting **11,096 eligible measurements** cover **6,300 sites across 49 states and DC** (no qualifying Alaska results). All **1,997** sites from the earlier 3-state (CA/NV/ME) experimental snapshot recorded in `src/data/validation_experiments.json` remain inside this national extract; the national query adds **4,303** sites.
 - **Selection and censoring:** 1,186 site-date groups contained duplicates; removing 1,386 extra rows left **9,710 resolved site-date observations**. The eligible measurements include **8,820 Accepted** and **2,276 Provisional** results, of which **2,827** are non-detects. Original values, units, qualifiers, detection limits, and result status are retained. Seventeen measurements are indeterminate at 10 µg/L and 13 at 50 µg/L.
 - **Temporal and spatial findings:** **1,136** sites have multiple dates. Consecutive determinate observations include **31** threshold crossings at 10 µg/L and **8** at 50 µg/L; first-to-latest status crossed upward/downward **8/11** times at 10 and **4/3** times at 50. Latest determinate results exceed 10 µg/L at **596 / 6,288 (9.5%)** sites (12 indeterminate), and exceed 50 µg/L at **101 / 6,290** sites (10 indeterminate). Median nearest-site spacing is **3,136 m**. These are NWIS monitoring/observation wells, not verified household drinking wells, so local household switching optimization is disabled.
 

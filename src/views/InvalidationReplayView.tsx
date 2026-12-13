@@ -14,9 +14,19 @@ import {
 } from "lucide-react";
 import hsPaired from "../data/hs_paired_validation.json";
 import { useEffect, useMemo, useState } from "react";
-import type { Settings, VerificationTask } from "../types/aquifer";
+import type {
+  Batch,
+  InvalidationReport,
+  Measurement,
+  Settings,
+  VerificationTask,
+} from "../types/aquifer";
 import { useWorkspace } from "../data/workspace";
 import { applyBatch } from "../engine/invalidation";
+import {
+  evaluateEvidence,
+  formatMeasurementReading,
+} from "../engine/spatial";
 import { csv } from "../components/export";
 import { db } from "../db/aquiferDb";
 import RiskMap from "./review/RiskMap";
@@ -145,10 +155,12 @@ export default function Replay({
   section,
   settings,
   update,
+  onApplyBatch,
 }: {
   section: "replay" | "queue" | "calibration";
   settings: Settings;
   update?: (next: Settings) => void;
+  onApplyBatch?: (batch: Batch) => Promise<InvalidationReport>;
 }) {
   const local = useWorkspace();
   const threshold = settings.threshold;
@@ -198,22 +210,16 @@ export default function Replay({
     [wells],
   );
 
-  const latestReading = useMemo(() => {
-    const byId = new Map<string, number>();
-    const latest = new Map<string, { date: string; v: number }>();
+  const taskEvidence = useMemo(() => {
+    const byId = new Map<string, Measurement>();
     for (const m of local.measurements) {
-      byId.set(m.measurement_id, m.normalized_ug_l);
-      const prev = latest.get(m.source_id);
-      if (!prev || m.collection_date >= prev.date)
-        latest.set(m.source_id, {
-          date: m.collection_date,
-          v: m.normalized_ug_l,
-        });
+      byId.set(m.measurement_id, m);
     }
-    return (t: VerificationTask) =>
+    const evaluated = evaluateEvidence(local.measurements, threshold);
+    return (t: VerificationTask): Measurement | undefined =>
       (t.evidence_id ? byId.get(t.evidence_id) : undefined) ??
-      latest.get(t.source_id)?.v;
-  }, [local.measurements]);
+      evaluated.get(t.source_id)?.effective;
+  }, [local.measurements, threshold]);
 
   const [demoMode, toggleDemo] = useState(
     location.hash === "#replay/queue-demo",
@@ -294,15 +300,6 @@ export default function Replay({
     () => new Map(local.sources.map((r) => [r.source_id, r])),
     [local.sources],
   );
-  const evidenceIndex = useMemo(() => {
-    const byId = new Map(local.measurements.map((m) => [m.measurement_id, m]));
-    const newest = new Map(
-      [...local.measurements]
-        .sort((a, b) => a.collection_date.localeCompare(b.collection_date))
-        .map((m) => [m.source_id, m]),
-    );
-    return { byId, newest };
-  }, [local.measurements]);
   const strict =
     threshold === 50 ? hsPaired.thresholds["50"] : hsPaired.thresholds["10"];
   const inclusive =
@@ -325,23 +322,21 @@ export default function Replay({
       await db.measurements.where("source_id").equals(demo).toArray()
     ).sort((a, b) => a.collection_date.localeCompare(b.collection_date))[0];
     if (!m) return;
-    await applyBatch(
-      {
-        sources: [],
-        measurements: [
-          {
-            ...m,
-            value,
-            normalized_ug_l: value,
-            collection_date: new Date().toISOString().slice(0, 10),
-            measurement_id: `demo-${Date.now()}-${value}`,
-            provenance: "Fictional demonstration test entry",
-            data_scope: "demo",
-          },
-        ],
-      },
-      settings,
-    );
+    const batch: Batch = {
+      sources: [],
+      measurements: [
+        {
+          ...m,
+          value,
+          normalized_ug_l: value,
+          collection_date: new Date().toISOString().slice(0, 10),
+          measurement_id: `demo-${Date.now()}-${value}`,
+          provenance: "Fictional demonstration test entry",
+          data_scope: "demo",
+        },
+      ],
+    };
+    await (onApplyBatch ? onApplyBatch(batch) : applyBatch(batch, settings));
   }
 
   // Empty-state shortcut: seed the fictional scenario and record an elevated test.
@@ -403,8 +398,11 @@ export default function Replay({
         (t) => t.source_id === demo && t.reason === "threshold_exceeded",
       )
     : undefined;
-  const demoTaskReading = demoEvidenceTask
-    ? latestReading(demoEvidenceTask)
+  const demoTaskEvidence = demoEvidenceTask
+    ? taskEvidence(demoEvidenceTask)
+    : undefined;
+  const demoTaskReading = demoTaskEvidence
+    ? formatMeasurementReading(demoTaskEvidence, threshold).text
     : undefined;
   const demoSuspended = demoMode
     ? local.plans.filter(
@@ -746,7 +744,7 @@ export default function Replay({
                 <b>
                   {demoTaskReading == null
                     ? "Community-well retest"
-                    : `${demoTaskReading} µg/L`}
+                    : demoTaskReading}
                 </b>
                 <small>Fictional community well</small>
               </li>
@@ -845,12 +843,12 @@ export default function Replay({
                   <tbody>
                     {tasks.map((t, i) => {
                       const station = sourcesById.get(t.source_id);
-                      const evidence =
-                        evidenceIndex.byId.get(t.evidence_id || "") ||
-                        evidenceIndex.newest.get(t.source_id);
+                      const evidence = taskEvidence(t);
                       const draft = drafts[t.task_id];
                       const p = priorityLabel(t.priority);
-                      const v = latestReading(t);
+                      const formattedReading = evidence
+                        ? formatMeasurementReading(evidence, threshold)
+                        : undefined;
                       return (
                         <tr key={t.task_id} data-status={t.status}>
                           <td>
@@ -957,17 +955,20 @@ export default function Replay({
                             </details>
                           </td>
                           <td className="num">
-                            {v === undefined ? (
+                            {!formattedReading ? (
                               <span className="muted">—</span>
                             ) : (
                               <span
                                 className={
-                                  v > threshold
+                                  formattedReading.classification === "exceeds"
                                     ? "rv-reading hot"
-                                    : "rv-reading"
+                                    : formattedReading.classification ===
+                                        "indeterminate"
+                                      ? "rv-reading muted"
+                                      : "rv-reading"
                                 }
                               >
-                                {v.toLocaleString()} <small>µg/L</small>
+                                {formattedReading.text}
                               </span>
                             )}
                           </td>
@@ -1082,7 +1083,8 @@ export default function Replay({
                 <dt>Sensitivity</dt>
                 <dd>{pct(strict.sensitivity)}</dd>
                 <dd className="rv-kitNote">
-                  {strict.tp} of {strict.tp + strict.fn} lab exceedances flagged
+                  {strict.tp} of {strict.tp + strict.fn} lab results &gt;{" "}
+                  {threshold} µg/L classified above threshold
                 </dd>
                 <dd className="rv-ci95">
                   CI {ciText(strict.sensitivity_ci95)}
@@ -1092,8 +1094,8 @@ export default function Replay({
                 <dt>Specificity</dt>
                 <dd>{pct(strict.specificity)}</dd>
                 <dd className="rv-kitNote">
-                  {strict.tn} of {strict.tn + strict.fp} lab results at or below
-                  the threshold
+                  {strict.tn} of {strict.tn + strict.fp} lab results ≤{" "}
+                  {threshold} µg/L classified at or below threshold
                 </dd>
                 <dd className="rv-ci95">
                   CI {ciText(strict.specificity_ci95)}
@@ -1103,14 +1105,18 @@ export default function Replay({
                 <dt>False-negative rate</dt>
                 <dd className="hot">{pct(strict.fnr)}</dd>
                 <dd className="rv-kitNote">
-                  {strict.fn} lab exceedances missed
+                  {strict.fn} lab results &gt; {threshold} µg/L misclassified at
+                  or below threshold
                 </dd>
                 <dd className="rv-ci95">CI {ciText(strict.fnr_ci95)}</dd>
               </div>
               <div>
                 <dt>Positive predictive value</dt>
                 <dd>{pct(strict.ppv)}</dd>
-                <dd className="rv-kitNote">kit positives the lab confirmed</dd>
+                <dd className="rv-kitNote">
+                  kit readings &gt; {threshold} µg/L confirmed &gt; {threshold}{" "}
+                  µg/L in lab
+                </dd>
                 <dd className="rv-ci95">
                   CI {ciText(strict.ppv_ci95)} · NPV {pct(strict.npv)}
                 </dd>

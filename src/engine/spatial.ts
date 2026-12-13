@@ -133,6 +133,44 @@ export function classifyAtThreshold(
 }
 
 /**
+ * Canonical display formatter for arsenic readings that reuses `classifyAtThreshold()`
+ * and preserves censored qualifiers and detection limits so censored or indeterminate
+ * observations never display as `NaN µg/L`.
+ */
+export function formatMeasurementReading(
+  measurement: Pick<
+    Measurement,
+    "normalized_ug_l" | "censored" | "detection_limit_ug_l" | "qualifier"
+  >,
+  threshold: number,
+): { text: string; classification: ThresholdClassification } {
+  const classification = classifyAtThreshold(measurement, threshold);
+  if (isLeftCensored(measurement)) {
+    const dl = measurement.detection_limit_ug_l;
+    if (typeof dl === "number" && Number.isFinite(dl) && dl > 0) {
+      return {
+        text:
+          classification === "indeterminate"
+            ? `< ${dl.toLocaleString()} µg/L (indeterminate)`
+            : `< ${dl.toLocaleString()} µg/L`,
+        classification,
+      };
+    }
+    return {
+      text: `${measurement.qualifier || "ND"} (no DL · indeterminate)`,
+      classification: "indeterminate",
+    };
+  }
+  if (!Number.isFinite(measurement.normalized_ug_l) || measurement.normalized_ug_l < 0) {
+    return { text: "Indeterminate", classification: "indeterminate" };
+  }
+  return {
+    text: `${measurement.normalized_ug_l.toLocaleString()} µg/L`,
+    classification,
+  };
+}
+
+/**
  * Parses a strict ISO calendar date (YYYY-MM-DD) or ISO timestamp and verifies calendar validity
  * (e.g., rejects 2024-02-30). Seasonal labels and empty/unknown strings return null.
  */

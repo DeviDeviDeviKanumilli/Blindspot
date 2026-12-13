@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   classifyAtThreshold,
   evaluateEvidence,
+  formatMeasurementReading,
   isFutureDate,
   isLowerArsenicEvidence,
   latest,
@@ -354,4 +355,70 @@ test("P0 #1 censoring: classifyAtThreshold handles detected, determinate non-det
   assert.equal(isLowerArsenicEvidence(evHighDl10, { ...settings, threshold: 10 }, NOW), false);
   const evHighDl50 = evaluateEvidence([ndHighDl], 50, NOW).get("W1");
   assert.equal(isLowerArsenicEvidence(evHighDl50, { ...settings, threshold: 50 }, NOW), true);
+});
+
+test("formatMeasurementReading preserves censoring and never renders NaN µg/L", () => {
+  const cases = [
+    [makeMeasurement({ normalized_ug_l: 42 }), 10, "42 µg/L", "exceeds"],
+    [
+      makeMeasurement({
+        normalized_ug_l: Number.NaN,
+        censored: true,
+        qualifier: "<",
+        detection_limit_ug_l: 0.5,
+      }),
+      10,
+      "< 0.5 µg/L",
+      "at_or_below",
+    ],
+    [
+      makeMeasurement({
+        normalized_ug_l: Number.NaN,
+        censored: true,
+        qualifier: "<",
+        detection_limit_ug_l: 30,
+      }),
+      10,
+      "< 30 µg/L (indeterminate)",
+      "indeterminate",
+    ],
+    [
+      makeMeasurement({
+        normalized_ug_l: Number.NaN,
+        censored: true,
+        qualifier: "<",
+        detection_limit_ug_l: 30,
+      }),
+      50,
+      "< 30 µg/L",
+      "at_or_below",
+    ],
+    [
+      makeMeasurement({
+        normalized_ug_l: Number.NaN,
+        censored: true,
+        qualifier: "ND",
+        detection_limit_ug_l: null,
+      }),
+      10,
+      "ND (no DL · indeterminate)",
+      "indeterminate",
+    ],
+    [
+      makeMeasurement({
+        normalized_ug_l: Number.NaN,
+        censored: false,
+      }),
+      10,
+      "Indeterminate",
+      "indeterminate",
+    ],
+  ];
+
+  for (const [m, thr, expectedText, expectedClass] of cases) {
+    const out = formatMeasurementReading(m, thr);
+    assert.equal(out.text, expectedText);
+    assert.equal(out.classification, expectedClass);
+    assert.ok(!out.text.includes("NaN"), `must never render NaN: ${out.text}`);
+  }
 });

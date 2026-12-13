@@ -6,6 +6,7 @@ import {
   planReevaluation,
 } from "../src/engine/invalidation.ts";
 import { optimize } from "../src/engine/greedyCoverage.ts";
+import { createSettingsCoordinator } from "../src/engine/settingsQueue.ts";
 
 const NOW = Date.parse("2026-12-12T12:00:00Z");
 const REVIEWED_AT = "2026-12-12T12:00:00.000Z";
@@ -609,4 +610,69 @@ test("receipt time does not turn a repeated field import into conflicting eviden
   const submit = measurement => planBatch({sources: [], measurements:[measurement]}, baseSettings, snapshot, {now:NOW,reviewedAt:REVIEWED_AT});
   assert.equal(submit(repeat).measurements.length, 0);
   assert.throws(() => submit({...repeat,value:85}), /different values/);
+});
+
+test("settings coordinator commits earlier transaction even when a later queued transaction fails, and serializes batch imports", async () => {
+  const initial = { threshold: 10, radius: 100, freshness_days: 365 };
+  const coordinator = createSettingsCoordinator(initial);
+  const uiStates = [];
+  const notices = [];
+  const executionOrder = [];
+
+  let releaseFirst;
+  const firstGate = new Promise((r) => {
+    releaseFirst = r;
+  });
+
+  const p1 = coordinator.updateSettings(
+    { ...initial, threshold: 50 },
+    async (next) => {
+      executionOrder.push("settings-1-start");
+      await firstGate;
+      executionOrder.push("settings-1-commit");
+      return { settings: next, report: { suspended: 0 } };
+    },
+    {
+      onCommit: (committed, _report, isLatest) => {
+        uiStates.push(committed);
+        if (isLatest) notices.push("saved-1");
+      },
+      onError: () => notices.push("err-1"),
+    },
+  );
+
+  const p2 = coordinator.updateSettings(
+    { ...initial, threshold: 50, radius: 200 },
+    async () => {
+      executionOrder.push("settings-2-fail");
+      throw new Error("IndexedDB quota exceeded");
+    },
+    {
+      onCommit: (committed) => uiStates.push(committed),
+      onError: (_err, isLatest) => {
+        if (isLatest) notices.push("err-2");
+      },
+    },
+  );
+
+  let importObservedSettings = null;
+  const p3 = coordinator.runWithCommittedSettings(async (committed) => {
+    executionOrder.push("import-run");
+    importObservedSettings = committed;
+    return "ok";
+  });
+
+  releaseFirst();
+  await Promise.all([p1, p2, p3]);
+
+  assert.deepEqual(coordinator.getSettings(), { threshold: 50, radius: 100, freshness_days: 365 });
+  assert.deepEqual(uiStates.at(-1), { threshold: 50, radius: 100, freshness_days: 365 });
+  assert.deepEqual(importObservedSettings, { threshold: 50, radius: 100, freshness_days: 365 });
+  assert.deepEqual(notices, ["err-2"]);
+  assert.deepEqual(executionOrder, [
+    "settings-1-start",
+    "settings-1-commit",
+    "settings-2-fail",
+    "import-run",
+  ]);
 });

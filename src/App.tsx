@@ -5,7 +5,7 @@ import MapView from "./views/MapOptimizerView";
 import Replay from "./views/InvalidationReplayView";
 import Cards from "./views/CardStudioView";
 import Overview from "./views/review/Overview";
-import type { Settings } from "./types/aquifer";
+import type { Batch, InvalidationReport, Settings } from "./types/aquifer";
 import {
   applyBatch,
   loadPersistedSettings,
@@ -14,6 +14,7 @@ import {
   updateSettingsTransactionally,
 } from "./engine/invalidation";
 import { DEFAULT_FRESHNESS_DAYS } from "./engine/spatial";
+import { createSettingsCoordinator } from "./engine/settingsQueue";
 
 const DEFAULT_SETTINGS: Settings = {
   threshold: 10,
@@ -26,23 +27,56 @@ export default function App() {
   const [settings, setSettingsState] = useState<Settings>(DEFAULT_SETTINGS);
   const [policyNotice, setPolicyNotice] = useState("");
 
-  // Serialized coordination refs prevent startup/lifecycle freshness checks
-  // from racing with user-initiated transactional settings updates.
-  const settingsRef = useRef<Settings>(DEFAULT_SETTINGS);
+  // Serialized coordinator guarantees startup hydration, freshness checks,
+  // settings transactions, and batch imports never race and never leave
+  // in-memory/displayed settings stale after a later queued update fails.
+  const coordinatorRef = useRef(
+    createSettingsCoordinator<InvalidationReport>(DEFAULT_SETTINGS),
+  );
   const hydratedRef = useRef(false);
-  const versionRef = useRef(0);
-  const queueRef = useRef<Promise<void>>(Promise.resolve());
+  const mountedRef = useRef(true);
   const lastFreshnessCheckRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
 
-  const enqueue = useCallback((task: () => Promise<void>) => {
-    const next = queueRef.current.then(task, task);
-    queueRef.current = next.catch(() => {});
-    return next;
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+        noticeTimerRef.current = null;
+      }
+    };
   }, []);
+
+  const showNotice = useCallback((message: string, autoClearMs?: number) => {
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = null;
+    }
+    if (!mountedRef.current) return;
+    setPolicyNotice(message);
+    if (autoClearMs) {
+      noticeTimerRef.current = window.setTimeout(() => {
+        noticeTimerRef.current = null;
+        if (mountedRef.current) {
+          setPolicyNotice((current) => (current === message ? "" : current));
+        }
+      }, autoClearMs);
+    }
+  }, []);
+
+  const runBatch = useCallback(
+    (batch: Batch) =>
+      coordinatorRef.current.runWithCommittedSettings((committed) =>
+        applyBatch(batch, committed),
+      ),
+    [],
+  );
 
   const runFreshnessCheck = useCallback(
     (force = false) =>
-      enqueue(async () => {
+      coordinatorRef.current.runWithCommittedSettings(async (committed) => {
         if (!hydratedRef.current) return;
         const now = Date.now();
         if (
@@ -51,14 +85,11 @@ export default function App() {
         ) {
           return;
         }
-        const versionBefore = versionRef.current;
-        const activeSettings = settingsRef.current;
         try {
-          const report = await reevaluatePlans(activeSettings, { now });
-          if (versionRef.current !== versionBefore) return;
+          const report = await reevaluatePlans(committed, { now });
           lastFreshnessCheckRef.current = now;
           if (report.suspended_plan_ids.length > 0) {
-            setPolicyNotice(
+            showNotice(
               `Automatic freshness reassessment suspended ${report.suspended_plan_ids.length} stale plan(s) and queued ${report.replacements.length} pending replacement candidate(s).`,
             );
           }
@@ -66,48 +97,43 @@ export default function App() {
           // Non-fatal on background lifecycle checks; next lifecycle trigger retries.
         }
       }),
-    [enqueue],
+    [showNotice],
   );
 
   // Hydrate persisted settings first, then run initial freshness reassessment
   // inside the same serialized queue so startup cannot race with settings changes.
   useEffect(() => {
     let cancelled = false;
-    void enqueue(async () => {
-      try {
-        const persisted = await loadPersistedSettings(DEFAULT_SETTINGS);
-        if (!cancelled && versionRef.current === 0) {
-          settingsRef.current = persisted;
+    void coordinatorRef.current.hydrate(
+      () => loadPersistedSettings(DEFAULT_SETTINGS),
+      (persisted) => {
+        if (!cancelled && mountedRef.current) {
           setSettingsState(persisted);
         }
-      } catch {
-        // Fall back to default settings if storage unavailable.
-      } finally {
+      },
+      async (committed) => {
         hydratedRef.current = true;
-      }
-
-      if (cancelled) return;
-      const now = Date.now();
-      const versionBefore = versionRef.current;
-      const activeSettings = settingsRef.current;
-      try {
-        const report = await reevaluatePlans(activeSettings, { now });
-        if (!cancelled && versionRef.current === versionBefore) {
-          lastFreshnessCheckRef.current = now;
-          if (report.suspended_plan_ids.length > 0) {
-            setPolicyNotice(
-              `Automatic freshness reassessment suspended ${report.suspended_plan_ids.length} stale plan(s) and queued ${report.replacements.length} pending replacement candidate(s).`,
-            );
+        if (cancelled) return;
+        const now = Date.now();
+        try {
+          const report = await reevaluatePlans(committed, { now });
+          if (!cancelled) {
+            lastFreshnessCheckRef.current = now;
+            if (report.suspended_plan_ids.length > 0) {
+              showNotice(
+                `Automatic freshness reassessment suspended ${report.suspended_plan_ids.length} stale plan(s) and queued ${report.replacements.length} pending replacement candidate(s).`,
+              );
+            }
           }
+        } catch {
+          // Non-fatal on startup check.
         }
-      } catch {
-        // Non-fatal on startup check.
-      }
-    });
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [enqueue]);
+  }, [showNotice]);
 
   // Reassess evidence freshness on tab resume, focus, and periodic intervals.
   useEffect(() => {
@@ -132,46 +158,38 @@ export default function App() {
   }, [runFreshnessCheck]);
 
   // Atomically update persisted settings and reevaluate plans inside one Dexie
-  // transaction on the serialized queue. Displayed settings only change after commit.
+  // transaction on the serialized queue. Every committed transaction immediately
+  // updates in-memory and displayed settings so a later failure cannot leave them stale.
   const updateSettings = useCallback(
-    (next: Settings) => {
-      const targetVersion = ++versionRef.current;
-      return enqueue(async () => {
-        try {
-          const { settings: committed, report } =
-            await updateSettingsTransactionally(next);
-          if (versionRef.current !== targetVersion) return;
-          settingsRef.current = committed;
-          setSettingsState(committed);
-          lastFreshnessCheckRef.current = Date.now();
-          if (report.suspended_plan_ids.length > 0) {
-            setPolicyNotice(
-              `Policy change reevaluated active plans: ${report.suspended_plan_ids.length} suspended, ${report.replacements.length} pending replacement candidate(s) queued.`,
-            );
-          } else {
-            setPolicyNotice(
-              "Workspace settings saved. Active plans reassessed.",
-            );
-            window.setTimeout(
-              () =>
-                setPolicyNotice((current) =>
-                  current ===
-                  "Workspace settings saved. Active plans reassessed."
-                    ? ""
-                    : current,
-                ),
-              3200,
-            );
-          }
-        } catch (err) {
-          if (versionRef.current !== targetVersion) return;
-          setPolicyNotice(
-            `Settings update failed (rolled back; displayed settings remain unchanged): ${String(err instanceof Error ? err.message : err)}`,
-          );
-        }
-      });
-    },
-    [enqueue],
+    (next: Settings) =>
+      coordinatorRef.current.updateSettings(
+        next,
+        updateSettingsTransactionally,
+        {
+          onCommit: (committed, report, isLatest) => {
+            if (mountedRef.current) setSettingsState(committed);
+            lastFreshnessCheckRef.current = Date.now();
+            if (report.suspended_plan_ids.length > 0) {
+              showNotice(
+                `Policy change reevaluated active plans: ${report.suspended_plan_ids.length} suspended, ${report.replacements.length} pending replacement candidate(s) queued.`,
+              );
+            } else if (isLatest) {
+              showNotice(
+                "Workspace settings saved. Active plans reassessed.",
+                3200,
+              );
+            }
+          },
+          onError: (err, isLatest) => {
+            if (isLatest) {
+              showNotice(
+                `Settings update failed (rolled back; displayed settings remain unchanged): ${String(err instanceof Error ? err.message : err)}`,
+              );
+            }
+          },
+        },
+      ),
+    [showNotice],
   );
 
   return (
@@ -181,23 +199,20 @@ export default function App() {
         void updateSettings(next);
       }}
       policyNotice={policyNotice}
-      onDismissNotice={() => setPolicyNotice("")}
+      onDismissNotice={() => showNotice("")}
       pages={{
         ingest: (
           <Ingest
             settings={settings}
             onApprove={async (batch) => {
               const imported_at = new Date().toISOString();
-              await applyBatch(
-                {
-                  ...batch,
-                  measurements: batch.measurements.map((m) => ({
-                    ...m,
-                    imported_at,
-                  })),
-                },
-                settingsRef.current,
-              );
+              await runBatch({
+                ...batch,
+                measurements: batch.measurements.map((m) => ({
+                  ...m,
+                  imported_at,
+                })),
+              });
             }}
           />
         ),
@@ -218,6 +233,7 @@ export default function App() {
             update={(next) => {
               void updateSettings(next);
             }}
+            onApplyBatch={runBatch}
           />
         ),
         cards: <Cards settings={settings} />,
@@ -227,6 +243,7 @@ export default function App() {
             update={(next) => {
               void updateSettings(next);
             }}
+            onApplyBatch={runBatch}
           />
         ),
       }}
