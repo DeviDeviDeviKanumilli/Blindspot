@@ -45,9 +45,15 @@ def main() -> None:
             continue
         # Row positions are stable in the released workbook and survey IDs repeat.
         category = int(category) if category.is_integer() else category
-        rows.append([index, lat, lon, category, row["G"].strip(), row["H"].strip(),
+        rows.append([index, lat, lon, category, row.get("G", "").strip(), row.get("H", "").strip(),
                      parse_finite(row.get("K"))])
         categories[category] += 1
+
+    if not rows:
+        raise ValueError(
+            f"The input workbook produced no retained observations from {len(records)} data rows; "
+            "refusing to write empty outputs"
+        )
 
     metadata = {
         "source_url": "https://doi.org/10.4211/hs.48e779d1aeac49609e3077625092e31b",

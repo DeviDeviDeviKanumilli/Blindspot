@@ -314,6 +314,74 @@ test("HydroShare Dataset 1 paired adapter computes exact confusion matrices and 
   });
 });
 
+test("Araihazar kit adapter refuses empty output and keeps missing Union/Village cells blank", () => {
+  withTmpDir((tmpDir) => {
+    const buildWorkbook = String.raw`
+import sys
+import zipfile
+
+namespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+headers = ["lat", "lon", "Union", "Village", "As_Result", "Depth_m"]
+shared = "".join(f"<si><t>{value}</t></si>" for value in headers)
+header_cells = "".join(
+    f'<c r="{column}1" t="s"><v>{index}</v></c>'
+    for column, index in zip(("B", "C", "G", "H", "J", "K"), range(len(headers)))
+)
+data_row = (
+    '<row r="2"><c r="B2"><v>23.8</v></c><c r="C2"><v>90.6</v></c>'
+    '<c r="J2"><v>10</v></c></row>'
+    if sys.argv[2] == "with-row"
+    else ""
+)
+workbook = (
+    f'<workbook xmlns="{namespace}" '
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    '<sheets><sheet name="Dissolved As Concentration" sheetId="1" r:id="rId1"/>'
+    '</sheets></workbook>'
+)
+sheet = (
+    f'<worksheet xmlns="{namespace}"><sheetData>'
+    f'<row r="1">{header_cells}</row>{data_row}</sheetData></worksheet>'
+)
+with zipfile.ZipFile(sys.argv[1], "w") as archive:
+    archive.writestr("xl/workbook.xml", workbook)
+    archive.writestr("xl/sharedStrings.xml", f'<sst xmlns="{namespace}">{shared}</sst>')
+    archive.writestr("xl/worksheets/sheet1.xml", sheet)
+`;
+    const emptyWorkbook = path.join(tmpDir, "header-only.xlsx");
+    const validWorkbook = path.join(tmpDir, "missing-optional-cells.xlsx");
+    execFileSync(PYTHON, ["-c", buildWorkbook, emptyWorkbook, "empty"], { stdio: "pipe" });
+    execFileSync(PYTHON, ["-c", buildWorkbook, validWorkbook, "with-row"], { stdio: "pipe" });
+
+    const emptyOut = path.join(tmpDir, "empty-out");
+    fs.mkdirSync(emptyOut);
+    const rowsPath = path.join(emptyOut, "bd_araihazar_kit.json");
+    const metaPath = path.join(emptyOut, "bd_araihazar_kit_meta.json");
+    fs.writeFileSync(rowsPath, "existing rows\n");
+    fs.writeFileSync(metaPath, "existing metadata\n");
+    assert.throws(() =>
+      execFileSync(
+        PYTHON,
+        [path.join(ROOT, "scripts", "preprocess_araihazar_kit.py"), emptyWorkbook, "--output-dir", emptyOut],
+        { cwd: ROOT, stdio: "pipe" },
+      ),
+    );
+    assert.equal(fs.readFileSync(rowsPath, "utf8"), "existing rows\n");
+    assert.equal(fs.readFileSync(metaPath, "utf8"), "existing metadata\n");
+
+    const validOut = path.join(tmpDir, "valid-out");
+    execFileSync(
+      PYTHON,
+      [path.join(ROOT, "scripts", "preprocess_araihazar_kit.py"), validWorkbook, "--output-dir", validOut],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+    const rows = JSON.parse(fs.readFileSync(path.join(validOut, "bd_araihazar_kit.json"), "utf8"));
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0][4], "");
+    assert.equal(rows[0][5], "");
+  });
+});
+
 test("Pakistan EarthChem 2724 XLSX adapter joins positionally without many-to-many inflation on repeated sample names", () => {
   withTmpDir((outDir) => {
     // Build a minimal valid XLSX workbook matching the 3-sheet EarthChem 2724 layout:
