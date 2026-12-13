@@ -6,7 +6,7 @@ Aquifer is an offline fieldwork prototype for groundwater-testing teams. It help
 
 > Historical measurements, field-kit screening bins, unverified uploads, and fictional demonstrations cannot establish current drinking-water safety. Aquifer does not issue drinking-water recommendations.
 
-![Illustrated cutaway of a river valley with wells reaching a blue-green aquifer beneath layers of clay and rock.](docs/media/aquifer-landscape.png)
+![Illustrated river valley cutaway showing a hand-pump well and a roofed stone well with a bucket, both reaching the aquifer below.](docs/media/aquifer-landscape.png)
 
 [Quick start](#quick-start) · [Field workflow](#field-workflow) · [Datasets](#unified-international-dataset-registry-and-reproducibility) · [Validation](#cross-dataset-empirical-validation) · [Evidence rules](#evidence-authority-freshness-and-invalidation-rules) · [Storage and licenses](#local-storage-governance-limitations-licenses-and-ai-disclosure)
 
