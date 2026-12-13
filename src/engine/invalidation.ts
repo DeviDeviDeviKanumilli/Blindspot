@@ -141,6 +141,7 @@ function addTask(
     ),
     status: "open",
     evidence_id: evidenceId,
+    ...(previous?.visits ? {visits:previous.visits} : {}),
     ...(detail ? { detail } : previous?.detail ? { detail: previous.detail } : {}),
     ...(dataScope ? { data_scope: dataScope } : {}),
   };
@@ -617,7 +618,10 @@ export function planBatch(
   for (const m of incomingMeasurements) {
     const prevById = existingMeasurementsById.get(m.measurement_id);
     if (prevById) {
-      if (canonical(prevById) !== canonical(m)) {
+      // The local receipt time is not part of the measurement identity.
+      const { imported_at: previousTime, ...stored } = prevById;
+      const { imported_at: incomingTime, ...incoming } = m;
+      if (canonical(stored) !== canonical(incoming)) {
         throw new Error(
           `Measurement ${m.measurement_id} already exists with different values; history was left unchanged.`,
         );

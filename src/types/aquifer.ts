@@ -23,6 +23,7 @@ export interface WaterSource {
 }
 
 export interface Measurement {
+  readonly imported_at?: string;
   readonly measurement_id: string;
   readonly source_id: string;
   readonly analyte: string;
@@ -78,6 +79,7 @@ export type VerificationReason =
   | "unresolved_location";
 
 export interface VerificationTask {
+  visits?: {at:string; action:string;note:string;photo?:string}[];
   task_id: string;
   source_id: string;
   reason: VerificationReason;

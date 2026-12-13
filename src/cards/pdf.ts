@@ -55,8 +55,8 @@ function content(c: FieldCard, { labels: t, draft, threshold }: Options) {
         (c.coordinateNote ? " · " + c.coordinateNote : ""),
       8,
     ],
-    ["Verification: " + c.verification, 9],
-    [c.retest, 8],
+    ["Verification: " + c.verification, 11],
+    [c.retest, 10],
     [c.warning, 8],
     ...(draft
       ? [

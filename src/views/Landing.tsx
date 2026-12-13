@@ -1,9 +1,11 @@
+import { lazy, Suspense } from "react";
 import AquiferMark from "../components/AquiferMark";
 import { useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Globe2, Menu, X } from "lucide-react";
 import { MAP_DATASETS } from "../data/registry";
 import "../landing.css";
 
+const Preview = lazy(() => import("./Globe"));
 const features = [
   ["Bangladesh", "bd-araihazar"],
   ["United States", "us-usgs-wqp"],
@@ -11,6 +13,9 @@ const features = [
 ];
 
 export default function Landing() {
+  const [country, region] = useState("");
+  const [minimum, min] = useState(0);
+  const [term, query] = useState("");
   const panel = useRef<HTMLDialogElement>(null);
   const [section, setSection] = useState("Menu");
   function open(title: string) {
@@ -21,6 +26,7 @@ export default function Landing() {
   }
   const links = (
     <>
+      <button onClick={() => open("Interactive preview")}>Preview</button>
       <button onClick={() => open("How it works")}>How it works</button>
       <button onClick={() => open("Datasets")}>Datasets</button>
     </>
@@ -35,7 +41,7 @@ export default function Landing() {
         </div>
         <div className="riverLinks">{links}</div>
         <a className="riverLaunch" href="#replay/overview">
-          Open dashboard <ArrowUpRight size={17} />
+          Overview <ArrowUpRight size={17} />
         </a>
         <button
           className="riverMenu"
@@ -47,16 +53,19 @@ export default function Landing() {
       </div>
       <div className="riverIntro">
         <h1>
-          Groundwater,
+          Prioritize wells
           <br />
-          <em>in focus.</em>
+          <em>for retesting.</em>
         </h1>
         <p>
           Explore arsenic levels in wells, compare nearby readings, and plan
           where to test next.
         </p>
         <a className="riverExplore" href="#map">
-          Explore map <ArrowRight size={21} />
+          Explore wells <ArrowRight size={21} />
+        </a>
+        <a className="demoLink" href="#replay/queue-demo">
+          Try the fictional scenario →
         </a>
       </div>
       <div className="riverFoot">
@@ -86,21 +95,76 @@ export default function Landing() {
               <X />
             </button>
           </div>
-          {section === "Menu" ? (
+          {section === "Interactive preview" ? (
+            <Suspense fallback="Loading globe…">
+              <Preview />
+            </Suspense>
+          ) : section === "Menu" ? (
             links
           ) : section === "Datasets" ? (
-            MAP_DATASETS.map((d) => (
-              <a key={d.id} href={"#map/" + d.id}>
-                <span>
-                  {d.shortName}
-                  <small>
-                    {d.categoryLabel} · {d.recordCount.toLocaleString("en-US")}{" "}
-                    records
-                  </small>
-                </span>
-                <ArrowUpRight size={18} />
-              </a>
-            ))
+            <>
+              <input
+                aria-label="Filter datasets"
+                placeholder="Country, method, year, source or count"
+                value={term}
+                onChange={(e) => query(e.target.value)}
+              />
+              <div className="catalogFilters">
+                <select
+                  aria-label="Geography"
+                  value={country}
+                  onChange={(e) => region(e.target.value)}
+                >
+                  <option value="">All regions</option>
+                  {[...new Set(MAP_DATASETS.map((d) => d.country))]
+                    .sort()
+                    .map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                </select>
+                <select
+                  aria-label="Record count"
+                  value={minimum}
+                  onChange={(e) => min(+e.target.value)}
+                >
+                  {[0, 100, 1000, 10000].map((n) => (
+                    <option key={n} value={n}>
+                      {n ? n.toLocaleString() + "+ records" : "Any size"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {MAP_DATASETS.filter(
+                (d) =>
+                  (!country || country === d.country) &&
+                  d.recordCount >= minimum,
+              )
+                .filter((d) =>
+                  [
+                    d.shortName,
+                    d.country,
+                    d.method,
+                    d.citation,
+                    d.collectionDatePrecision,
+                    d.recordCount,
+                  ]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(term.toLowerCase()),
+                )
+                .map((d) => (
+                  <a key={d.id} href={"#map/" + d.id}>
+                    <span>
+                      {d.shortName}
+                      <small>
+                        {d.categoryLabel} · {d.collectionDatePrecision} ·{" "}
+                        {d.recordCount.toLocaleString("en-US")} records
+                      </small>
+                    </span>
+                    <ArrowUpRight size={18} />
+                  </a>
+                ))}
+            </>
           ) : (
             <>
               <p>
@@ -126,12 +190,11 @@ export default function Landing() {
                 </span>
                 <ArrowRight />
               </a>
-              <a href="#map/bd-araihazar">
+              <a href="#map/bd-araihazar/plan">
                 <span>
                   Plan inspections
                   <small>
-                    Choose Plan inspections on the survey map to compare
-                    candidate sites within your testing budget.
+                    Compare candidate sites within your testing budget.
                   </small>
                 </span>
                 <ArrowRight />

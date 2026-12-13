@@ -1,3 +1,4 @@
+import { recall } from "../data/session";
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -77,24 +78,30 @@ function CardFace({
   draft: boolean;
   lang: string;
 }) {
+  const bn = lang === "bn";
   return (
     <article className="cardFace" lang={lang}>
       {draft && (
         <p className="draft">
-          Draft · Unreviewed translation. Native-speaker review is required
-          before distribution.
+          {"bn" === lang
+            ? "খসড়া · বিতরণের আগে মাতৃভাষীর পর্যালোচনা প্রয়োজন।"
+            : "Draft · Native-speaker review required before distribution."}
         </p>
       )}
       <div className="faceTitle">
         <div>
-          <p className="kicker">{card.evidenceLabel}</p>
+          <p className="kicker">
+            {bn && card.dataScope === "historical"
+              ? "ঐতিহাসিক জরিপ"
+              : card.evidenceLabel}
+          </p>
           <h2>
             {labels.title} · {card.id}
           </h2>
           <p className="place">
             {card.datasetName}
             {card.place ? ` · ${card.place}` : ""}
-            {card.detail ? ` · ${card.detail}` : ""}
+            {!bn && card.detail ? ` · ${card.detail}` : ""}
           </p>
         </div>
       </div>
@@ -103,36 +110,59 @@ function CardFace({
         <dd>{card.externalId}</dd>
         <dt>{labels.level}</dt>
         <dd>{card.reading}</dd>
-        <dt>Threshold</dt>
+        <dt>{bn ? "সীমা" : "Threshold"}</dt>
         <dd>
-          {threshold} µg/L · {classificationLabel(card.classification)}
+          {threshold} µg/L ·{" "}
+          {bn
+            ? card.classification === "exceeds"
+              ? "সীমার উপরে"
+              : card.classification === "at_or_below"
+                ? "সীমায় বা নিচে"
+                : "অনির্ধারিত"
+            : classificationLabel(card.classification)}
         </dd>
         <dt>{labels.date}</dt>
-        <dd>{card.date ?? "Unavailable"}</dd>
-        <dt>Coordinates</dt>
+        <dd>{card.date ?? (bn ? "তারিখ জানা নেই" : "Unavailable")}</dd>
+        <dt>{bn ? "স্থানাঙ্ক" : "Coordinates"}</dt>
         <dd>
           {card.latitude != null && card.longitude != null
             ? `${card.latitude.toFixed(5)}, ${card.longitude.toFixed(5)}`
             : "Unavailable"}
           {card.coordinateNote ? ` · ${card.coordinateNote}` : ""}
         </dd>
-        <dt>Verification</dt>
-        <dd>{card.verification}</dd>
+        <dt>{bn ? "যাচাই" : "Verification"}</dt>
+        <dd>
+          <b>
+            {bn
+              ? card.dataScope === "historical"
+                ? "ঐতিহাসিক তথ্য · বর্তমান ব্যবহারের জন্য যাচাই করা হয়নি"
+                : card.dataScope === "demo"
+                  ? "কাল্পনিক নমুনা"
+                  : card.verification === "Verified measurement"
+                    ? "যাচাইকৃত পরিমাপ"
+                    : "যাচাই প্রয়োজন"
+              : card.verification}
+          </b>
+        </dd>
       </dl>
-      <p className="retest">{card.retest}</p>
-      <p className="warn">{card.warning}</p>
+      <p className="retest">
+        {bn
+          ? "ব্যবহারের আগে পুনরায় পরীক্ষা করুন এবং ব্যবহারের অনুমতি যাচাই করুন।"
+          : card.retest}
+      </p>
+      {!bn && <p className="warn">{card.warning}</p>}
       {draft && <p className="warn">{labels.warning}</p>}
       {card.url && (
         <div className="cardQr">
           <Qr url={card.url} />
           <span>
-            Opens this record in Aquifer.{" "}
+            {bn ? "অ্যাকুইফারে নথি দেখুন।" : "Opens this record in Aquifer."}{" "}
             {card.url.replace(/^https?:\/\/[^/]+/, "")}
           </span>
         </div>
       )}
       <div className="cardLines" aria-hidden>
-        <b>Field observations</b>
+        <b>{bn ? "মাঠের পর্যবেক্ষণ" : "Field observations"}</b>
         <span />
         <span />
         <span />
@@ -149,6 +179,7 @@ export default function Cards({ settings }: { settings: Settings }) {
   const local = useWorkspace();
   const selection = useCardSelection();
   const dataset = selection.dataset;
+  const [batchDataset, context] = recall("aqBatch")?.split("|") ?? [];
   const [filters, setFilters] = useState<CardFilters>(EMPTY_FILTERS);
   const [loaded, setLoaded] = useState<LoadedDataset | null>(null);
   const [loading, setLoading] = useState(
@@ -231,7 +262,6 @@ export default function Cards({ settings }: { settings: Settings }) {
     settings,
   ]);
 
-  const filtered = useMemo(() => filterCards(cards, filters), [cards, filters]);
   const areas = useMemo(() => {
     const unique = new Set(cards.map((card) => card.area).filter(Boolean));
     return unique.size > 1 && unique.size <= 1000
@@ -245,6 +275,16 @@ export default function Cards({ settings }: { settings: Settings }) {
     const lookup = new Map(cards.map((c) => [c.key, c]));
     return selectedIds.flatMap((key) => lookup.get(key) ?? []);
   }, [cards, selectedIds]);
+  const [listMode, list] = useState<"selected" | "all" | null>(() =>
+    selection.selected[dataset]?.length ? "selected" : "all",
+  );
+  const [format, chooseFormat] = useState("pdf");
+  const selectedOnly =
+    (listMode ?? (selectedIds.length ? "selected" : "all")) === "selected";
+  const filtered = useMemo(
+    () => filterCards(selectedOnly ? selectedCards : cards, filters),
+    [selectedOnly, selectedCards, cards, filters],
+  );
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE));
   const current = Math.min(page, pageCount - 1);
   const visible = filtered.slice(current * PAGE, current * PAGE + PAGE);
@@ -283,6 +323,7 @@ export default function Cards({ settings }: { settings: Settings }) {
   }
 
   function chooseDataset(next: CardDatasetId) {
+    list(selection.selected[next]?.length ? "selected" : "all");
     selectDataset(next);
     setFilters(EMPTY_FILTERS);
     setPage(0);
@@ -575,6 +616,27 @@ export default function Cards({ settings }: { settings: Settings }) {
                 not a drinking-water approval.
               </p>
             </details>
+            {batchDataset === dataset && context && (
+              <p className="evidenceNote">Inspection plan · {context}</p>
+            )}
+            <div className="stage">
+              {(["selected", "all"] as const).map((m) => (
+                <button
+                  key={m}
+                  aria-pressed={(m === "selected") === selectedOnly}
+                  onClick={() => {
+                    list(m);
+                    setPage(0);
+                    setFocusId("");
+                    setFilters(EMPTY_FILTERS);
+                  }}
+                >
+                  {m === "selected"
+                    ? "Selected records · " + selectedCards.length
+                    : "All records · " + cards.length}
+                </button>
+              ))}
+            </div>
             <div className="cardBar">
               <strong>
                 {selectedCards.length.toLocaleString()} selected
@@ -597,7 +659,10 @@ export default function Cards({ settings }: { settings: Settings }) {
               <button
                 type="button"
                 disabled={!selectedIds.length}
-                onClick={() => clearCards(dataset)}
+                onClick={() => {
+                  clearCards(dataset);
+                  list("all");
+                }}
               >
                 Clear
               </button>
@@ -720,43 +785,55 @@ export default function Cards({ settings }: { settings: Settings }) {
                 </select>
               </label>
             )}
+            <p>
+              {selectedCards.length} cards ·{" "}
+              {Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))}{" "}
+              estimated pages · {paper}
+            </p>
+            {draftLang && (
+              <p className="evidenceNote">
+                Preview only. Native-speaker review is required before
+                distribution.
+              </p>
+            )}
             <div className="cardActions">
+              <select
+                aria-label="Export format"
+                value={format}
+                onChange={(e) => chooseFormat(e.target.value)}
+              >
+                <option value="pdf">PDF batch</option>
+                <option value="one">PDF preview card</option>
+                <option value="print">Print batch</option>
+                <option value="csv">CSV selection</option>
+              </select>
               <button
-                type="button"
                 className="solid"
-                disabled={!printCards.length || busy}
-                onClick={() => window.print()}
-              >
-                Print {printCards.length ? `(${printCards.length})` : ""}
-              </button>
-              <button
-                type="button"
-                disabled={!focus || busy}
+                disabled={
+                  busy ||
+                  draftLang ||
+                  (format === "one" ? !focus : !printCards.length)
+                }
                 onClick={() =>
-                  focus && savePdf([focus], `field-card-${focus.id}.pdf`)
+                  format === "csv"
+                    ? exportCsv()
+                    : format === "print"
+                      ? window.print()
+                      : format === "one" && focus
+                        ? savePdf([focus], "field-card-" + focus.id + ".pdf")
+                        : savePdf(
+                            printCards,
+                            "field-cards-" +
+                              dataset +
+                              "-" +
+                              (batchIndex + 1) +
+                              ".pdf",
+                          )
                 }
               >
-                PDF this card
+                Export
               </button>
-              <button
-                type="button"
-                disabled={!selectedCards.length || busy}
-                onClick={() =>
-                  savePdf(
-                    printCards,
-                    `field-cards-${dataset}-${batchIndex + 1}.pdf`,
-                  )
-                }
-              >
-                {partCount > 1 ? "PDF batch" : "PDF selected"}
-              </button>
-              <button
-                type="button"
-                disabled={!selectedCards.length || busy}
-                onClick={exportCsv}
-              >
-                CSV selected
-              </button>
+              <a href="#ingest">Import retest readings →</a>
             </div>
             {partCount > 1 && (
               <p className="cardNote">
@@ -859,16 +936,17 @@ export default function Cards({ settings }: { settings: Settings }) {
         </div>
       </div>
       <div className="cardPaper" data-size={paper} aria-hidden="true">
-        {printCards.map((card) => (
-          <CardFace
-            key={card.key}
-            card={card}
-            threshold={settings.threshold}
-            labels={labels}
-            draft={draftLang}
-            lang={cardLang}
-          />
-        ))}
+        {!draftLang &&
+          printCards.map((card) => (
+            <CardFace
+              key={card.key}
+              card={card}
+              threshold={settings.threshold}
+              labels={labels}
+              draft={draftLang}
+              lang={cardLang}
+            />
+          ))}
       </div>
     </div>
   );

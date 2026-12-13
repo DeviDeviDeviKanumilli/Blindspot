@@ -49,6 +49,7 @@ export function SurveyMap({
   const [online, network] = useState(navigator.onLine),
     [failed, fail] = useState(false),
     [message, tell] = useState("");
+  const [tilesBusy, tilesLoading] = useState(false);
   const [layers, toggle] = useState(false);
   useEffect(() => {
     if (!layers) return;
@@ -167,8 +168,8 @@ export function SurveyMap({
     fit.current = () => {
       const narrow = map.getSize().x < 760;
       map.fitBounds(bounds, {
-        paddingTopLeft: narrow ? [22, 130] : [95, 106],
-        paddingBottomRight: narrow ? [22, 112] : [95, 98],
+        paddingTopLeft: planning ? [34, 34] : narrow ? [22, 130] : [95, 106],
+        paddingBottomRight: planning ? [42, 52] : narrow ? [22, 112] : [95, 98],
         maxZoom: 16,
         animate: false,
       });
@@ -190,12 +191,15 @@ export function SurveyMap({
   }, [all, mode]);
   useEffect(() => {
     const map = mapRef.current!;
+    tilesLoading(base !== "Coordinates");
     if (base === "Coordinates") return;
     let current = true,
       tiles: L.GridLayer | undefined;
     const attach = (l: L.GridLayer) => {
       if (!current) return;
       tiles = l;
+      l.on("loading", () => current && tilesLoading(true));
+      l.on("load", () => current && tilesLoading(false));
       l.on("tileerror", () => {
         if (current) fail(true);
       });
@@ -233,7 +237,7 @@ export function SurveyMap({
           L.circle([r.lat, r.lng], {
             radius,
             weight: 1,
-            color: "#4338a5",
+            color: "#086660",
             fillOpacity: 0.15,
             interactive: false,
           }).addTo(layer);
@@ -302,31 +306,36 @@ export function SurveyMap({
         if ("cluster" in p) {
           const n = p.point_count,
             r = n >= 1000 ? 22 : n >= 100 ? 18 : n >= 10 ? 15 : 13;
-          dot(x, y, r, "#164e63", "white", 6);
-          c.beginPath();
-          c.arc(x, y, r + 0.5, 0, Math.PI * 2);
-          c.lineWidth = 3;
-          c.strokeStyle = "#168bd2";
-          c.stroke();
-          const startAngle = -Math.PI / 2;
-          const aboveEnd = startAngle + (Math.PI * 2 * p.above) / n;
-          if (p.above > 0) {
+          if (mode === "global-eawag-2020") {
+            c.fillStyle = "#58466c";
+            c.fillRect(x - r, y - r, 2 * r, 2 * r);
+          } else {
+            dot(x, y, r, "#164e63", "white", 6);
             c.beginPath();
-            c.arc(x, y, r + 0.5, startAngle, aboveEnd);
-            c.strokeStyle = "#e66126";
+            c.arc(x, y, r + 0.5, 0, Math.PI * 2);
+            c.lineWidth = 3;
+            c.strokeStyle = "#3975a0";
             c.stroke();
-          }
-          if (p.indet > 0) {
-            c.beginPath();
-            c.arc(
-              x,
-              y,
-              r + 0.5,
-              aboveEnd,
-              aboveEnd + (Math.PI * 2 * p.indet) / n,
-            );
-            c.strokeStyle = "#8251b9";
-            c.stroke();
+            const startAngle = -Math.PI / 2;
+            const aboveEnd = startAngle + (Math.PI * 2 * p.above) / n;
+            if (p.above > 0) {
+              c.beginPath();
+              c.arc(x, y, r + 0.5, startAngle, aboveEnd);
+              c.strokeStyle = "#a74942";
+              c.stroke();
+            }
+            if (p.indet > 0) {
+              c.beginPath();
+              c.arc(
+                x,
+                y,
+                r + 0.5,
+                aboveEnd,
+                aboveEnd + (Math.PI * 2 * p.indet) / n,
+              );
+              c.strokeStyle = "#8251b9";
+              c.stroke();
+            }
           }
           c.font = "bold 12px system-ui";
           c.fillStyle = "white";
@@ -334,7 +343,10 @@ export function SurveyMap({
           hits.push({ x, y, r: r + 4, lat, lng, cluster: p.cluster_id });
         } else {
           const r = map.getZoom() >= 16 ? 5 : grouped && !planning ? 4 : 2.6;
-          if (p.indet) {
+          if (mode === "global-eawag-2020") {
+            c.fillStyle = p.high ? "#a74942" : "#3975a0";
+            c.fillRect(x - r, y - r, 2 * r, 2 * r);
+          } else if (p.indet) {
             c.fillStyle = "#8251b9";
             c.fillRect(x - r, y - r, 2 * r, 2 * r);
             c.strokeStyle = "white";
@@ -347,12 +359,12 @@ export function SurveyMap({
             c.lineTo(x, y + r * 1.25);
             c.lineTo(x - r * 1.25, y);
             c.closePath();
-            c.fillStyle = "#e66126";
+            c.fillStyle = "#a74942";
             c.fill();
             c.lineWidth = 1;
             c.strokeStyle = "white";
             c.stroke();
-          } else dot(x, y, r, "#168bd2", "white", 1);
+          } else dot(x, y, r, "#3975a0", "white", 1);
           if (cardIds.has(p.id)) {
             c.beginPath();
             c.arc(x, y, r + 3, 0, Math.PI * 2);
@@ -368,10 +380,10 @@ export function SurveyMap({
           if (r.rank) {
             const { x, y } = map.latLngToContainerPoint([r.lat, r.lng]);
             if (size.x < 760 && map.getZoom() < 14) {
-              dot(x, y, 5, "#4338a5", "white", 1.5);
+              dot(x, y, 5, "#086660", "white", 1.5);
               continue;
             }
-            dot(x, y, 12, "#4338a5");
+            dot(x, y, 12, "#086660");
             c.fillStyle = "white";
             c.font = "bold 12px system-ui";
             c.fillText(String(r.rank), x, y);
@@ -435,8 +447,8 @@ export function SurveyMap({
             ? "#8251b9"
             : selected.classification === "exceeds" ||
                 selected.value > threshold
-              ? "#e66126"
-              : "#168bd2",
+              ? "#a74942"
+              : "#3975a0",
         );
       }
     };
@@ -524,10 +536,8 @@ export function SurveyMap({
     if (!planning || !all.length || selected || map.getZoom() > 16) return;
     const narrow = map.getSize().x < 760;
     map.fitBounds(L.latLngBounds(all.map((r) => [r.lat, r.lng])), {
-      paddingTopLeft: narrow ? [22, 126] : [390, 96],
-      paddingBottomRight: narrow
-        ? [62, Math.round(map.getSize().y * 0.45) + 80]
-        : [75, 68],
+      paddingTopLeft: [32, 32],
+      paddingBottomRight: [48, 56],
       maxZoom: 16,
       animate: false,
     });
@@ -565,6 +575,7 @@ export function SurveyMap({
         aria-label="Groundwater map"
       />
       <div className="baseCredit">
+        {tilesBusy && <span role="status">Loading base map… </span>}
         {base === "Coordinates" ? (
           failed ? (
             "Map unavailable · Coordinates only"

@@ -1,3 +1,4 @@
+import { plannerLink } from "../../data/session";
 import { useState } from "react";
 import { AlertTriangle, RotateCcw, ArrowUpRight } from "lucide-react";
 import hsPaired from "../../data/hs_paired_validation.json";
@@ -101,12 +102,29 @@ export default function Overview({
     );
   }
 
+  const readings = local.measurements.filter(
+    (m) =>
+      m.data_scope !== "demo" &&
+      m.data_scope !== "historical" &&
+      !m.source_id.startsWith("DEMO-"),
+  );
+  const scale = Math.min(
+    100,
+    Math.max(
+      10,
+      Math.ceil(
+        Math.max(
+          ...networks.map((n) => (100 * n.crossed) / Math.max(n.of, 1)),
+        ) / 10,
+      ) * 10,
+    ),
+  );
   return (
     <div className="ov">
       <div className="ov-head">
         <div>
-          <h1>Monitoring dashboard</h1>
-          <p>Arsenic readings across {networks.length} monitoring networks</p>
+          <h1>Workspace overview</h1>
+          <p>Local fieldwork · Saved on this device</p>
         </div>
         <div className="ov-threshold">
           <span id="ov-th">Arsenic threshold</span>
@@ -129,20 +147,85 @@ export default function Overview({
         </div>
       </div>
 
+      <div className="opsLinks">
+        {[
+          [
+            "Wells with readings",
+            new Set(readings.map((m) => m.source_id)).size,
+            "#map/local",
+          ],
+          [
+            "Pending evidence",
+            readings.filter((m) => m.verification_status === "pending_review")
+              .length,
+            "#ingest",
+          ],
+          [
+            "Open field checks",
+            local.tasks.filter(
+              (t) =>
+                t.status === "open" &&
+                t.data_scope !== "demo" &&
+                !t.source_id.startsWith("DEMO-"),
+            ).length,
+            "#replay/queue",
+          ],
+          [
+            "Household plans",
+            local.plans.filter(
+              (p) =>
+                p.data_scope !== "demo" &&
+                !p.demand_location_id.startsWith("DEMO-"),
+            ).length,
+            "#cards/plans",
+          ],
+        ].map(([label, value, link]) => (
+          <a key={label} href={String(link)}>
+            {label}
+            <strong>{value}</strong>
+          </a>
+        ))}
+      </div>
+      <div className="flow">
+        <a href={plannerLink()}>Plan inspections →</a>
+        <a href="#ingest">Import readings</a>
+        <a href="#replay">Research & analytics</a>
+      </div>
+      {readings.length > 0 && (
+        <section className="ov-panel">
+          <h2>Recent imports</h2>
+          {[...readings]
+            .sort((a, b) =>
+              (b.imported_at || "").localeCompare(a.imported_at || ""),
+            )
+            .slice(0, 5)
+            .map((m) => (
+              <p key={m.measurement_id}>
+                {m.source_id} ·{" "}
+                {m.imported_at
+                  ? "Imported " + new Date(m.imported_at).toLocaleString()
+                  : "Import date unavailable"}{" "}
+                · Sampled {m.collection_date} ·{" "}
+                {m.verification_status.replaceAll("_", " ")}
+              </p>
+            ))}
+        </section>
+      )}
       <section
         className="ov-panel ov-comparison"
         aria-label="Threshold crossings"
       >
-        <h2>Sites crossing {threshold} µg/L</h2>
+        <h2>Historical networks · Sites crossing {threshold} µg/L</h2>
         <p className="sub">
-          A site counts once if consecutive readings fall on opposite sides of
-          the threshold. Indeterminate non-detects are excluded.
+          Detail scale 0–{scale}% of all repeat-tested sites. A site counts once
+          if consecutive readings fall on opposite sides of the threshold.
+          Indeterminate non-detects are excluded.
         </p>
         <div className="ov-scale" aria-hidden>
           <span>Network</span>
           <div>
             {[0, 25, 50, 75, 100].map((n) => (
-              <span key={n}>{n}%</span>
+              <span key={n}>{(n * scale) / 100}%</span>
             ))}
           </div>
           <span>Share</span>
@@ -159,7 +242,7 @@ export default function Overview({
                 <small>{network.kind}</small>
               </span>
               <span className="ov-track">
-                <i style={{ width: pct(share) }} />
+                <i style={{ width: pct((share * 100) / scale) }} />
               </span>
               <strong>{network.of ? pct(share) : "—"}</strong>
               <span>
@@ -170,7 +253,9 @@ export default function Overview({
           );
         })}
       </section>
-      <section className="ov-panel ov-demo">
+      <details className="ov-panel ov-demo">
+        <summary>Fictional scenario · Household plan reassessment</summary>
+        <a href="#replay/queue-demo">Open demo checks →</a>
         {error && <p role="alert">{error}</p>}
         <div className="ov-demoHead">
           <h2>Plan reassessment</h2>
@@ -273,7 +358,7 @@ export default function Overview({
             </ul>
           </>
         )}
-      </section>
+      </details>
 
       <section className="ov-panel ov-limits">
         <h2>Evidence and limits</h2>

@@ -122,6 +122,16 @@ export default function CalibrationChart({
                 y2={y(b.ci[0])}
                 className="rv-ci"
               />
+              {i !== boundary && (
+                <text
+                  x={cx}
+                  y={Math.max(14, y(b.ci[1]) - 8)}
+                  textAnchor="middle"
+                  className="rv-tick"
+                >
+                  {Math.round(b.rate * 100)}%
+                </text>
+              )}
               {i === boundary && (
                 <text
                   x={cx + barW / 2 + 2}
@@ -129,7 +139,7 @@ export default function CalibrationChart({
                   textAnchor="end"
                   className="rv-annot"
                 >
-                  {Math.round(b.rate * 100)}% unsafe · boundary
+                  {Math.round(b.rate * 100)}% above · boundary
                 </text>
               )}
               <text

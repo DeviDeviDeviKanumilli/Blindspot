@@ -1,3 +1,4 @@
+import { remember } from "../data/session";
 import { useCallback, useRef, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpDown,
@@ -101,7 +102,9 @@ export default function MapView({
   const initial = useMemo(parseInitialMode, []);
   type Panel =
     "search" | "datasets" | "filter" | "info" | "plan" | "record" | "";
-  const [panel, show] = useState<Panel>(initial.wellId ? "record" : "");
+  const [panel, show] = useState<Panel>(
+    initial.wellId === "plan" ? "plan" : initial.wellId ? "record" : "",
+  );
   const [expanded, expand] = useState(false);
   const [grouped, group] = useState(true);
   const [zoomRequest, zoomIn] = useState(0);
@@ -109,7 +112,9 @@ export default function MapView({
   const input = useRef<HTMLInputElement>(null);
   const back = useRef<Panel>("");
   const [mode, choose] = useState<ExplorerMode>(initial.mode);
-  const [selected, pick] = useState(initial.wellId);
+  const [selected, pick] = useState(
+    initial.wellId === "plan" ? "" : initial.wellId,
+  );
   const [priorityOnly, restrict] = useState(false);
   const [query, search] = useState("");
   const [scope, filter] = useState("all");
@@ -166,13 +171,13 @@ export default function MapView({
   function switchTo(next: ExplorerMode, id = "") {
     setCardSelect(false);
     choose(next);
-    pick(id);
+    pick(id === "plan" ? "" : id);
     search("");
     filter("all");
     go(0);
     restrict(false);
     back.current = "";
-    show(id ? "record" : "");
+    show(id === "plan" ? "plan" : id ? "record" : "");
     expand(false);
     window.history.replaceState(
       null,
@@ -202,6 +207,10 @@ export default function MapView({
     [panel],
   );
   function close() {
+    if (panel === "plan") {
+      location.hash = "map/" + mode;
+      return;
+    }
     if (panel === "record") {
       pick("");
       show(back.current);
@@ -287,7 +296,9 @@ export default function MapView({
 
   const batch = useMemo(() => {
     if (!isLocal) {
-      return loaded?.batch ?? { sources: [], measurements: [] };
+      return loaded?.descriptor.id === mode
+        ? loaded.batch
+        : { sources: [], measurements: [] };
     }
     // Strictly isolate fictional DEMO- and historical records from local operational imports.
     const realSources = local.sources.filter(
@@ -298,7 +309,7 @@ export default function MapView({
       sources: realSources,
       measurements: local.measurements.filter((m) => realIds.has(m.source_id)),
     };
-  }, [isLocal, loaded, local]);
+  }, [isLocal, loaded, local, mode]);
 
   const levels = useMemo(
     () => latest(batch.measurements, settings.threshold),
@@ -465,7 +476,7 @@ export default function MapView({
     Math.max(0, Math.ceil(matches.length / pageSize) - 1),
   );
   const offset = current * pageSize;
-  const plan = rows.filter((r) => r.rank);
+  const plan = rows.filter((r) => r.rank).sort((a, b) => a.rank! - b.rank!);
   const near = useMemo(() => {
     if (!chosenSource || !supportsOptimization) return [];
     if (isLocal)
@@ -528,10 +539,8 @@ export default function MapView({
     </label>
   );
   const open = (p: Panel) => {
-    if (p === "plan") {
-      filter("all");
-      search("");
-    }
+    if (planning) return;
+
     show(p === panel ? "" : p);
     expand(false);
   };
@@ -544,960 +553,1094 @@ export default function MapView({
     record: pixel ? "Regional pixel" : "Well details",
     "": "",
   };
+  useEffect(() => {
+    if (
+      supportsOptimization &&
+      rows.length &&
+      location.hash.startsWith("#map/")
+    ) {
+      remember("aqPlanner", "#map/" + mode + "/plan");
+      window.dispatchEvent(new Event("surveychange"));
+    }
+  }, [mode, rows.length, supportsOptimization]);
   return (
-    <div
-      ref={spatial}
-      className="spatial"
-      data-panel={panel}
-      data-expanded={expanded}
-    >
-      {(loaded?.descriptor.id === mode || isLocal) && (
-        <SurveyMap
-          zoomRequest={zoomRequest}
-          key={mode}
-          mode={mode}
-          rows={visible}
-          all={rows}
-          cardIds={cardIds}
-          selected={chosen}
-          pick={(id) => {
-            if (cardSelect && !pixel) toggleCardId(mode, id);
-            else inspect(id);
-          }}
-          threshold={settings.threshold}
-          grouped={grouped}
-          planning={planning}
-          radius={settings.radius}
-          open={!!panel}
-          expanded={expanded}
-        />
-      )}
-      <div className="floatTools">
-        <div className="findBar">
-          <Search />
-          <input
-            ref={input}
-            aria-label="Search records"
-            aria-keyshortcuts="/"
-            placeholder={
-              pixel ? "Search pixel ID or region" : "Search well ID or place"
-            }
-            value={query}
-            onFocus={() => {
-              show("search");
-              expand(false);
-            }}
-            onChange={(e) => {
-              search(e.target.value);
-              show("search");
-              go(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && matches[0]) inspect(matches[0].id);
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                document
-                  .querySelector<HTMLButtonElement>(".hitList button")
-                  ?.focus();
+    <>
+      {planning && (
+        <header className="planControls">
+          <div>
+            <h1>Inspection planner</h1>
+            <select
+              aria-label="Planning survey"
+              value={mode}
+              onChange={(e) =>
+                (location.hash = "map/" + e.target.value + "/plan")
               }
-            }}
-          />
-          {!query && <kbd aria-hidden="true">/</kbd>}
-          {query && (
+            >
+              {MAP_DATASETS.filter((d) =>
+                d.supportedModes.includes("spatial_optimization"),
+              ).map((d) => (
+                <option value={d.id} key={d.id}>
+                  {d.shortName}
+                </option>
+              ))}
+              <option value="local">Local imports</option>
+            </select>
+          </div>{" "}
+          {threshold}
+          <label>
+            Search radius
+            <select
+              value={settings.radius}
+              onChange={(e) =>
+                update({
+                  ...settings,
+                  radius: +e.target.value as Settings["radius"],
+                })
+              }
+            >
+              {[50, 100, 200].map((v) => (
+                <option key={v} value={v}>
+                  {v} m
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Inspection budget
+            <select
+              aria-label="Budget"
+              value={budget}
+              onChange={(e) => set(+e.target.value)}
+            >
+              {[5, 10, 20, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  {n} sites
+                </option>
+              ))}
+            </select>
+          </label>
+          {settings.threshold === 10 && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={priorityOnly}
+                onChange={(e) => restrict(e.target.checked)}
+              />
+              Prioritize readings above 50 µg/L
+            </label>
+          )}
+          {!pixel && (
             <button
-              aria-label="Clear search"
+              className="export"
+              disabled={!plan.length}
               onClick={() => {
-                search("");
-                input.current?.focus();
+                openCards(
+                  mode,
+                  plan.map((r) => r.id),
+                  true,
+                );
+                remember(
+                  "aqBatch",
+                  mode +
+                    "|" +
+                    plan.length +
+                    " ranked sites · " +
+                    settings.radius +
+                    " m · " +
+                    settings.threshold +
+                    " µg/L",
+                );
               }}
             >
-              <X />
+              Create {plan.length} cards
             </button>
           )}
-          <button
-            className="sliders"
-            aria-label="Map filters"
-            aria-pressed={scope !== "all" || panel === "filter"}
-            title="Map filters"
-            onClick={() => open("filter")}
-          >
-            <SlidersHorizontal />
+        </header>
+      )}
+      <div
+        ref={spatial}
+        data-planning={planning}
+        data-pixel={pixel}
+        className="spatial"
+        data-panel={panel}
+        data-expanded={expanded}
+      >
+        {(loaded?.descriptor.id === mode || isLocal) && (
+          <SurveyMap
+            zoomRequest={zoomRequest}
+            key={mode}
+            mode={mode}
+            rows={visible}
+            all={rows}
+            cardIds={cardIds}
+            selected={chosen}
+            pick={(id) => {
+              if (cardSelect && !pixel) toggleCardId(mode, id);
+              else inspect(id);
+            }}
+            threshold={settings.threshold}
+            grouped={grouped}
+            planning={planning}
+            radius={settings.radius}
+            open={!!panel && !planning}
+            expanded={expanded}
+          />
+        )}
+        {!planning && (
+          <button className="surveyStatus" onClick={() => open("filter")}>
+            {pixel ? "Aggregate pixels" : isLocal ? "Local" : "Historical"} ·{" "}
+            {settings.threshold} µg/L ·{" "}
+            {scope === "all"
+              ? "All"
+              : scope === "below"
+                ? "At or below"
+                : scope}{" "}
+            · {fmt(visible.length)} {unit}
           </button>
-        </div>
-        <button
-          className="sourceBtn"
-          aria-expanded={panel === "datasets"}
-          onClick={() => open("datasets")}
-        >
-          <Database />
-          <span>
-            {descriptor?.shortName || "Local imports"}
-            <small>{descriptor?.categoryLabel || "Browser records"}</small>
-          </span>
-          <ChevronDown />
-        </button>
-      </div>
-      {!pixel && (
-        <button
-          className="cardMode"
-          title="Toggle records by clicking individual wells"
-          aria-pressed={cardSelect}
-          onClick={() => setCardSelect((on) => !on)}
-        >
-          {cardSelect ? "Done selecting" : "Select for cards"}
-        </button>
-      )}
-      {supportsOptimization && rows.length > 0 && (
-        <button
-          aria-expanded={panel === "plan"}
-          className="planBtn"
-          onClick={() => open("plan")}
-        >
-          <ClipboardList />
-          <span>
-            Plan<span> inspections</span>
-          </span>
-        </button>
-      )}
-      {!pixel && (cardState.selected[mode]?.length ?? 0) > 0 && (
-        <button className="cardChip" onClick={() => openCards(mode)}>
-          {cardState.selected[mode]!.length} field cards
-        </button>
-      )}
-      {!!panel && (
-        <section
-          ref={drawer}
-          tabIndex={-1}
-          className="mapDrawer"
-          aria-label={titles[panel]}
-          key={panel}
-        >
-          <div className="drawerTitle">
-            {panel === "record" && back.current && (
-              <button aria-label="Back" onClick={close}>
-                <ArrowLeft />
-              </button>
-            )}
-            <h2>{titles[panel]}</h2>
-            <button
-              className="expandBtn"
-              aria-label={expanded ? "Collapse" : "Expand"}
-              onClick={() => expand(!expanded)}
-            >
-              {expanded ? <ChevronDown /> : <ChevronUp />}
-            </button>
-            <button
-              aria-label="Close panel"
-              onClick={() => {
-                if (panel === "record") pick("");
-                show("");
+        )}
+        <div className="floatTools">
+          <div className="findBar">
+            <Search />
+            <input
+              ref={input}
+              aria-label="Search records"
+              aria-keyshortcuts="/"
+              placeholder={
+                pixel ? "Search pixel ID or region" : "Search well ID or place"
+              }
+              value={query}
+              onFocus={() => {
+                show("search");
                 expand(false);
               }}
+              onChange={(e) => {
+                search(e.target.value);
+                show("search");
+                go(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && matches[0]) inspect(matches[0].id);
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  document
+                    .querySelector<HTMLButtonElement>(".hitList button")
+                    ?.focus();
+                }
+              }}
+            />
+            {!query && <kbd aria-hidden="true">/</kbd>}
+            {query && (
+              <button
+                aria-label="Clear search"
+                onClick={() => {
+                  search("");
+                  input.current?.focus();
+                }}
+              >
+                <X />
+              </button>
+            )}
+            <button
+              className="sliders"
+              aria-label="Map filters"
+              aria-pressed={scope !== "all" || panel === "filter"}
+              title="Map filters"
+              onClick={() => open("filter")}
             >
-              <X />
+              <SlidersHorizontal />
             </button>
           </div>
-          <div
-            className="drawerContent"
-            key={panel === "search" ? current : chosen?.id}
+          <button
+            className="sourceBtn"
+            aria-expanded={panel === "datasets"}
+            onClick={() => open("datasets")}
           >
-            {panel === "datasets" && (
-              <>
-                <a className="dataRow" href="#map">Back to globe</a>
-                {MAP_DATASETS.map((d) => (
+            <Database />
+            <span>
+              {descriptor?.shortName || "Local imports"}
+              <small>{descriptor?.categoryLabel || "Browser records"}</small>
+            </span>
+            <ChevronDown />
+          </button>
+        </div>
+        {!pixel && (
+          <button
+            className="cardMode"
+            title="Toggle records by clicking individual wells"
+            aria-pressed={cardSelect}
+            onClick={() => setCardSelect((on) => !on)}
+          >
+            {cardSelect ? "Done selecting" : "Select for cards"}
+          </button>
+        )}
+        {supportsOptimization && rows.length > 0 && (
+          <button
+            aria-expanded={panel === "plan"}
+            className="planBtn"
+            onClick={() => {
+              location.hash = "map/" + mode + "/plan";
+            }}
+          >
+            <ClipboardList />
+            <span>
+              Plan<span> inspections</span>
+            </span>
+          </button>
+        )}
+        {!pixel && (cardState.selected[mode]?.length ?? 0) > 0 && (
+          <button className="cardChip" onClick={() => openCards(mode)}>
+            {cardState.selected[mode]!.length} field cards
+          </button>
+        )}
+        {!!panel && (
+          <section
+            ref={drawer}
+            tabIndex={-1}
+            className="mapDrawer"
+            aria-label={titles[panel]}
+            key={panel}
+          >
+            <div className="drawerTitle">
+              {panel === "record" && back.current && (
+                <button aria-label="Back" onClick={close}>
+                  <ArrowLeft />
+                </button>
+              )}
+              <h2>{titles[panel]}</h2>
+              <button
+                className="expandBtn"
+                aria-label={expanded ? "Collapse" : "Expand"}
+                onClick={() => expand(!expanded)}
+              >
+                {expanded ? <ChevronDown /> : <ChevronUp />}
+              </button>
+              <button
+                aria-label="Close panel"
+                onClick={() => {
+                  close();
+                }}
+              >
+                <X />
+              </button>
+            </div>
+            <div
+              className="drawerContent"
+              key={panel === "search" ? current : chosen?.id}
+            >
+              {panel === "datasets" && (
+                <>
+                  <a className="dataRow" href="#map">
+                    Back to globe
+                  </a>
+                  {MAP_DATASETS.map((d) => (
+                    <button
+                      className="dataRow"
+                      key={d.id}
+                      aria-pressed={mode === d.id}
+                      onClick={() => switchTo(d.id)}
+                    >
+                      <span>
+                        {d.shortName}
+                        <small>{d.categoryLabel}</small>
+                      </span>
+                      {mode === d.id && <Check />}
+                    </button>
+                  ))}
                   <button
                     className="dataRow"
-                    key={d.id}
-                    aria-pressed={mode === d.id}
-                    onClick={() => switchTo(d.id)}
+                    aria-pressed={isLocal}
+                    onClick={() => switchTo("local")}
                   >
                     <span>
-                      {d.shortName}
-                      <small>{d.categoryLabel}</small>
+                      Local imports<small>Stored on this device</small>
                     </span>
-                    {mode === d.id && <Check />}
+                    {isLocal && <Check />}
                   </button>
-                ))}
-                <button
-                  className="dataRow"
-                  aria-pressed={isLocal}
-                  onClick={() => switchTo("local")}
-                >
-                  <span>
-                    Local imports<small>Stored on this device</small>
-                  </span>
-                  {isLocal && <Check />}
-                </button>
-              </>
-            )}
-            {panel === "filter" && (
-              <>
-                {threshold}
-                <label>
-                  Show
-                  <select
-                    aria-label="Visible readings"
-                    value={scope}
-                    onChange={(e) => {
-                      filter(e.target.value);
-                      go(0);
-                      pick("");
-                    }}
-                  >
-                    <option value="all">All readings</option>
-                    <option value="above">Above threshold</option>
-                    <option value="below">At or below</option>
-                    {indeterminateCount > 0 && (
-                      <option value="indeterminate">
-                        Indeterminate (ND &gt; {settings.threshold} or no DL)
+                </>
+              )}
+              {panel === "filter" && (
+                <>
+                  {threshold}
+                  <label>
+                    Show
+                    <select
+                      aria-label="Visible readings"
+                      value={scope}
+                      onChange={(e) => {
+                        filter(e.target.value);
+                        go(0);
+                        pick("");
+                      }}
+                    >
+                      <option value="all">All readings</option>
+                      <option value="above">Above · {fmt(above)}</option>
+                      <option value="below">
+                        At or below ·{" "}
+                        {fmt(rows.length - above - indeterminateCount)}
                       </option>
-                    )}
-                  </select>
-                </label>
-                <label>
-                  Group nearby points
-                  <input
-                    type="checkbox"
-                    checked={grouped}
-                    onChange={(e) => group(e.target.checked)}
-                  />
-                </label>
-                <p>
-                  Numbers count nearby {unit}. Ring colors show the share on
-                  each side of the threshold.
-                </p>
-                <button className="primaryMap" onClick={close}>
-                  Show {fmt(visible.length)} {unit}
-                </button>
-              </>
-            )}
-            {panel === "search" && (
-              <>
-                <label>
-                  {fmt(matches.length)} matches
-                  <button
-                    onClick={() => {
-                      sort(order === "asc" ? "desc" : "asc");
-                      go(0);
-                    }}
-                  >
-                    Arsenic <ArrowUpDown />
-                  </button>
-                </label>
-                <div
-                  className="hitList"
-                  onKeyDown={(e) => {
-                    const el = e.target as HTMLElement;
-                    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                      e.preventDefault();
-                      const row = el.closest(".cardHit") ?? el;
-                      const next =
-                        e.key === "ArrowDown"
-                          ? row.nextElementSibling
-                          : row.previousElementSibling;
-                      (
-                        next?.querySelector("button") ||
-                        (next as HTMLElement) ||
-                        input.current
-                      )?.focus();
-                    }
-                  }}
-                >
-                  {matches.slice(offset, offset + pageSize).map((r) => (
-                    <div className="cardHit" key={r.id}>
-                      {!pixel && (
-                        <input
-                          type="checkbox"
-                          aria-label={`Select ${r.id} for field cards`}
-                          checked={cardIds.has(r.id)}
-                          onChange={() => toggleCardId(mode, r.id)}
-                        />
+                      {indeterminateCount > 0 && (
+                        <option value="indeterminate">
+                          Indeterminate (ND &gt; {settings.threshold} or no DL)
+                        </option>
                       )}
-                      <button
-                        className="dataRow"
-                        aria-pressed={selected === r.id}
-                        onClick={() => inspect(r.id)}
-                      >
-                        <span>
-                          {r.id}
-                          <small>{r.place}</small>
-                        </span>
-                        <b>{r.displayValue ?? `${r.value} µg/L`}</b>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                {!matches.length ? (
-                  <p>No matches. Try another name or adjust the filters.</p>
-                ) : (
-                  <div className="pages">
-                    <button
-                      disabled={!current}
-                      aria-label="Previous"
-                      onClick={() => go(current - 1)}
-                    >
-                      <ChevronLeft />
-                    </button>
-                    {offset + 1}–{Math.min(offset + pageSize, matches.length)}{" "}
-                    of {fmt(matches.length)}
-                    <button
-                      aria-label="Next"
-                      disabled={offset + pageSize >= matches.length}
-                      onClick={() => go(current + 1)}
-                    >
-                      <ChevronRight />
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-            {panel === "record" && !chosen && (
-              <p>
-                {loading
-                  ? "Loading record…"
-                  : "Record unavailable in this dataset. Search by ID or place."}
-              </p>
-            )}
-            {panel === "record" && chosen && (
-              <>
-                <h3>{chosen.id}</h3>
-                <button className="jump" onClick={() => zoomIn((n) => n + 1)}>
-                  <MapPin />
-                  Zoom to record
-                </button>
-                {!pixel && (
-                  <button
-                    className="export"
-                    onClick={() => openCards(mode, [chosen.id])}
-                  >
-                    Create field card
-                  </button>
-                )}
-                <p>
-                  {chosen.place} {chosenMeta?.sampleName}
-                </p>
-                <div className="reading">
-                  {chosen.displayValue ?? `${chosen.value} µg/L`}
-                  <small>
-                    {pixel
-                      ? "Pixel average"
-                      : chosenReading?.method === "field_kit"
-                        ? "Field-kit bin"
-                        : descriptor?.instrument || chosenReading?.method}
-                  </small>
-                </div>
-                {chosenMeta?.secondary && <p>{chosenMeta.secondary}</p>}
-                <dl>
-                  {Object.entries({
-                    ...(chosenReading &&
-                    chosenReading.original_unit &&
-                    !/^[µμu]g\/l$/i.test(chosenReading.original_unit) &&
-                    Number.isFinite(chosenReading.value)
-                      ? {
-                          "Original reading": `${chosenReading.censored ? (chosenReading.qualifier || "<") + " " : ""}${chosenReading.value} ${chosenReading.original_unit}`,
-                        }
-                      : {}),
-                    Date:
-                      chosenMeta?.collectionDate ||
-                      chosenReading?.collection_date ||
-                      "Unavailable",
-                    Source: pixel
-                      ? "1 km² synthesis"
-                      : chosenMeta?.wellType ||
-                        chosenSource?.source_type.replaceAll("_", " "),
-                    Access: pixel
-                      ? "Not applicable"
-                      : chosenSource?.sharing_status,
-                    Evidence: isLocal
-                      ? chosenReading?.verification_status
-                      : descriptor?.categoryLabel,
-                    Coordinates:
-                      chosen.lat.toFixed(5) + ", " + chosen.lng.toFixed(5),
-                  }).map(([key, v]) => (
-                    <div key={key}>
-                      <dt>{key}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p>
-                  {pixel
-                    ? "Regional averages cannot characterize individual wells."
-                    : "Confirm access and retest before use. This reading cannot establish drinking-water safety."}
-                </p>
-                {supportsOptimization && (
-                  <details>
-                    <summary>
-                      {isLocal
-                        ? "Eligible alternatives"
-                        : "Nearby readings at or below " +
-                          settings.threshold +
-                          " µg/L"}{" "}
-                      ({near.length})
-                    </summary>
-                    <p>
-                      Within {settings.radius} m straight-line. Verify access
-                      and retest.
-                    </p>
-                    {near.slice(0, 12).map((r) => (
-                      <button
-                        className="dataRow"
-                        key={r.id}
-                        onClick={() => inspect(r.id)}
-                      >
-                        {r.id}
-                        <span>{Math.round(r.d)} m</span>
-                      </button>
-                    ))}
-                  </details>
-                )}
-                <details>
-                  <summary>
-                    {chosenMeta?.sampleDatesCount
-                      ? "Latest retained reading"
-                      : "Measurement history"}
-                  </summary>
-                  {batch.measurements
-                    .filter((m) => m.source_id === chosen.id)
-                    .sort((a, b) =>
-                      b.collection_date.localeCompare(a.collection_date),
-                    )
-                    .map((m) => (
-                      <p key={m.measurement_id}>
-                        {m.collection_date || "Undated"} ·{" "}
-                        {m.censored
-                          ? m.detection_limit_ug_l != null
-                            ? `< ${m.detection_limit_ug_l} µg/L`
-                            : `${m.qualifier || "ND"} (no DL)`
-                          : `${m.normalized_ug_l} µg/L`}
-                        {m.sample_event_id
-                          ? ` · Event ${m.sample_event_id}`
-                          : ""}
-                        {isLocal &&
-                        stale(m.collection_date, Date.now(), freshnessDays)
-                          ? " · Retest needed"
-                          : ""}
-                      </p>
-                    ))}
-                </details>
-                {descriptor && (
-                  <a
-                    href={descriptor.provenanceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {descriptor.shortName} · Source and methods
-                  </a>
-                )}
-              </>
-            )}
-            {panel === "plan" && (
-              <>
-                {threshold}
-                <label>
-                  Search radius
-                  <select
-                    value={settings.radius}
-                    onChange={(e) =>
-                      update({
-                        ...settings,
-                        radius: +e.target.value as Settings["radius"],
-                      })
-                    }
-                  >
-                    {[50, 100, 200].map((v) => (
-                      <option key={v} value={v}>
-                        {v} m
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {isLocal && (
-                  <p
-                    className="notice"
-                    style={{ fontSize: 12, marginBottom: 8 }}
-                  >
-                    <strong>
-                      Pending screening ≠ operational eligibility:
-                    </strong>{" "}
-                    Local imports remain <code>pending_review</code> with
-                    unverified access. Operationally eligible wells right now:{" "}
-                    <strong>{operationalEligibleCount}</strong> of {rows.length}
-                    .
-                  </p>
-                )}
-                {descriptor?.method === "field_kit" && (
-                  <p
-                    className="notice"
-                    style={{ fontSize: 12, marginBottom: 8 }}
-                  >
-                    <strong>Field-kit screening data:</strong> ITS Arsenic Econo
-                    Quick categorical bins (not continuous lab results).
-                    Recorded 0 µg/L is not proven absence.
-                  </p>
-                )}
-                <label>
-                  Inspection budget
-                  <select
-                    aria-label="Budget"
-                    value={budget}
-                    onChange={(e) => set(+e.target.value)}
-                  >
-                    {[5, 10, 20, 50, 100].map((n) => (
-                      <option key={n} value={n}>
-                        {n} sites
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {settings.threshold === 10 && (
-                  <label className="check">
+                    </select>
+                  </label>
+                  <label>
+                    Group nearby points
                     <input
                       type="checkbox"
-                      checked={priorityOnly}
-                      onChange={(e) => restrict(e.target.checked)}
+                      checked={grouped}
+                      onChange={(e) => group(e.target.checked)}
                     />
-                    Prioritize readings above 50 µg/L
                   </label>
-                )}
-                <section className="coverage">
-                  <h3>Inspection coverage</h3>
-                  <strong>{fmt(result.greedy)}</strong> well records
                   <p>
-                    Distinct records above {demand} µg/L within{" "}
-                    {settings.radius} m straight-line of a candidate retest site
-                    (≤ {settings.threshold} µg/L).
+                    Numbers count nearby {unit}. Ring colors show the share on
+                    each side of the threshold.
                   </p>
-                  {Object.entries({
-                    "Greedy coverage": result.greedy,
-                    "Highest density": result.density,
-                    "Random mean": +result.random_mean.toFixed(1),
-                  }).map(([k, n]) => (
-                    <div key={k}>
-                      {k}
-                      <b>{n}</b>
-                      <div>
-                        <div
-                          style={{
-                            width:
-                              (n / Math.max(1, result.greedy, result.density)) *
-                                100 +
-                              "%",
-                          }}
-                        />
+                  <button className="primaryMap" onClick={close}>
+                    Show {fmt(visible.length)} {unit}
+                  </button>
+                </>
+              )}
+              {panel === "search" && (
+                <>
+                  <label>
+                    {fmt(matches.length)} matches
+                    <button
+                      onClick={() => {
+                        sort(order === "asc" ? "desc" : "asc");
+                        go(0);
+                      }}
+                    >
+                      Arsenic <ArrowUpDown />
+                    </button>
+                  </label>
+                  <div
+                    className="hitList"
+                    onKeyDown={(e) => {
+                      const el = e.target as HTMLElement;
+                      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                        e.preventDefault();
+                        const row = el.closest(".cardHit") ?? el;
+                        const next =
+                          e.key === "ArrowDown"
+                            ? row.nextElementSibling
+                            : row.previousElementSibling;
+                        (
+                          next?.querySelector("button") ||
+                          (next as HTMLElement) ||
+                          input.current
+                        )?.focus();
+                      }
+                    }}
+                  >
+                    {matches.slice(offset, offset + pageSize).map((r) => (
+                      <div className="cardHit" key={r.id}>
+                        {!pixel && (
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${r.id} for field cards`}
+                            checked={cardIds.has(r.id)}
+                            onChange={() => toggleCardId(mode, r.id)}
+                          />
+                        )}
+                        <button
+                          className="dataRow"
+                          aria-pressed={selected === r.id}
+                          onClick={() => inspect(r.id)}
+                        >
+                          <span>
+                            {r.id}
+                            <small>{r.place}</small>
+                          </span>
+                          <b>{r.displayValue ?? `${r.value} µg/L`}</b>
+                        </button>
                       </div>
+                    ))}
+                  </div>
+                  {!matches.length ? (
+                    <p>No matches. Try another name or adjust the filters.</p>
+                  ) : (
+                    <div className="pages">
+                      <button
+                        disabled={!current}
+                        aria-label="Previous"
+                        onClick={() => go(current - 1)}
+                      >
+                        <ChevronLeft />
+                      </button>
+                      {offset + 1}–{Math.min(offset + pageSize, matches.length)}{" "}
+                      of {fmt(matches.length)}
+                      <button
+                        aria-label="Next"
+                        disabled={offset + pageSize >= matches.length}
+                        onClick={() => go(current + 1)}
+                      >
+                        <ChevronRight />
+                      </button>
                     </div>
-                  ))}
-                </section>
-                <button
-                  className="export"
-                  disabled={!plan.length}
-                  onClick={() =>
-                    csv(
-                      `inspections-${mode}`,
-                      plan.map((r) => {
-                        const src = sourceMap.get(r.id);
-                        const m = levels.get(r.id);
-                        return {
-                          data_scope: isLocal
-                            ? "operational_pending"
-                            : "historical",
-                          dataset_id: mode,
-                          method: m?.method ?? "unknown",
-                          rank: r.rank,
-                          id: r.id,
-                          external_id: src?.external_id ?? r.id,
-                          locality: r.place,
-                          latitude: r.lat,
-                          longitude: r.lng,
-                          arsenic_ug_l: r.value,
-                          threshold_ug_l: settings.threshold,
-                          demand_cutoff_ug_l: demand,
-                          straight_line_radius_m: settings.radius,
-                          verification_status: isLocal
-                            ? (m?.verification_status ?? "pending_review")
-                            : "historical_unverified",
-                          access_status: src?.sharing_status ?? "unknown",
-                          action:
-                            "Verify access and retest before operational use",
-                          provenance:
-                            descriptor?.citation ??
-                            src?.provenance ??
-                            "Local browser import",
-                          license: descriptor?.license ?? "Local user data",
-                        };
-                      }),
-                    )
-                  }
-                >
-                  <Download size={16} />
-                  Export plan CSV
-                </button>
-                {!pixel && (
+                  )}
+                </>
+              )}
+              {panel === "record" && !chosen && (
+                <p>
+                  {loading
+                    ? "Loading record…"
+                    : "Record unavailable in this dataset. Search by ID or place."}
+                </p>
+              )}
+              {panel === "record" && chosen && (
+                <>
+                  <h3>{chosen.id}</h3>
+                  <p>
+                    {chosen.place} {chosenMeta?.sampleName}
+                  </p>
+                  <div className="reading">
+                    {chosen.displayValue ?? `${chosen.value} µg/L`}
+                    <small>
+                      {pixel
+                        ? "Pixel average"
+                        : chosenReading?.method === "field_kit"
+                          ? "Field-kit bin"
+                          : descriptor?.instrument || chosenReading?.method}
+                    </small>
+                  </div>
+                  <p className="evidenceNote">
+                    {chosenMeta?.collectionDate ||
+                      chosenReading?.collection_date ||
+                      "Date unavailable"}{" "}
+                    ·{" "}
+                    {isLocal
+                      ? chosenReading?.verification_status?.replaceAll("_", " ")
+                      : "Historical · current status unverified"}
+                  </p>{" "}
+                  <button className="jump" onClick={() => zoomIn((n) => n + 1)}>
+                    <MapPin />
+                    Zoom to record
+                  </button>
+                  {!pixel && (
+                    <button
+                      className="export"
+                      onClick={() => openCards(mode, [chosen.id])}
+                    >
+                      Create field card
+                    </button>
+                  )}
+                  {chosenMeta?.secondary && <p>{chosenMeta.secondary}</p>}
+                  <dl>
+                    {Object.entries({
+                      ...(chosenReading &&
+                      chosenReading.original_unit &&
+                      !/^[µμu]g\/l$/i.test(chosenReading.original_unit) &&
+                      Number.isFinite(chosenReading.value)
+                        ? {
+                            "Original reading": `${chosenReading.censored ? (chosenReading.qualifier || "<") + " " : ""}${chosenReading.value} ${chosenReading.original_unit}`,
+                          }
+                        : {}),
+                      Date:
+                        chosenMeta?.collectionDate ||
+                        chosenReading?.collection_date ||
+                        "Unavailable",
+                      Source: pixel
+                        ? "1 km² synthesis"
+                        : chosenMeta?.wellType ||
+                          chosenSource?.source_type.replaceAll("_", " "),
+                      Access: pixel
+                        ? "Not applicable"
+                        : chosenSource?.sharing_status,
+                      Evidence: isLocal
+                        ? chosenReading?.verification_status
+                        : descriptor?.categoryLabel,
+                      Coordinates:
+                        chosen.lat.toFixed(5) + ", " + chosen.lng.toFixed(5),
+                    }).map(([key, v]) => (
+                      <div key={key}>
+                        <dt>{key}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p>
+                    {pixel
+                      ? "Regional averages cannot characterize individual wells."
+                      : "Confirm access and retest before use. This reading cannot establish drinking-water safety."}
+                  </p>
+                  {supportsOptimization && (
+                    <details>
+                      <summary>
+                        {isLocal
+                          ? "Eligible alternatives"
+                          : "Nearby readings at or below " +
+                            settings.threshold +
+                            " µg/L"}{" "}
+                        ({near.length})
+                      </summary>
+                      <p>
+                        Within {settings.radius} m straight-line. Verify access
+                        and retest.
+                      </p>
+                      {near.slice(0, 12).map((r) => (
+                        <button
+                          className="dataRow"
+                          key={r.id}
+                          onClick={() => inspect(r.id)}
+                        >
+                          {r.id}
+                          <span>{Math.round(r.d)} m</span>
+                        </button>
+                      ))}
+                    </details>
+                  )}
+                  <details>
+                    <summary>
+                      {chosenMeta?.sampleDatesCount
+                        ? "Latest retained reading"
+                        : "Measurement history"}
+                    </summary>
+                    {batch.measurements
+                      .filter((m) => m.source_id === chosen.id)
+                      .sort((a, b) =>
+                        b.collection_date.localeCompare(a.collection_date),
+                      )
+                      .map((m) => (
+                        <p key={m.measurement_id}>
+                          {m.collection_date || "Undated"} ·{" "}
+                          {m.censored
+                            ? m.detection_limit_ug_l != null
+                              ? `< ${m.detection_limit_ug_l} µg/L`
+                              : `${m.qualifier || "ND"} (no DL)`
+                            : `${m.normalized_ug_l} µg/L`}
+                          {m.sample_event_id
+                            ? ` · Event ${m.sample_event_id}`
+                            : ""}
+                          {isLocal &&
+                          stale(m.collection_date, Date.now(), freshnessDays)
+                            ? " · Retest needed"
+                            : ""}
+                        </p>
+                      ))}
+                  </details>
+                  {descriptor && (
+                    <a
+                      href={descriptor.provenanceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {descriptor.shortName} · Source and methods
+                    </a>
+                  )}
+                </>
+              )}
+              {panel === "plan" && (
+                <>
+                  {isLocal && (
+                    <p
+                      className="notice"
+                      style={{ fontSize: 12, marginBottom: 8 }}
+                    >
+                      <strong>
+                        Pending screening ≠ operational eligibility:
+                      </strong>{" "}
+                      Local imports remain <code>pending_review</code> with
+                      unverified access. Operationally eligible wells right now:{" "}
+                      <strong>{operationalEligibleCount}</strong> of{" "}
+                      {rows.length}.
+                    </p>
+                  )}
+                  {descriptor?.method === "field_kit" && (
+                    <p
+                      className="notice"
+                      style={{ fontSize: 12, marginBottom: 8 }}
+                    >
+                      <strong>Field-kit screening data:</strong> ITS Arsenic
+                      Econo Quick categorical bins (not continuous lab results).
+                      Recorded 0 µg/L is not proven absence.
+                    </p>
+                  )}
+                  {loading && <p role="status">Loading observations…</p>}
+                  {loadError && <p role="alert">{loadError}</p>}
+                  {isLocal && !rows.length && (
+                    <a href="#ingest">
+                      Import readings on this device to start planning
+                    </a>
+                  )}
+                  <section className="coverage">
+                    <h3>
+                      {isLocal ? "Local screening" : "Historical survey"} ·
+                      Inspection coverage
+                    </h3>
+                    <strong>{fmt(result.greedy)}</strong> well records
+                    <p>
+                      Distinct records above {demand} µg/L within{" "}
+                      {settings.radius} m straight-line of a candidate retest
+                      site (≤ {settings.threshold} µg/L).
+                    </p>
+                    {Object.entries({
+                      "Greedy coverage": result.greedy,
+                      "Highest density": result.density,
+                      "Random mean": +result.random_mean.toFixed(1),
+                    }).map(([k, n]) => (
+                      <div key={k}>
+                        {k}
+                        <b>{n}</b>
+                        <div>
+                          <div
+                            style={{
+                              width:
+                                (n /
+                                  Math.max(1, result.greedy, result.density)) *
+                                  100 +
+                                "%",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </section>
+                  {result.greedy > 0 && (
+                    <p>
+                      {result.density > 0 &&
+                        (result.greedy / result.density).toFixed(2) +
+                          "× highest density"}{" "}
+                      ·{" "}
+                      {result.random_mean > 0 &&
+                        (result.greedy / result.random_mean).toFixed(2) +
+                          "× random mean"}
+                    </p>
+                  )}
                   <button
                     className="export"
                     disabled={!plan.length}
                     onClick={() =>
-                      openCards(
-                        mode,
-                        plan.map((r) => r.id),
-                        true,
+                      csv(
+                        `inspections-${mode}`,
+                        plan.map((r) => {
+                          const src = sourceMap.get(r.id);
+                          const m = levels.get(r.id);
+                          return {
+                            data_scope: isLocal
+                              ? "operational_pending"
+                              : "historical",
+                            dataset_id: mode,
+                            method: m?.method ?? "unknown",
+                            rank: r.rank,
+                            id: r.id,
+                            external_id: src?.external_id ?? r.id,
+                            locality: r.place,
+                            latitude: r.lat,
+                            longitude: r.lng,
+                            arsenic_ug_l: r.value,
+                            threshold_ug_l: settings.threshold,
+                            demand_cutoff_ug_l: demand,
+                            straight_line_radius_m: settings.radius,
+                            verification_status: isLocal
+                              ? (m?.verification_status ?? "pending_review")
+                              : "historical_unverified",
+                            access_status: src?.sharing_status ?? "unknown",
+                            action:
+                              "Verify access and retest before operational use",
+                            provenance:
+                              descriptor?.citation ??
+                              src?.provenance ??
+                              "Local browser import",
+                            license: descriptor?.license ?? "Local user data",
+                          };
+                        }),
                       )
                     }
                   >
-                    Field cards for these sites
+                    <Download size={16} />
+                    Export plan CSV
                   </button>
-                )}
-                <p>
-                  Verify access and retest before use. Straight-line proximity
-                  does not measure walking distance or establish drinking-water
-                  safety.
-                </p>
-                <p>
-                  Greedy selection adds the site covering the most new records.
-                  Random mean is the expected count for the same budget.
-                </p>
-                <div className="hitList">
-                  {plan.map((r) => (
-                    <button key={r.id} onClick={() => inspect(r.id)}>
-                      <span>
-                        {r.rank}. {r.id}
-                        <small>{r.place}</small>
-                      </span>
-                      {r.displayValue ?? `${r.value} µg/L`}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-            {panel === "info" && (
-              <>
-                <h3>{descriptor?.name || "Local imports"}</h3>
-                {descriptor?.disabledOptimizationReason && (
-                  <p>{descriptor.disabledOptimizationReason}</p>
-                )}
-                {isLocal && (
-                  <p
-                    className="notice"
-                    style={{ fontSize: 12, marginBottom: 8 }}
-                  >
-                    <strong>
-                      Pending screening ≠ operational eligibility:
-                    </strong>{" "}
-                    Local imports remain <code>pending_review</code> with
-                    unverified access. Operationally eligible wells right now:{" "}
-                    <strong>{operationalEligibleCount}</strong> of {rows.length}
-                    .
+                  <p>
+                    Coverage measures records within range. Access and current
+                    water quality require field checks.
                   </p>
-                )}
-                <p>
-                  {fmt(rows.length)} {unit} · {fmt(above)} above{" "}
-                  {settings.threshold} µg/L
-                  {indeterminateCount > 0
-                    ? ` · ${fmt(indeterminateCount)} indeterminate`
-                    : ""}
-                </p>
-                {descriptor && (
-                  <>
-                    <a
-                      target="_blank"
-                      rel="noreferrer"
-                      href={descriptor.provenanceUrl}
-                    >
-                      {descriptor.citation}
-                    </a>
-                    <p>{descriptor.license}</p>
-                    {mode === "bd-araihazar" && (
-                      <p>
-                        Village labels approximate the center of recorded wells.
-                        Group numbers count observations. Rings show their split
-                        at the selected arsenic threshold.
-                      </p>
-                    )}
-                    {mode === "us-usgs-wqp" && (
-                      <button
-                        className="dataRow"
-                        onClick={async () => {
-                          const { californiaRecords } =
-                            await import("../data/california");
-                          csv(
-                            "California-USGS-2022-23",
-                            californiaRecords.rows.map((r) => ({
-                              ...r,
-                              analyte: "Filtered arsenic",
-                              provider: "USGS",
-                            })),
-                          );
-                        }}
-                      >
-                        Export archived California histories (2022–23)
-                        <Download />
+                  <details>
+                    <summary>How coverage is calculated</summary>
+                    <p>
+                      Verify access and retest before use. Straight-line
+                      proximity does not measure walking distance or establish
+                      drinking-water safety.
+                    </p>
+                    <p>
+                      Greedy selection adds the site covering the most new
+                      records. Random mean is the expected count for the same
+                      budget.
+                    </p>
+                  </details>
+                  <h3>Ranked sites · {plan.length}</h3>
+                  <div className="hitList">
+                    {plan.map((r) => (
+                      <button key={r.id} onClick={() => inspect(r.id)}>
+                        <span>
+                          {r.rank}. {r.id}
+                          <small>{r.place}</small>
+                        </span>
+                        {r.displayValue ?? `${r.value} µg/L`}
                       </button>
-                    )}
-                    <p>{descriptor.collectionDatePrecision}</p>
-                    <p>{descriptor.geographicPrecision}</p>
-                    {descriptor.limitations.map((l) => (
-                      <p key={l}>{l}</p>
                     ))}
-                  </>
-                )}
-                <details>
-                  <summary>Arsenic distribution (µg/L)</summary>
-                  {[10, 50, 100, 200, 500, Infinity].map((v, i, a) => (
-                    <label key={v}>
-                      {i
-                        ? ">" + a[i - 1] + (isFinite(v) ? "–" + v : "")
-                        : "≤10 (determinate)"}
-                      <b>
-                        {fmt(
-                          rows.filter((r) => {
-                            if (i === 0) {
-                              return (
-                                r.classification !== "indeterminate" &&
-                                (Number.isNaN(r.value) || r.value <= 10)
-                              );
-                            }
-                            return (
-                              Number.isFinite(r.value) &&
-                              r.value > a[i - 1] &&
-                              r.value <= v
-                            );
-                          }).length,
-                        )}
-                      </b>
-                    </label>
-                  ))}
-                  {indeterminateCount > 0 && (
-                    <label>
-                      Indeterminate (ND &gt; {settings.threshold} or no DL)
-                      <b>{fmt(indeterminateCount)}</b>
-                    </label>
+                  </div>
+                </>
+              )}
+              {panel === "info" && (
+                <>
+                  <h3>{descriptor?.name || "Local imports"}</h3>
+                  <strong>
+                    {isLocal
+                      ? "Local readings"
+                      : pixel
+                        ? "Regional averages · not individual wells"
+                        : "Historical observations"}{" "}
+                    ·{" "}
+                    {rows.length > indeterminateCount
+                      ? (
+                          (100 * above) /
+                          (rows.length - indeterminateCount)
+                        ).toFixed(1) +
+                        "% above threshold among classified records"
+                      : "No classified records"}
+                  </strong>
+                  {descriptor?.disabledOptimizationReason && (
+                    <p>{descriptor.disabledOptimizationReason}</p>
                   )}
-                </details>
-                {descriptor?.temporalSummary && (
-                  <section className="coverage" style={{ marginBottom: 10 }}>
-                    <h3>Temporal threshold crossings</h3>
-                    <p style={{ fontSize: 12, margin: "4px 0" }}>
+                  {isLocal && (
+                    <p
+                      className="notice"
+                      style={{ fontSize: 12, marginBottom: 8 }}
+                    >
                       <strong>
-                        {fmt(descriptor.temporalSummary.multiDateWells)}
+                        Pending screening ≠ operational eligibility:
                       </strong>{" "}
-                      repeatedly sampled wells (
-                      {fmt(descriptor.temporalSummary.totalMeasurements)} lab
-                      tests):{" "}
-                      <strong>
+                      Local imports remain <code>pending_review</code> with
+                      unverified access. Operationally eligible wells right now:{" "}
+                      <strong>{operationalEligibleCount}</strong> of{" "}
+                      {rows.length}.
+                    </p>
+                  )}
+                  <p>
+                    {fmt(rows.length)} {unit} · {fmt(above)} above{" "}
+                    {settings.threshold} µg/L
+                    {indeterminateCount > 0
+                      ? ` · ${fmt(indeterminateCount)} indeterminate`
+                      : ""}
+                  </p>
+                  {descriptor && (
+                    <>
+                      <a
+                        target="_blank"
+                        rel="noreferrer"
+                        href={descriptor.provenanceUrl}
+                      >
+                        {descriptor.citation}
+                      </a>
+                      <details>
+                        <summary>License, methods and limitations</summary>
+                        <p>{descriptor.license}</p>
+                        {mode === "bd-araihazar" && (
+                          <p>
+                            Village labels approximate the center of recorded
+                            wells. Group numbers count observations. Rings show
+                            their split at the selected arsenic threshold.
+                          </p>
+                        )}
+                        {mode === "us-usgs-wqp" && (
+                          <button
+                            className="dataRow"
+                            onClick={async () => {
+                              const { californiaRecords } =
+                                await import("../data/california");
+                              csv(
+                                "California-USGS-2022-23",
+                                californiaRecords.rows.map((r) => ({
+                                  ...r,
+                                  analyte: "Filtered arsenic",
+                                  provider: "USGS",
+                                })),
+                              );
+                            }}
+                          >
+                            Export archived California histories (2022–23)
+                            <Download />
+                          </button>
+                        )}
+                        <p>{descriptor.collectionDatePrecision}</p>
+                        <p>{descriptor.geographicPrecision}</p>
+                        {descriptor.limitations.map((l) => (
+                          <p key={l}>{l}</p>
+                        ))}
+                      </details>
+                    </>
+                  )}
+                  <details>
+                    <summary>Arsenic distribution (µg/L)</summary>
+                    {[10, 50, 100, 200, 500, Infinity].map((v, i, a) => (
+                      <label key={v}>
+                        {i
+                          ? ">" + a[i - 1] + (isFinite(v) ? "–" + v : "")
+                          : "≤10 (determinate)"}
+                        <b>
+                          {fmt(
+                            rows.filter((r) => {
+                              if (i === 0) {
+                                return (
+                                  r.classification !== "indeterminate" &&
+                                  (Number.isNaN(r.value) || r.value <= 10)
+                                );
+                              }
+                              return (
+                                Number.isFinite(r.value) &&
+                                r.value > a[i - 1] &&
+                                r.value <= v
+                              );
+                            }).length,
+                          )}
+                        </b>
+                      </label>
+                    ))}
+                    {indeterminateCount > 0 && (
+                      <label>
+                        Indeterminate (ND &gt; {settings.threshold} or no DL)
+                        <b>{fmt(indeterminateCount)}</b>
+                      </label>
+                    )}
+                  </details>
+                  {descriptor?.temporalSummary && (
+                    <section className="coverage" style={{ marginBottom: 10 }}>
+                      <h3>Temporal threshold crossings</h3>
+                      <p style={{ fontSize: 12, margin: "4px 0" }}>
+                        <strong>
+                          {fmt(descriptor.temporalSummary.multiDateWells)}
+                        </strong>{" "}
+                        repeatedly sampled wells (
+                        {fmt(descriptor.temporalSummary.totalMeasurements)} lab
+                        tests):{" "}
+                        <strong>
+                          {fmt(
+                            (settings.threshold === 50
+                              ? descriptor.temporalSummary.crossings50
+                              : descriptor.temporalSummary.crossings10
+                            ).any_consecutive,
+                          )}
+                        </strong>{" "}
+                        wells crossed {settings.threshold} µg/L between
+                        consecutive determinate observations (excluding
+                        indeterminate non-detects;{" "}
                         {fmt(
                           (settings.threshold === 50
                             ? descriptor.temporalSummary.crossings50
                             : descriptor.temporalSummary.crossings10
-                          ).any_consecutive,
-                        )}
-                      </strong>{" "}
-                      wells crossed {settings.threshold} µg/L between
-                      consecutive determinate observations (excluding
-                      indeterminate non-detects;{" "}
-                      {fmt(
-                        (settings.threshold === 50
-                          ? descriptor.temporalSummary.crossings50
-                          : descriptor.temporalSummary.crossings10
-                        ).first_to_last_up,
-                      )}{" "}
-                      net upward /{" "}
-                      {fmt(
-                        (settings.threshold === 50
-                          ? descriptor.temporalSummary.crossings50
-                          : descriptor.temporalSummary.crossings10
-                        ).first_to_last_down,
-                      )}{" "}
-                      net downward).
+                          ).first_to_last_up,
+                        )}{" "}
+                        net upward /{" "}
+                        {fmt(
+                          (settings.threshold === 50
+                            ? descriptor.temporalSummary.crossings50
+                            : descriptor.temporalSummary.crossings10
+                          ).first_to_last_down,
+                        )}{" "}
+                        net downward).
+                      </p>
+                      {descriptor.temporalSummary.annualTrends && (
+                        <details style={{ fontSize: 12, marginTop: 6 }}>
+                          <summary>
+                            Annual Municipal raw-water trend (2010–2019)
+                          </summary>
+                          <table
+                            style={{
+                              width: "100%",
+                              fontSize: 11,
+                              marginTop: 4,
+                            }}
+                          >
+                            <thead>
+                              <tr>
+                                <th style={{ textAlign: "left" }}>Year</th>
+                                <th style={{ textAlign: "right" }}>Tested</th>
+                                <th style={{ textAlign: "right" }}>&gt;10</th>
+                                <th style={{ textAlign: "right" }}>%</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {descriptor.temporalSummary.annualTrends.map(
+                                (y) => (
+                                  <tr key={y.year}>
+                                    <td>{y.year}</td>
+                                    <td style={{ textAlign: "right" }}>
+                                      {fmt(y.municipal_wells_tested)}
+                                    </td>
+                                    <td style={{ textAlign: "right" }}>
+                                      {y.above_10}
+                                    </td>
+                                    <td style={{ textAlign: "right" }}>
+                                      {y.pct_above_10.toFixed(1)}%
+                                    </td>
+                                  </tr>
+                                ),
+                              )}
+                            </tbody>
+                          </table>
+                        </details>
+                      )}
+                    </section>
+                  )}
+                  <section className="coverage">
+                    <h3>
+                      {descriptor?.regionLabel || "Region"} exceedance summary (
+                      {regionalSummary.length}{" "}
+                      {(descriptor?.regionLabel || "region").toLowerCase() ===
+                      "county"
+                        ? "counties"
+                        : `${(descriptor?.regionLabel || "region").toLowerCase()}s`}
+                      )
+                    </h3>
+                    <p>
+                      {descriptor?.category === "global_pixel_synthesis"
+                        ? "1 km² pixels"
+                        : "Determinate wells"}{" "}
+                      above {settings.threshold} µg/L:{" "}
+                      <strong>
+                        {fmt(above)} / {fmt(determinateTotal)} (
+                        {determinateTotal
+                          ? ((100 * above) / determinateTotal).toFixed(1)
+                          : "0.0"}
+                        %)
+                      </strong>
+                      {indeterminateCount > 0
+                        ? ` · ${fmt(indeterminateCount)} indeterminate non-detect(s) excluded from denominator.`
+                        : "."}
                     </p>
-                    {descriptor.temporalSummary.annualTrends && (
-                      <details style={{ fontSize: 12, marginTop: 6 }}>
-                        <summary>
-                          Annual Municipal raw-water trend (2010–2019)
-                        </summary>
-                        <table
-                          style={{ width: "100%", fontSize: 11, marginTop: 4 }}
-                        >
-                          <thead>
-                            <tr>
-                              <th style={{ textAlign: "left" }}>Year</th>
-                              <th style={{ textAlign: "right" }}>Tested</th>
-                              <th style={{ textAlign: "right" }}>&gt;10</th>
-                              <th style={{ textAlign: "right" }}>%</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {descriptor.temporalSummary.annualTrends.map(
-                              (y) => (
-                                <tr key={y.year}>
-                                  <td>{y.year}</td>
-                                  <td style={{ textAlign: "right" }}>
-                                    {fmt(y.municipal_wells_tested)}
-                                  </td>
-                                  <td style={{ textAlign: "right" }}>
-                                    {y.above_10}
-                                  </td>
-                                  <td style={{ textAlign: "right" }}>
-                                    {y.pct_above_10.toFixed(1)}%
-                                  </td>
-                                </tr>
-                              ),
-                            )}
-                          </tbody>
-                        </table>
-                      </details>
-                    )}
-                  </section>
-                )}
-                <section className="coverage">
-                  <h3>
-                    {descriptor?.regionLabel || "Region"} exceedance summary (
-                    {regionalSummary.length}{" "}
-                    {(descriptor?.regionLabel || "region").toLowerCase() ===
-                    "county"
-                      ? "counties"
-                      : `${(descriptor?.regionLabel || "region").toLowerCase()}s`}
-                    )
-                  </h3>
-                  <p>
-                    {descriptor?.category === "global_pixel_synthesis"
-                      ? "1 km² pixels"
-                      : "Determinate wells"}{" "}
-                    above {settings.threshold} µg/L:{" "}
-                    <strong>
-                      {fmt(above)} / {fmt(determinateTotal)} (
-                      {determinateTotal
-                        ? ((100 * above) / determinateTotal).toFixed(1)
-                        : "0.0"}
-                      %)
-                    </strong>
-                    {indeterminateCount > 0
-                      ? ` · ${fmt(indeterminateCount)} indeterminate non-detect(s) excluded from denominator.`
-                      : "."}
-                  </p>
-                  <div
-                    style={{ maxHeight: 240, overflowY: "auto", marginTop: 8 }}
-                  >
-                    <table style={{ width: "100%", fontSize: 12 }}>
-                      <thead>
-                        <tr>
-                          <th style={{ textAlign: "left" }}>
-                            {descriptor?.regionLabel || "Region"}
-                          </th>
-                          <th style={{ textAlign: "right" }}>n</th>
-                          <th style={{ textAlign: "right" }}>
-                            &gt;{settings.threshold}
-                          </th>
-                          <th style={{ textAlign: "right" }}>%</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {regionalSummary.map((d) => (
-                          <tr key={d.name}>
-                            <td>{d.name}</td>
-                            <td style={{ textAlign: "right" }}>
-                              {fmt(d.total)}
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              {fmt(d.above)}
-                            </td>
-                            <td style={{ textAlign: "right" }}>
-                              {d.total - d.indeterminate
-                                ? (
-                                    (100 * d.above) /
-                                    (d.total - d.indeterminate)
-                                  ).toFixed(1)
-                                : "—"}
-                              %
-                            </td>
+                    <div
+                      style={{
+                        maxHeight: 240,
+                        overflowY: "auto",
+                        marginTop: 8,
+                      }}
+                    >
+                      <table style={{ width: "100%", fontSize: 12 }}>
+                        <thead>
+                          <tr>
+                            <th style={{ textAlign: "left" }}>
+                              {descriptor?.regionLabel || "Region"}
+                            </th>
+                            <th style={{ textAlign: "right" }}>n</th>
+                            <th style={{ textAlign: "right" }}>
+                              &gt;{settings.threshold}
+                            </th>
+                            <th style={{ textAlign: "right" }}>%</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-                <button
-                  className="export"
-                  disabled={!regionalSummary.length}
-                  onClick={() =>
-                    csv(
-                      `regional-summary-${mode}`,
-                      regionalSummary.map((d) => ({
-                        data_scope:
-                          descriptor?.category ?? "historical_regional",
-                        dataset_id: mode,
-                        region: d.name,
-                        records: d.total,
-                        indeterminate: d.indeterminate,
-                        above_threshold: d.above,
-                        threshold_ug_l: settings.threshold,
-                        determinate_exceedance_pct:
-                          d.total - d.indeterminate
-                            ? (
-                                (100 * d.above) /
-                                (d.total - d.indeterminate)
-                              ).toFixed(1)
-                            : "",
-                        provenance: descriptor?.citation ?? "",
-                        license: descriptor?.license ?? "",
-                      })),
-                    )
-                  }
-                >
-                  <Download size={16} />
-                  Export {descriptor?.regionLabel?.toLowerCase() ||
-                    "region"}{" "}
-                  summary CSV
-                </button>
+                        </thead>
+                        <tbody>
+                          {regionalSummary.map((d) => (
+                            <tr key={d.name}>
+                              <td>{d.name}</td>
+                              <td style={{ textAlign: "right" }}>
+                                {fmt(d.total)}
+                              </td>
+                              <td style={{ textAlign: "right" }}>
+                                {fmt(d.above)}
+                              </td>
+                              <td style={{ textAlign: "right" }}>
+                                {d.total - d.indeterminate
+                                  ? (
+                                      (100 * d.above) /
+                                      (d.total - d.indeterminate)
+                                    ).toFixed(1)
+                                  : "—"}
+                                %
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                  <button
+                    className="export"
+                    disabled={!regionalSummary.length}
+                    onClick={() =>
+                      csv(
+                        `regional-summary-${mode}`,
+                        regionalSummary.map((d) => ({
+                          data_scope:
+                            descriptor?.category ?? "historical_regional",
+                          dataset_id: mode,
+                          region: d.name,
+                          records: d.total,
+                          indeterminate: d.indeterminate,
+                          above_threshold: d.above,
+                          threshold_ug_l: settings.threshold,
+                          determinate_exceedance_pct:
+                            d.total - d.indeterminate
+                              ? (
+                                  (100 * d.above) /
+                                  (d.total - d.indeterminate)
+                                ).toFixed(1)
+                              : "",
+                          provenance: descriptor?.citation ?? "",
+                          license: descriptor?.license ?? "",
+                        })),
+                      )
+                    }
+                  >
+                    <Download size={16} />
+                    Export {descriptor?.regionLabel?.toLowerCase() ||
+                      "region"}{" "}
+                    summary CSV
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
+        )}
+        {!panel && (loading || loadError || !rows.length) && (
+          <div className="mapNotice" role="status">
+            {loading ? (
+              "Loading observations…"
+            ) : loadError ? (
+              <>
+                {loadError}
+                <button onClick={() => attempt(retry + 1)}>Try again</button>
+              </>
+            ) : (
+              <>
+                No readings saved on this device.{" "}
+                <a href="#ingest">Import readings</a>
               </>
             )}
           </div>
-        </section>
-      )}
-      {!panel && (loading || loadError || !rows.length) && (
-        <div className="mapNotice" role="status">
-          {loading ? (
-            "Loading observations…"
-          ) : loadError ? (
-            <>
-              {loadError}
-              <button onClick={() => attempt(retry + 1)}>Try again</button>
-            </>
-          ) : (
-            <>
-              No observations. <a href="#ingest">Import data</a>
-            </>
+        )}
+        <button
+          title="Arsenic readings, distribution and provenance"
+          className="mapKey"
+          aria-label={planning ? "Explore this survey" : "Dataset details"}
+          onClick={() =>
+            planning ? (location.hash = "map/" + mode) : open("info")
+          }
+        >
+          <b>{pixel ? "Pixel averages" : "Arsenic"} (µg/L)</b>
+          {grouped && !planning && (
+            <span className="groupKey">
+              <b>3</b>Count
+            </span>
           )}
-        </div>
-      )}
-      <button
-        title="Arsenic readings, distribution and provenance"
-        className="mapKey"
-        aria-label="Dataset details"
-        onClick={() => open("info")}
-      >
-        <b>Arsenic (µg/L)</b>
-        {grouped && !planning && (
-          <span className="groupKey">
-            <b>3</b>Count
-          </span>
-        )}
-        <span>
-          <i className="belowKey" />
-          {"≤ " + settings.threshold}
-        </span>
-        <span>
-          <i className="aboveKey" />
-          {"> " + settings.threshold}
-        </span>
-        {indeterminateCount > 0 && (
           <span>
-            <i className="indeterminateKey" />
-            Indeterminate ({fmt(indeterminateCount)})
+            <i className="belowKey" />
+            {"≤ " + settings.threshold}
           </span>
-        )}
-        <Info />
-      </button>
-    </div>
+          <span>
+            <i className="aboveKey" />
+            {"> " + settings.threshold}
+          </span>
+          {indeterminateCount > 0 && (
+            <span>
+              <i className="indeterminateKey" />
+              Indeterminate ({fmt(indeterminateCount)})
+            </span>
+          )}
+          <Info />
+        </button>
+      </div>
+    </>
   );
 }

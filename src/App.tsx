@@ -149,7 +149,19 @@ export default function App() {
               `Policy change reevaluated active plans: ${report.suspended_plan_ids.length} suspended, ${report.replacements.length} pending replacement candidate(s) queued.`,
             );
           } else {
-            setPolicyNotice("");
+            setPolicyNotice(
+              "Workspace settings saved. Active plans reassessed.",
+            );
+            window.setTimeout(
+              () =>
+                setPolicyNotice((current) =>
+                  current ===
+                  "Workspace settings saved. Active plans reassessed."
+                    ? ""
+                    : current,
+                ),
+              3200,
+            );
           }
         } catch (err) {
           if (versionRef.current !== targetVersion) return;
@@ -175,7 +187,17 @@ export default function App() {
           <Ingest
             settings={settings}
             onApprove={async (batch) => {
-              await applyBatch(batch, settingsRef.current);
+              const imported_at = new Date().toISOString();
+              await applyBatch(
+                {
+                  ...batch,
+                  measurements: batch.measurements.map((m) => ({
+                    ...m,
+                    imported_at,
+                  })),
+                },
+                settingsRef.current,
+              );
             }}
           />
         ),

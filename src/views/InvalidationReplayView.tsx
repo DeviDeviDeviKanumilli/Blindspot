@@ -216,9 +216,62 @@ export default function Replay({
       latest.get(t.source_id)?.v;
   }, [local.measurements]);
 
-  const openTasks = local.tasks.filter((t) => t.status === "open");
+  const [demoMode, toggleDemo] = useState(
+    location.hash === "#replay/queue-demo",
+  );
+  const [priority, setPriority] = useState("all");
+  const [undo, offerUndo] = useState("");
+  const [drafts, setDrafts] = useState<
+    Record<string, { note?: string; photo?: string }>
+  >({});
+  useEffect(() => {
+    const sync = () => {
+      toggleDemo(location.hash === "#replay/queue-demo");
+      filter("open");
+      search("");
+      setPriority("all");
+      offerUndo("");
+      say("");
+    };
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  async function visit(t: VerificationTask, action: string) {
+    const status = action === "Visited" ? "completed" : "open";
+    const draft = drafts[t.task_id];
+    try {
+      await db.transaction("rw", db.verificationTasks, async () => {
+        const current = await db.verificationTasks.get(t.task_id);
+        if (!current || current.status === status)
+          throw Error("Task changed. Check its current status.");
+        await db.verificationTasks.update(t.task_id, {
+          status,
+          visits: [
+            ...(current.visits || []),
+            {
+              action,
+              at: new Date().toISOString(),
+              note: draft?.note || "",
+              photo: draft?.photo,
+            },
+          ],
+        });
+      });
+      setDrafts((prev) => ({ ...prev, [t.task_id]: {} }));
+      offerUndo(status === "completed" ? t.task_id : "");
+      say("");
+    } catch (e) {
+      say(String(e));
+    }
+  }
+  const queue = local.tasks.filter((t) => isDemo(t) === demoMode);
+  const openTasks = queue.filter((t) => t.status === "open");
   const highPriority = openTasks.filter((t) => t.priority <= 1).length;
-  const tasks = local.tasks
+  const undone = queue.find(
+    (t) => t.task_id === undo && t.status === "completed",
+  );
+  const tasks = queue
+    .filter((t) => priority === "all" || priorityLabel(t.priority) === priority)
     .filter(
       (t) =>
         (scope === "all" || t.status === scope) &&
@@ -226,11 +279,25 @@ export default function Replay({
     )
     .sort(
       (a, b) =>
-        (a.status === b.status ? 0 : a.status === "open" ? -1 : 1) ||
-        a.priority - b.priority ||
-        a.source_id.localeCompare(b.source_id),
+        a.source_id.localeCompare(b.source_id) || a.priority - b.priority,
     );
 
+  const groups = new Map<string, number>();
+  for (const t of tasks)
+    groups.set(t.source_id, (groups.get(t.source_id) || 0) + 1);
+  const sourcesById = useMemo(
+    () => new Map(local.sources.map((r) => [r.source_id, r])),
+    [local.sources],
+  );
+  const evidenceIndex = useMemo(() => {
+    const byId = new Map(local.measurements.map((m) => [m.measurement_id, m]));
+    const newest = new Map(
+      [...local.measurements]
+        .sort((a, b) => a.collection_date.localeCompare(b.collection_date))
+        .map((m) => [m.source_id, m]),
+    );
+    return { byId, newest };
+  }, [local.measurements]);
   const strict =
     threshold === 50 ? hsPaired.thresholds["50"] : hsPaired.thresholds["10"];
   const inclusive =
@@ -315,15 +382,47 @@ export default function Replay({
     }
   }
 
-  const visibleRegions = showAllRegions ? regions : regions.slice(0, 5);
-  const bands = {
-    below: wells.length - exceeding,
-    above: exceeding - severe,
-    severe,
-  };
+  const [village, findVillage] = useState("");
+  const [sort, sortBy] = useState("above");
+  const [minimum, min] = useState(1);
+  const [majority, major] = useState(false);
+  useEffect(() => {
+    const change = () => {
+      if (location.hash === "#replay/top-villages") {
+        major(true);
+        min(5);
+        findVillage("");
+        setShowAllRegions(true);
+        setFocus(null);
+      }
+    };
+    change();
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  const compared = regions
+    .filter(
+      (r) =>
+        r.place.toLowerCase().includes(village.toLowerCase()) &&
+        r.n >= minimum &&
+        (!majority || r.share > 0.5),
+    )
+    .sort((a, b) =>
+      sort === "share"
+        ? b.share - a.share
+        : sort === "total"
+          ? b.n - a.n
+          : b.above - a.above,
+    );
+  const visibleRegions = showAllRegions ? compared : compared.slice(0, 5);
+  const chosen = regions.find((r) => r.place === focus);
+  const total = chosen?.n ?? wells.length,
+    high = chosen?.above ?? exceeding,
+    extreme = chosen?.severe ?? severe;
+  const bands = { below: total - high, above: high - extreme, severe: extreme };
   const totalCrossings = crossings.reduce((s, c) => s + c.crossed, 0);
   const totalRepeat = crossings.reduce((s, c) => s + c.of, 0);
-  const share = wells.length ? exceeding / wells.length : 0;
+  const share = total ? high / total : 0;
   const mostlyUnsafe = regions.filter((r) => r.n >= 5 && r.share > 0.5).length;
 
   const thresholdControl = (
@@ -367,6 +466,14 @@ export default function Replay({
             </div>
           </div>
 
+          <div className="flow">
+            <a href="#map/bd-araihazar/plan">Plan inspections →</a>
+            <a href="#replay/queue">Review checks · {openTasks.length}</a>
+            <strong>
+              {focus || "All villages"} · {high.toLocaleString()} of{" "}
+              {total.toLocaleString()} above {threshold} µg/L ({pct(share)})
+            </strong>
+          </div>
           <section className="rv-aerial" aria-label="Geographic risk">
             <div className="rv-aerialMap">
               <RiskMap
@@ -402,7 +509,11 @@ export default function Replay({
               </p>
               <p className="rv-ledgerSub">
                 {wells.length
-                  ? `${exceeding.toLocaleString()} of ${wells.length.toLocaleString()} surveyed wells`
+                  ? high.toLocaleString() +
+                    " of " +
+                    total.toLocaleString() +
+                    " · " +
+                    (focus || "All villages")
                   : "Loading survey…"}
               </p>
               <div className="rv-dist" aria-hidden={!wells.length}>
@@ -438,7 +549,11 @@ export default function Replay({
               </div>
               <div className="rv-villages" id="top-villages">
                 <div className="rv-villagesHead">
-                  <h2>Village comparison</h2>
+                  <h2>
+                    {majority
+                      ? "Majority above threshold"
+                      : "Village comparison"}
+                  </h2>
                   {focus ? (
                     <button
                       className="rv-textBtn"
@@ -450,6 +565,45 @@ export default function Replay({
                     <span>wells above</span>
                   )}
                 </div>
+                {showAllRegions && (
+                  <div className="villageFilters">
+                    <input
+                      placeholder="Search villages"
+                      aria-label="Search villages"
+                      value={village}
+                      onChange={(e) => findVillage(e.target.value)}
+                    />
+                    <select
+                      aria-label="Sort villages"
+                      value={sort}
+                      onChange={(e) => sortBy(e.target.value)}
+                    >
+                      <option value="above">Above count</option>
+                      <option value="share">Above %</option>
+                      <option value="total">Total</option>
+                    </select>
+                    <label>
+                      Min. wells{" "}
+                      <input
+                        type="number"
+                        min="1"
+                        value={minimum}
+                        onChange={(e) => min(+e.target.value)}
+                      />
+                    </label>
+                    {majority && (
+                      <button
+                        onClick={() => {
+                          major(false);
+                          min(1);
+                          location.hash = "replay";
+                        }}
+                      >
+                        Clear majority filter
+                      </button>
+                    )}
+                  </div>
+                )}
                 <ol
                   className="rv-villageList"
                   data-all={showAllRegions}
@@ -479,7 +633,7 @@ export default function Replay({
                           />
                         </span>
                         <span className="rv-vNum">
-                          {r.above}
+                          {pct(r.share, 0)} · {r.above}
                           <small>/{r.n}</small>
                         </span>
                       </button>
@@ -488,7 +642,12 @@ export default function Replay({
                 </ol>
                 <button
                   className="rv-textBtn"
-                  onClick={() => setShowAllRegions((v) => !v)}
+                  onClick={() => {
+                    setShowAllRegions(!showAllRegions);
+                    major(false);
+                    min(1);
+                    findVillage("");
+                  }}
                 >
                   {showAllRegions
                     ? "Top villages only"
@@ -540,9 +699,8 @@ export default function Replay({
             <div>
               <h1>Field verification queue</h1>
               <p>
-                {openTasks.length} open ·{" "}
-                {local.tasks.length - openTasks.length} visited · saved on this
-                device only
+                {openTasks.length} open · {queue.length - openTasks.length}{" "}
+                visited · saved on this device only
               </p>
             </div>
             <div className="rv-tools">
@@ -557,7 +715,8 @@ export default function Replay({
                     aria-pressed={scope === s}
                     onClick={() => filter(s)}
                   >
-                    {s === "all" ? "All" : s === "open" ? "Open" : "Visited"}
+                    {s === "all" ? "All" : s === "open" ? "Open" : "Visited"} ·{" "}
+                    {queue.filter((t) => s === "all" || t.status === s).length}
                   </button>
                 ))}
               </div>
@@ -578,6 +737,9 @@ export default function Replay({
                     "fieldwork-queue",
                     tasks.map((t) => ({
                       ...t,
+                      visits: t.visits
+                        ?.map((v) => v.at + " " + v.action + " " + v.note)
+                        .join(" | "),
                       data_scope:
                         t.data_scope ?? (isDemo(t) ? "demo" : "operational"),
                       note: "Task completion tracks follow-up only and does not certify drinking-water safety",
@@ -599,8 +761,55 @@ export default function Replay({
             </div>
           </div>
 
+          <div className="queueModes">
+            <a
+              href="#replay/queue"
+              aria-current={!demoMode ? "page" : undefined}
+            >
+              Live checks
+            </a>
+            <a
+              href="#replay/queue-demo"
+              aria-current={demoMode ? "page" : undefined}
+            >
+              Fictional demo
+            </a>
+            <select
+              aria-label="Task priority"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+            >
+              <option value="all">All priorities</option>
+              {Array.from(
+                new Set(queue.map((t) => priorityLabel(t.priority))),
+              ).map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </div>
+          {demoMode && queue.length > 0 && (
+            <p className="finding">
+              Fictional households ·{" "}
+              {
+                local.plans.filter(
+                  (p) => p.data_scope === "demo" && p.status === "suspended",
+                ).length
+              }{" "}
+              plans suspended ·{" "}
+              {queue.filter((t) => t.reason === "missing_permission").length}{" "}
+              access checks.{" "}
+              <a href="#replay/overview">See plan history in Overview</a>
+            </p>
+          )}
+          {undone && (
+            <div className="visitNotice" role="status">
+              {undone.source_id} visited · Evidence unchanged.{" "}
+              <button onClick={() => visit(undone, "Undone")}>Undo</button>
+            </div>
+          )}
+          {error && <p role="alert">{error}</p>}
           <div className="rv-panel">
-            {!local.tasks.length ? (
+            {!queue.length ? (
               <div className="rv-empty">
                 <div className="rv-emptyCopy">
                   <h3>No field checks yet</h3>
@@ -614,40 +823,45 @@ export default function Replay({
                       <FileUp size={16} aria-hidden />
                       Import readings
                     </a>
-                    <button
-                      className="rv-btn secondary"
-                      disabled={busy}
-                      onClick={runDemo}
-                    >
-                      <Play size={15} aria-hidden />
-                      {busy ? "Loading demo…" : "Run the demo scenario"}
-                    </button>
+                    {demoMode && (
+                      <button
+                        className="rv-btn secondary"
+                        disabled={busy}
+                        onClick={runDemo}
+                      >
+                        <Play size={15} aria-hidden />
+                        {busy ? "Loading demo…" : "Run the demo scenario"}
+                      </button>
+                    )}
                   </div>
-                  <small>
-                    The demo records an 85 µg/L test on a fictional DEMO- well,
-                    kept apart from real imports.
-                  </small>
-                  {error && <p role="alert">{error}</p>}
+                  {demoMode && (
+                    <small>
+                      The demo records an 85 µg/L test on a fictional DEMO-
+                      well, kept apart from real imports.
+                    </small>
+                  )}
                 </div>
-                <ol
-                  className="rv-emptySteps"
-                  aria-label="How checks are created"
-                >
-                  <li>
-                    <b>New reading</b>
-                    <span>85 µg/L on a community well</span>
-                  </li>
-                  <li>
-                    <b>Plans suspended</b>
-                    <span>3 households lose their safe source</span>
-                  </li>
-                  <li>
-                    <b>Checks queued</b>
-                    <span>
-                      confirm the reading, verify access to a replacement
-                    </span>
-                  </li>
-                </ol>
+                {demoMode && (
+                  <ol
+                    className="rv-emptySteps"
+                    aria-label="How checks are created"
+                  >
+                    <li>
+                      <b>New reading</b>
+                      <span>85 µg/L on a community well</span>
+                    </li>
+                    <li>
+                      <b>Plans suspended</b>
+                      <span>3 households lose their safe source</span>
+                    </li>
+                    <li>
+                      <b>Checks queued</b>
+                      <span>
+                        confirm the reading, verify access to a replacement
+                      </span>
+                    </li>
+                  </ol>
+                )}
               </div>
             ) : !tasks.length ? (
               <div className="rv-empty compact">
@@ -674,7 +888,12 @@ export default function Replay({
                     </tr>
                   </thead>
                   <tbody>
-                    {tasks.map((t) => {
+                    {tasks.map((t, i) => {
+                      const station = sourcesById.get(t.source_id);
+                      const evidence =
+                        evidenceIndex.byId.get(t.evidence_id || "") ||
+                        evidenceIndex.newest.get(t.source_id);
+                      const draft = drafts[t.task_id];
                       const p = priorityLabel(t.priority);
                       const v = latestReading(t);
                       return (
@@ -686,12 +905,97 @@ export default function Replay({
                             </span>
                           </td>
                           <td>
-                            <span className="rv-well">{t.source_id}</span>
+                            {tasks[i - 1]?.source_id !== t.source_id ? (
+                              <span className="rv-well">
+                                {t.source_id} · {groups.get(t.source_id)} checks
+                              </span>
+                            ) : (
+                              <small>↳ {t.source_id}</small>
+                            )}
+                            {station && (
+                              <small>
+                                {station.latitude.toFixed(4)},{" "}
+                                {station.longitude.toFixed(4)}
+                              </small>
+                            )}
                             {isDemo(t) && <span className="rv-tag">Demo</span>}
                           </td>
                           <td className="rv-reason">
                             <span>{reasonText(t.reason)}</span>
                             {t.detail && <small>{t.detail}</small>}
+                            <small>
+                              {evidence?.collection_date || "Date unavailable"}{" "}
+                              ·{" "}
+                              {evidence?.verification_status?.replaceAll(
+                                "_",
+                                " ",
+                              ) || "Evidence unverified"}
+                            </small>
+                            <details>
+                              <summary>
+                                Field notes & history ({t.visits?.length || 0})
+                              </summary>
+                              {t.visits?.map((v) => (
+                                <p key={v.at}>
+                                  {new Date(v.at).toLocaleString()} · {v.action}{" "}
+                                  {v.note}
+                                  {v.photo && (
+                                    <img
+                                      src={v.photo}
+                                      width={140}
+                                      alt="Field attachment"
+                                    />
+                                  )}
+                                </p>
+                              ))}
+                              <textarea
+                                aria-label="Field note and outcome"
+                                placeholder="Observation and outcome"
+                                value={draft?.note || ""}
+                                onChange={(e) =>
+                                  setDrafts({
+                                    ...drafts,
+                                    [t.task_id]: {
+                                      ...draft,
+                                      note: e.target.value,
+                                    },
+                                  })
+                                }
+                              />
+                              <input
+                                type="file"
+                                aria-label="Field photo"
+                                accept="image/jpeg,image/png"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  if (
+                                    f.size > 3000000 ||
+                                    !["image/jpeg", "image/png"].includes(
+                                      f.type,
+                                    )
+                                  ) {
+                                    say("Choose a JPEG or PNG under 3 MB");
+                                    return;
+                                  }
+                                  const reader = new FileReader();
+                                  reader.onload = () =>
+                                    setDrafts((prev) => ({
+                                      ...prev,
+                                      [t.task_id]: {
+                                        ...prev[t.task_id],
+                                        photo: String(reader.result),
+                                      },
+                                    }));
+                                  reader.readAsDataURL(f);
+                                }}
+                              />
+                              <small>
+                                {draft?.photo ? "Photo ready. " : ""}Saved on
+                                this device with the next visit or reopen
+                                action.
+                              </small>
+                            </details>
                           </td>
                           <td className="num">
                             {v === undefined ? (
@@ -722,11 +1026,7 @@ export default function Replay({
                             {t.status === "open" ? (
                               <button
                                 className={`rv-btn ${p === "high" ? "primary" : "secondary"} sm`}
-                                onClick={() =>
-                                  db.verificationTasks.update(t.task_id, {
-                                    status: "completed",
-                                  })
-                                }
+                                onClick={() => visit(t, "Visited")}
                               >
                                 <Check size={15} aria-hidden />
                                 Mark visited
@@ -734,11 +1034,7 @@ export default function Replay({
                             ) : (
                               <button
                                 className="rv-btn ghost sm"
-                                onClick={() =>
-                                  db.verificationTasks.update(t.task_id, {
-                                    status: "open",
-                                  })
-                                }
+                                onClick={() => visit(t, "Reopened")}
                               >
                                 <RotateCcw size={14} aria-hidden />
                                 Reopen
@@ -799,6 +1095,27 @@ export default function Replay({
               </button>
             </div>
           </div>
+          <div className="compareKit">
+            {([10, 50] as const).map((n) => {
+              const bin = hsPaired.by_kit_category.find(
+                (b) => b.kit_ug_l === n,
+              )!;
+              const st = hsPaired.thresholds[n === 10 ? "10" : "50"];
+              return (
+                <div key={n} data-active={n === threshold}>
+                  <b>{n} µg/L kit reading</b>
+                  <h2>
+                    {n === 10 ? bin.lab_gt_10_count : bin.lab_gt_50_count} of{" "}
+                    {bin.n} above {n} in the lab
+                  </h2>
+                  <p>
+                    {st.fn} missed overall · {st.tp} true positives · {st.fp}{" "}
+                    false positives · {st.tn} true negatives
+                  </p>
+                </div>
+              );
+            })}
+          </div>
           <div className="rv-kit">
             <dl className="rv-kitStats">
               <div>
@@ -837,6 +1154,10 @@ export default function Replay({
               </div>
             </dl>
             <div className="rv-kitChart">
+              <h3>
+                Lab-confirmed share above {threshold} µg/L · 95% confidence
+                intervals
+              </h3>
               <CalibrationChart bins={bins} threshold={threshold} />
               <div className="rv-notes">
                 <p>
@@ -877,7 +1198,10 @@ export default function Replay({
                 </thead>
                 <tbody>
                   {hsPaired.by_kit_category.map((row) => (
-                    <tr key={row.kit_ug_l}>
+                    <tr
+                      data-active={row.kit_ug_l === threshold}
+                      key={row.kit_ug_l}
+                    >
                       <td>
                         <b>{row.kit_ug_l}</b>
                       </td>

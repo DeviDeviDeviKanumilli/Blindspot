@@ -1,3 +1,4 @@
+import { recall, remember } from "../data/session";
 import L from "leaflet";
 import { Map as StreetIcon } from "lucide-react";
 import { useState, useRef, useLayoutEffect } from "react";
@@ -104,6 +105,8 @@ export default function Globe() {
   const [street, setStreet] = useState(false);
   const [camera, move] = useState(initial);
   const [place, select] = useState<Place>();
+  const [kind, setKind] = useState("");
+  const [guide, step] = useState(() => (recall("aqGuide") ? 0 : 1));
   const [query, search] = useState("");
   const [browse, list] = useState(false);
   const touches = useRef(new Map<number, Point>());
@@ -122,13 +125,28 @@ export default function Globe() {
       [0, 0],
       [w, h],
     ]);
-  const pins = covered.filter(
-    (p) => geoDistance(p.point, [camera.lon, camera.lat]) < 1.55,
-  );
+  const pins: Place[] = [];
+  for (const p of new Set([place, ...covered])) {
+    if (
+      !p ||
+      !covered.includes(p) ||
+      geoDistance(p.point, [camera.lon, camera.lat]) >= 1.55
+    )
+      continue;
+    const [x, y] = projection(p.point)!;
+    if (
+      !pins.some((other) => {
+        const [a, b] = projection(other.point)!;
+        return Math.hypot(x - a, y - b) < 15;
+      })
+    )
+      pins.push(p);
+  }
   function zoom(k: number) {
     move((c) => ({ ...c, z: clamp(c.z * k, 0.75, 45) }));
   }
   function focus(p?: Place) {
+    setKind("");
     select(p);
     search("");
     list(false);
@@ -187,11 +205,12 @@ export default function Globe() {
     ctx.strokeStyle = "#a9b6b8";
     ctx.lineWidth = 0.65;
     ctx.stroke();
-    for (const p of covered) {
+    for (const p of new Set([...covered, ...(q ? matches : [])])) {
       if (!p.shape) continue;
       ctx.beginPath();
       path(p.shape);
-      ctx.fillStyle = p === place ? "#94c7be" : "#cee0d9";
+      ctx.fillStyle =
+        p === place || (q && matches.includes(p)) ? "#55b4a3" : "#cee0d9";
       ctx.fill();
       ctx.strokeStyle = "#7aa39e";
       ctx.stroke();
@@ -247,7 +266,7 @@ export default function Globe() {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-  }, [camera, size, place]);
+  }, [camera, size, place, query]);
   const q = normalize(query.trim());
   const exactAlias = (p: Place) =>
     Number(
@@ -275,13 +294,24 @@ export default function Globe() {
               Number(normalize(a.name).startsWith(q)) ||
             a.name.localeCompare(b.name),
         );
-  const results = place
-    ? datasets(place.name)
-    : MAP_DATASETS.filter((d) =>
-        q
-          ? normalize(d.shortName + " " + d.country).includes(q)
-          : browse || d.id.startsWith("global"),
-      );
+  const results = (
+    place
+      ? datasets(place.name)
+      : MAP_DATASETS.filter((d) =>
+          q
+            ? normalize(
+                [
+                  d.shortName,
+                  d.country,
+                  d.collectionDatePrecision,
+                  d.citation,
+                  d.method,
+                  d.recordCount,
+                ].join(" "),
+              ).includes(q)
+            : browse || d.id.startsWith("global"),
+        )
+  ).filter((d) => !kind || d.method === kind);
   const show = browse || !!q || !!place;
   return (
     <section className="spatial atlas">
@@ -377,7 +407,27 @@ export default function Globe() {
             if (p) focus(p);
           }}
         />
-        <div className="atlasPanel">
+        <div
+          className="atlasPanel"
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            if ((e.target as HTMLElement).closest("select")) return;
+            const items = Array.from(
+              e.currentTarget.querySelectorAll<HTMLElement>(
+                ".atlasFind input,.atlasList button,.atlasList a",
+              ),
+            );
+            e.preventDefault();
+            items[
+              clamp(
+                items.indexOf(e.target as HTMLElement) +
+                  (e.key === "ArrowDown" ? 1 : -1),
+                0,
+                items.length - 1,
+              )
+            ]?.focus();
+          }}
+        >
           <div className="atlasFind">
             <Search size={18} />
             <input
@@ -406,6 +456,70 @@ export default function Globe() {
             )}
           </div>
           <div className="atlasList" key={query + place?.name + browse}>
+            {!show && guide > 0 && (
+              <div className="guide">
+                <b>
+                  {guide} / 3 ·{" "}
+                  {
+                    ["Inspect a survey", "Compare coverage", "Prepare a visit"][
+                      guide - 1
+                    ]
+                  }
+                </b>
+                <p>
+                  {
+                    [
+                      "Choose a survey to inspect historical readings.",
+                      "Adjust the site budget and radius in the planner.",
+                      "Create cards, import retests and review checks.",
+                    ][guide - 1]
+                  }
+                </p>
+                <a
+                  href={
+                    guide === 1
+                      ? "#map/bd-araihazar"
+                      : guide === 2
+                        ? "#map/bd-araihazar/plan"
+                        : "#cards"
+                  }
+                >
+                  {["Open Araihazar", "Open planner", "Field cards"][guide - 1]}{" "}
+                  →
+                </a>
+                {guide < 3 && (
+                  <button onClick={() => step(guide + 1)}>Next</button>
+                )}
+                <button
+                  onClick={() => {
+                    remember("aqGuide", "done");
+                    step(0);
+                  }}
+                >
+                  {guide < 3 ? "Skip" : "Done"}
+                </button>
+              </div>
+            )}
+            {show && (
+              <div className="catalogFilters">
+                <select
+                  aria-label="Measurement type"
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value)}
+                >
+                  <option value="">All methods</option>
+                  {Array.from(new Set(MAP_DATASETS.map((d) => d.method))).map(
+                    (m) => (
+                      <option key={m} value={m}>
+                        {m.replaceAll("_", " ")}
+                      </option>
+                    ),
+                  )}
+                </select>{" "}
+                {results.length} datasets
+                {q && " · " + matches.length + " places"}
+              </div>
+            )}
             {place ? (
               <>
                 <button
@@ -417,7 +531,7 @@ export default function Globe() {
                   <ArrowLeft size={15} /> All locations
                 </button>
                 <h2>{place.name}</h2>
-                {!results.length && (
+                {!results.length && !kind && (
                   <p>
                     No local map dataset here. Try the global layers or{" "}
                     <a href="#ingest">import records</a>.
@@ -456,7 +570,7 @@ export default function Globe() {
                 <h3>{q || browse ? "Datasets" : "Global layers"}</h3>
               </>
             )}
-            {(!results.length && place
+            {(!results.length && place && !kind
               ? MAP_DATASETS.filter((d) => d.id.startsWith("global"))
               : results
             ).map((d) => (
@@ -465,13 +579,22 @@ export default function Globe() {
                   {d.shortName}
                   <small>
                     {d.recordCount.toLocaleString()}{" "}
-                    {d.method === "pixel_synthesis" ? "pixels" : "records"}
+                    {d.method === "pixel_synthesis" ? "pixels" : "records"} ·{" "}
+                    {d.method.replaceAll("_", " ")} ·{" "}
+                    {Array.from(
+                      new Set(
+                        d.collectionDatePrecision.match(/(?:19|20)\d{2}/g),
+                      ),
+                    ).join("–") || "Dates vary or unknown"}
+                    {d.supportedModes.includes("spatial_optimization")
+                      ? " · Planner"
+                      : ""}
                   </small>
                 </span>
                 <ChevronRight size={15} />
               </a>
             ))}
-            {q && !matches.length && !results.length && (
+            {q && !matches.length && !results.length && !kind && (
               <p>No matching country or dataset</p>
             )}
             {!q && !place && (
@@ -559,7 +682,7 @@ function StreetView({
           close([c.lng, c.lat]);
         }}
       >
-        <Globe2 size={17} /> Back to globe
+        <Globe2 size={17} /> Reference map · Back to globe
       </button>
       {failed && (
         <p role="status">Some streets could not load. Check your connection.</p>

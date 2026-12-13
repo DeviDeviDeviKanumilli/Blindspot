@@ -1,3 +1,4 @@
+import {remember} from "../data/session.ts";
 import { useSyncExternalStore } from "react";
 import { parseCardDataset } from "./catalog.ts";
 import type { CardDatasetId } from "./model.ts";
@@ -63,6 +64,7 @@ export function selectDataset(dataset: CardDatasetId) {
 }
 
 export function setCardIds(dataset: CardDatasetId, ids: string[]) {
+  remember("aqBatch","");
   store = {
     dataset,
     selected: { ...store.selected, [dataset]: [...new Set(ids)] },

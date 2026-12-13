@@ -600,3 +600,13 @@ test("P0 #5: optimize strictly separates pending_screening from operational elig
   assert.deepEqual(operational.source_ids, []);
   assert.equal(operational.greedy, 0);
 });
+
+test("receipt time does not turn a repeated field import into conflicting evidence", () => {
+  const sample = meas("same", "W", 5);
+  const previous = { ...sample, imported_at: "2026-11-01T12:00:00Z" };
+  const snapshot = { sources: [source("W")], measurements: [previous], plans: [], tasks: [] };
+  const repeat = { ...sample, imported_at: REVIEWED_AT };
+  const submit = measurement => planBatch({sources: [], measurements:[measurement]}, baseSettings, snapshot, {now:NOW,reviewedAt:REVIEWED_AT});
+  assert.equal(submit(repeat).measurements.length, 0);
+  assert.throws(() => submit({...repeat,value:85}), /different values/);
+});

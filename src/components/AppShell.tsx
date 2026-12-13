@@ -1,10 +1,11 @@
+import { plannerLink } from "../data/session";
 import { lazy, Suspense } from "react";
 import AquiferMark from "./AquiferMark";
 import Landing from "../views/Landing";
 import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
 import {
-  ClipboardCheck,
+  Route,
   ListChecks,
   FlaskConical,
   ChartNoAxesColumn,
@@ -25,36 +26,17 @@ import {
 } from "../engine/offlineCache";
 
 const Globe = lazy(() => import("../views/Globe"));
-const labels = {
-  map: "Explore",
-  ingest: "Import",
-  replay: "Field review",
-  queue: "Verification",
-  calibration: "Kit accuracy",
-  overview: "Dashboard",
-  cards: "Field cards",
-};
-const icons = [
-  MapIcon,
-  FileUp,
-  ClipboardCheck,
-  ListChecks,
-  FlaskConical,
-  ChartNoAxesColumn,
-  PanelsTopLeft,
-];
 type Review = "replay" | "queue" | "calibration";
-type Page = Exclude<keyof typeof labels, "queue" | "calibration">;
-const compact = {
-  map: "Explore",
-  ingest: "Import",
-  replay: "Review",
-  queue: "Queue",
-  calibration: "Kit",
-  overview: "Stats",
-  cards: "Cards",
-};
-
+type Page = "map" | "ingest" | "replay" | "overview" | "cards";
+const navigation = [
+  ["Overview", "Home", "#replay/overview", ChartNoAxesColumn],
+  ["Explore wells", "Explore", "#map", MapIcon],
+  ["Inspection planner", "Plan", "#map/bd-araihazar/plan", Route],
+  ["Field cards", "Cards", "#cards", PanelsTopLeft],
+  ["Import readings", "Import", "#ingest", FileUp],
+  ["Verification", "Checks", "#replay/queue", ListChecks],
+  ["Research & analytics", "Research", "#replay", FlaskConical],
+] as const;
 async function checkOfflineCacheReady(): Promise<{
   status: OfflineCacheStatus;
   audit?: OfflineCacheAudit;
@@ -108,6 +90,12 @@ export default function AppShell({
   onDismissNotice?: () => void;
 }) {
   const workspace = useWorkspace();
+  const [planUrl, setPlanUrl] = useState(plannerLink);
+  useEffect(() => {
+    const sync = () => setPlanUrl(plannerLink());
+    window.addEventListener("surveychange", sync);
+    return () => window.removeEventListener("surveychange", sync);
+  }, []);
   const [cacheState, setCacheState] = useState<{
     status: OfflineCacheStatus;
     audit?: OfflineCacheAudit;
@@ -171,7 +159,9 @@ export default function AppShell({
   if (hash === "#home") return <Landing />;
   const route = hash.slice(1).split("/")[0];
   const section: Review =
-    hash === "#replay/queue" || route === "queue"
+    hash === "#replay/queue-demo" ||
+    hash === "#replay/queue" ||
+    route === "queue"
       ? "queue"
       : hash === "#replay/calibration" || route === "calibration"
         ? "calibration"
@@ -181,11 +171,30 @@ export default function AppShell({
       ? "overview"
       : section !== "replay"
         ? "replay"
-        : Object.hasOwn(labels, route)
+        : ["replay", "ingest", "cards", "overview", "map"].includes(route)
           ? (route as Page)
           : "map";
-  const count = workspace.plans.filter((p) => p.status === "suspended").length;
-
+  const planner = hash.startsWith("#map/") && hash.endsWith("/plan");
+  const active =
+    page === "overview"
+      ? 0
+      : page === "map"
+        ? planner
+          ? 2
+          : 1
+        : page === "cards"
+          ? 3
+          : page === "ingest"
+            ? 4
+            : section === "queue"
+              ? 5
+              : 6;
+  const count = workspace.tasks.filter(
+    (t) =>
+      t.status === "open" &&
+      t.data_scope !== "demo" &&
+      !t.source_id.startsWith("DEMO-"),
+  ).length;
   const missingCount =
     (cacheState.audit?.missingLocal.length ?? 0) +
     (cacheState.audit?.missingDatasets.length ?? 0);
@@ -206,32 +215,19 @@ export default function AppShell({
           Aquifer
         </a>
         <div className="aqnav" role="navigation" aria-label="Workspace">
-          {(Object.keys(labels) as (keyof typeof labels)[]).map((k, i) => {
-            const Icon = icons[i];
-            return (
-              <a
-                key={k}
-                aria-label={labels[k]}
-                aria-current={
-                  (page === "replay" ? section : page) === k
-                    ? "page"
-                    : undefined
-                }
-                href={
-                  ["overview", "queue", "calibration"].includes(k)
-                    ? "#replay/" + k
-                    : "#" + k
-                }
-              >
-                <Icon />
-                <span className="navFull">{labels[k]}</span>
-                <span className="navCompact">{compact[k]}</span>
-                {k === "replay" && count > 0 && (
-                  <b title="Suspended plans">{count}</b>
-                )}
-              </a>
-            );
-          })}
+          {navigation.map(([label, short, url, Icon], i) => (
+            <a
+              key={label}
+              aria-label={label}
+              aria-current={active === i ? "page" : undefined}
+              href={i === 2 ? planUrl : url}
+            >
+              <Icon />
+              <span className="navFull">{label}</span>
+              <span className="navCompact">{short}</span>
+              {i === 5 && count > 0 && <b title="Open checks">{count}</b>}
+            </a>
+          ))}
         </div>
         {!online && (
           <span className="offline">
@@ -288,6 +284,10 @@ export default function AppShell({
               ))}
             </select>
           </label>
+          <p role="status">
+            Workspace settings apply across maps, plans and cards. Changes
+            recalculate coverage and reassess active plans.
+          </p>
           <label>
             Search radius{" "}
             <select
@@ -341,6 +341,22 @@ export default function AppShell({
         className={page === "map" ? "mapMain" : "wrap fieldMain"}
         data-page={page}
       >
+        {active === 6 && (
+          <div className="researchLinks">
+            <a
+              aria-current={section === "replay" ? "page" : undefined}
+              href="#replay"
+            >
+              Field review
+            </a>
+            <a
+              aria-current={section === "calibration" ? "page" : undefined}
+              href="#replay/calibration"
+            >
+              Kit accuracy
+            </a>
+          </div>
+        )}
         {hash === "#map" && (
           <Suspense fallback={<div className="spatial">Loading globe…</div>}>
             <Globe />

@@ -17,6 +17,7 @@ type Props = {
 const RADIUS = { below: 1.9, above: 2, severe: 2.2 } as const;
 
 export default function RiskMap({ wells, threshold, focus, highlight }: Props) {
+  const markers = useRef<[RiskWell, L.CircleMarker][]>([]);
   const root = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map>();
   const rendererRef = useRef<L.Canvas>();
@@ -75,9 +76,10 @@ export default function RiskMap({ wells, threshold, focus, highlight }: Props) {
     if (!map || !wells.length) return;
     const layer = L.layerGroup().addTo(map);
     const ordered = [...wells].sort((a, b) => a.value - b.value);
+    const points: [RiskWell, L.CircleMarker][] = [];
     for (const w of ordered) {
       const band = riskBand(w.value, threshold);
-      L.circleMarker([w.lat, w.lng], {
+      const marker = L.circleMarker([w.lat, w.lng], {
         renderer: rendererRef.current,
         radius: RADIUS[band],
         stroke: true,
@@ -92,7 +94,9 @@ export default function RiskMap({ wells, threshold, focus, highlight }: Props) {
           { direction: "top", offset: [0, -4], className: "rv-tip" },
         )
         .addTo(layer);
+      points.push([w, marker]);
     }
+    markers.current = points;
     return () => {
       layer.remove();
     };
@@ -100,23 +104,14 @@ export default function RiskMap({ wells, threshold, focus, highlight }: Props) {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !highlight) return;
-    const layer = L.layerGroup().addTo(map);
-    for (const w of wells)
-      if (w.place === highlight)
-        L.circleMarker([w.lat, w.lng], {
-          pane: "rvRing",
-          radius: 5,
-          weight: 1.4,
-          color: "#132536",
-          opacity: 0.95,
-          fill: false,
-          interactive: false,
-        }).addTo(layer);
-    return () => {
-      layer.remove();
-    };
-  }, [highlight, wells]);
+    for (const [w, marker] of markers.current) {
+      const dim = highlight && w.place !== highlight;
+      marker.setStyle({
+        opacity: dim ? 0.06 : 0.85,
+        fillOpacity: dim ? 0.1 : 0.9,
+      });
+    }
+  }, [highlight, wells, threshold]);
 
   useEffect(() => {
     const map = mapRef.current;
