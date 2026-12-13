@@ -1,10 +1,6 @@
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
-  Droplets,
-  ArrowUp,
-  ArrowDown,
-  Scan,
   Download,
   Map as MapIcon,
   Table2,
@@ -117,39 +113,27 @@ export default function Overview({
     <div className="monitor">
       <div className="figures">
         <div>
-          <span>
-            <Droplets />
-            Wells surveyed
-          </span>
+          <span>Wells surveyed</span>
           <strong>{fmt(wells.length)}</strong>
-          <small>Individual test dates unavailable</small>
+          <small>Test dates unavailable</small>
         </div>
         <div className="alertMetric">
-          <span>
-            <ArrowUp />
-            Above {threshold} µg/L
-          </span>
-          <strong>{percent(high)}</strong>
-          <small>{fmt(high)} wells exceed the threshold</small>
+          <span>Above {threshold} µg/L</span>
+          <strong>{fmt(high)}</strong>
+          <small>{percent(high)} of surveyed wells</small>
         </div>
         <div>
-          <span>
-            <ArrowDown />
-            At or below {threshold} µg/L
-          </span>
+          <span>At or below {threshold} µg/L</span>
           <strong>{fmt(wells.length - high)}</strong>
           <small>{percent(wells.length - high)} of surveyed wells</small>
         </div>
         <div>
-          <span>
-            <Scan />
-            Inspection coverage
-          </span>
+          <span>Wells within reach</span>
           <strong>
             {fmt(plan.greedy)} <em>/ {fmt(high)}</em>
           </strong>
           <small>
-            {percent(plan.greedy, high)} within {radius} m of a test site
+            {percent(plan.greedy, high)} within {radius} m of a proposed site
           </small>
         </div>
       </div>
@@ -264,7 +248,7 @@ export default function Overview({
         </section>
         <section className="distribution">
           <h2>Arsenic distribution</h2>
-          <p>Number of wells by concentration (µg/L)</p>
+          <p>Wells by concentration (µg/L)</p>
           <div className="histogram">
             {distribution.map((bin) => (
               <div key={bin.label}>
@@ -290,8 +274,8 @@ export default function Overview({
               µg/L
             </b>
             <p>
-              Historical arsenic levels cannot establish current drinking-water
-              safety. Confirm access and retest before use.
+              Historical results cannot establish current safety. Confirm access
+              and retest before use.
             </p>
           </div>
         </section>
@@ -305,11 +289,13 @@ export default function Overview({
               value={budget}
               onChange={(e) => change(+e.target.value)}
             >
-              {Array.from(new Set([5, 10, 20, 50, 100,budget])).sort((a,b)=>a-b).map((n) => (
-                <option value={n} key={n}>
-                  {n} inspections
-                </option>
-              ))}
+              {Array.from(new Set([5, 10, 20, 50, 100, budget]))
+                .sort((a, b) => a - b)
+                .map((n) => (
+                  <option value={n} key={n}>
+                    {n} inspections
+                  </option>
+                ))}
             </select>
           </div>
           <p>
@@ -339,9 +325,7 @@ export default function Overview({
               {Math.abs(gain)}% {gain < 0 ? "less" : "more"} coverage than
               highest density.
             </b>{" "}
-            Greedy selection adds the site that covers the most new wells at
-            each step. Highest density selects the busiest areas even when they
-            overlap.
+            Greedy selection prioritizes new coverage at each step.
           </p>
         </section>
         <section>

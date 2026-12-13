@@ -114,10 +114,10 @@ export function SurveyMap({
       (a, b) => Number(!!a.rank) - Number(!!b.rank),
     )) {
       const marker = L.circleMarker([r.lat, r.lng], {
-        radius: r.rank ? 5.5 : 3,
+        radius: r.rank ? 5 : 2.5,
         weight: r.rank ? 2 : 0.6,
         color: r.rank ? "#14253a" : "#fff",
-        fillColor: r.value > threshold ? "#d85a32" : "#1574bb",
+        fillColor: r.value > threshold ? "#c45833" : "#2868a1",
         fillOpacity: 0.92,
       }).addTo(layer);
       const text = document.createElement("span");

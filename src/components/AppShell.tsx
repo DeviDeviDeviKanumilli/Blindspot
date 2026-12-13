@@ -1,14 +1,5 @@
 import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
-import {
-  Waves,
-  LayoutGrid,
-  MapPinned,
-  History,
-  PanelsTopLeft,
-  Files,
-  MapPin,
-} from "lucide-react";
 import type { Settings } from "../types/aquifer";
 const labels = {
   overview: "Overview",
@@ -17,13 +8,14 @@ const labels = {
   replay: "Replay",
   cards: "Field cards",
 };
-const icons = [LayoutGrid, MapPinned, Files, History, PanelsTopLeft];
 type Page = keyof typeof labels;
 export default function AppShell({
   pages,
+  tools,
   settings,
   set,
 }: {
+  tools: Partial<Record<Page, ReactNode>>;
   pages: Record<Page, ReactNode>;
   settings: Settings;
   set: (s: Settings) => void;
@@ -57,54 +49,70 @@ export default function AppShell({
       <header className="topNav">
         <div className="wrap bar">
           <strong>
-            <Waves size={32} />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 36 36"
+              width="34"
+              height="34"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
+              {[0, 1, 2, 3, 4].map((i) => (
+                <path
+                  key={i}
+                  d="M2 13C10 13 10 4 18 4S26 13 34 13"
+                  transform={`translate(0 ${i * 4.6})`}
+                />
+              ))}
+            </svg>
             Aquifer
           </strong>
 
           <nav className="primary">
-            {keys.map((k, i) => {
-              const Icon = icons[i];
+            {keys.map((k) => {
               return (
                 <a
                   key={k}
                   href={"#" + k}
                   aria-current={page === k ? "page" : undefined}
                 >
-                  <Icon />
                   {labels[k]}
                 </a>
               );
             })}
           </nav>
-          <span className="network">
+          <span className="network" data-online={online}>
             {online ? "Online" : "Offline"}
             {cached ? " · Cached" : ""}
           </span>
         </div>
       </header>
-      <div className="strip">
+      <div className="strip" data-page={page}>
         <div className="wrap bar">
           {page === "overview" && (
             <div className="locationHeading">
               <p>
-                <MapPin size={15} /> Araihazar, Bangladesh{" "}
+                Groundwater survey
                 <a
                   href="https://doi.org/10.1016/j.scitotenv.2013.12.049"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Original survey 2000–01
+                  2000–01 ↗
                 </a>
               </p>
-              <h1>Groundwater overview</h1>
+              <h1>Araihazar, Bangladesh</h1>
             </div>
           )}
-          {page !== "overview" && (
-            <a className="counter" href="#replay">
-              {workspace.plans.filter((p) => p.status === "suspended").length}{" "}
-              suspended household plans
-            </a>
-          )}
+          {tools[page]}
+          {page !== "overview" &&
+            workspace.plans.some((p) => p.status === "suspended") && (
+              <a className="counter" href="#replay">
+                {workspace.plans.filter((p) => p.status === "suspended").length}{" "}
+                suspended household plans
+              </a>
+            )}
           <label>
             Arsenic threshold{" "}
             <select
@@ -123,24 +131,26 @@ export default function AppShell({
               ))}
             </select>
           </label>
-          <label>
-            Search radius{" "}
-            <select
-              value={settings.radius}
-              onChange={(e) =>
-                set({
-                  ...settings,
-                  radius: +e.target.value as Settings["radius"],
-                })
-              }
-            >
-              {[50, 100, 200].map((n) => (
-                <option key={n} value={n}>
-                  {n} m
-                </option>
-              ))}
-            </select>
-          </label>
+          {page !== "cards" && (
+            <label>
+              Search radius{" "}
+              <select
+                value={settings.radius}
+                onChange={(e) =>
+                  set({
+                    ...settings,
+                    radius: +e.target.value as Settings["radius"],
+                  })
+                }
+              >
+                {[50, 100, 200].map((n) => (
+                  <option key={n} value={n}>
+                    {n} m
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </div>
       <main
