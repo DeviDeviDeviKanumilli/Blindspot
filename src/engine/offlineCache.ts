@@ -23,6 +23,10 @@ export const REQUIRED_LAZY_DATASET_PREFIXES = [
   "bgs_national",
   "bgs_mandari",
   "eawag_global",
+  "gemstat_gw",
+  "kh_wellmap",
+  "vn_rrd",
+  "mx_lagunera",
 ] as const;
 
 function normalizePathname(raw: string): string {

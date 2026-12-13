@@ -8,6 +8,10 @@ import indiaMeta from "./transitions.json";
 import usgsMeta from "./usgs_wqp_meta.json";
 import caGamaMeta from "./ca_gama_meta.json";
 import eawagMeta from "./eawag_global_meta.json";
+import gemstatMeta from "./gemstat_gw_meta.json";
+import khMeta from "./kh_wellmap_meta.json";
+import vnMeta from "./vn_rrd_meta.json";
+import mxMeta from "./mx_lagunera_meta.json";
 
 export type DatasetCategory =
   | "historical_lab"
@@ -29,6 +33,10 @@ export type MapDatasetId =
   | "pk-punjab-2724"
   | "bd-bgs-mandari"
   | "bd-bgs-national"
+  | "kh-wellmap-2010"
+  | "vn-rrd-2011"
+  | "mx-comarca-lagunera"
+  | "global-gemstat-gw"
   | "us-ca-gama"
   | "us-usgs-wqp"
   | "global-eawag-2020";
@@ -347,6 +355,118 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
     supportedModes: ["kit_calibration"],
     disabledOptimizationReason:
       "Paired validation dataset is used for field-kit diagnostic reliability analysis, not spatial well-switching optimization.",
+  },
+  {
+    id: "kh-wellmap-2010",
+    name: "Cambodia National WellMap — Arsenic Subset (MRD / UNICEF / RDI)",
+    shortName: "Cambodia WellMap (2010)",
+    country: "Cambodia",
+    region: "24 Provinces nationwide (Mekong & Tonle Sap basins)",
+    category: "historical_field_kit",
+    categoryLabel: "Historical national well archive (mixed kit/DWQI)",
+    provenanceUrl: khMeta.source_url,
+    citation: khMeta.citation,
+    license: khMeta.license,
+    recordCount: khMeta.retained_records,
+    method: "field_kit",
+    instrument: khMeta.instrument,
+    availableAnalytes: [
+      `Arsenic (µg/L; ${khMeta.retained_records.toLocaleString()} valid geolocated records of ${khMeta.raw_geojson_features.toLocaleString()} WellMap features)`,
+    ],
+    collectionDatePrecision: "Historical test dates recorded per entry (2006–2010 archive)",
+    geographicPrecision: `${khMeta.well_level_database_coords.toLocaleString()} well-level DATABASE coords + ${khMeta.village_centroid_phum_coords.toLocaleString()} PHUM COORD village centroids (UTM 48N → WGS84)`,
+    limitations: [
+      khMeta.censoring_note,
+      khMeta.disabled_optimization_reason,
+      "3,335 records have village-centroid ('PHUM COORD') precision and must never be treated as individual well GPS coordinates.",
+    ],
+    supportedModes: ["map", "regional_summary"],
+    disabledOptimizationReason: khMeta.disabled_optimization_reason,
+    regionLabel: "Province",
+  },
+  {
+    id: "vn-rrd-2011",
+    name: "Vietnam Red River Delta Survey (Winkel et al. 2011, PNAS / Eawag)",
+    shortName: "Vietnam Red River Delta",
+    country: "Vietnam",
+    region: "16 Red River Delta Provinces",
+    category: "historical_lab",
+    categoryLabel: "Historical regional laboratory survey",
+    provenanceUrl: vnMeta.doi,
+    citation: vnMeta.citation,
+    license: vnMeta.license,
+    recordCount: vnMeta.retained_wells,
+    method: "lab",
+    instrument: vnMeta.instrument,
+    availableAnalytes: ["Arsenic (µg/L)", "Depth (m)", "Iron (mg/L)", "Manganese (mg/L)", "pH"],
+    collectionDatePrecision: `Survey dates (${vnMeta.date_range.join(" to ")}; mix of exact dates and month-year labels)`,
+    geographicPrecision: "GPS per well (512 wells; median 3,201 m nearest-neighbor spacing; 0 within 200 m)",
+    limitations: [
+      vnMeta.spatial_density_assessment.reason,
+      "Historical 2005–2007 survey; unsuitable for current household drinking-water decisions.",
+    ],
+    supportedModes: ["map", "regional_summary"],
+    disabledOptimizationReason: vnMeta.spatial_density_assessment.reason,
+    regionLabel: "Province",
+  },
+  {
+    id: "mx-comarca-lagunera",
+    name: "Comarca Lagunera, Mexico — Arsenic & Fluoride Network (Zenodo 23424291)",
+    shortName: "Comarca Lagunera, Mexico",
+    country: "Mexico",
+    region: "Comarca Lagunera aquifer (Coahuila / Durango)",
+    category: "regional_monitoring",
+    categoryLabel: "Aquifer monitoring-network design survey",
+    provenanceUrl: mxMeta.doi,
+    citation: mxMeta.citation,
+    license: mxMeta.license,
+    recordCount: mxMeta.retained_wells,
+    method: "lab",
+    instrument: mxMeta.instrument,
+    availableAnalytes: ["Arsenic (µg/L)", "Fluoride (mg/L)", "Water use", "Multicriteria priority weight (αw)"],
+    collectionDatePrecision: "Aquifer monitoring snapshot (no individual collection dates in Zenodo workbook)",
+    geographicPrecision: "UTM WGS84 Zone 13N converted to WGS84 (median 1,541 m spacing; 21 wells within 50 m of GEMStat Mexico stations — kept distinct by namespace)",
+    limitations: [
+      mxMeta.methodology_comparison_note,
+      `58 public-supply and 58 agricultural wells (97.4% > 10 µg/L; 35.3% > 50 µg/L; ${mxMeta.threshold_counts_ug_l.fluoride_above_1_5_mg_l} with Fluoride > 1.5 mg/L).`,
+    ],
+    supportedModes: ["map", "regional_summary"],
+    disabledOptimizationReason: mxMeta.methodology_comparison_note,
+    regionLabel: "Water use",
+  },
+  {
+    id: "global-gemstat-gw",
+    name: "UNEP GEMS/Water GFQA v3 — Groundwater Arsenic (16 Countries)",
+    shortName: "UNEP GEMStat (16 Countries)",
+    country: "16 Countries (Mexico & Europe)",
+    region: "16 countries with open groundwater arsenic records (1990–2023)",
+    category: "regional_monitoring",
+    categoryLabel: "Multi-country groundwater monitoring stations",
+    provenanceUrl: gemstatMeta.doi,
+    citation: gemstatMeta.citation,
+    license: gemstatMeta.license,
+    recordCount: gemstatMeta.retained_groundwater_stations,
+    method: "lab",
+    instrument: gemstatMeta.instrument,
+    availableAnalytes: [
+      `Arsenic (As-Tot / As-Dis in mg/l normalized to µg/L; ${gemstatMeta.retained_groundwater_measurements.toLocaleString()} tests across ${gemstatMeta.retained_groundwater_stations.toLocaleString()} stations; ${gemstatMeta.non_detect_measurements.toLocaleString()} censored non-detects)`,
+    ],
+    collectionDatePrecision: `Exact sample dates (${gemstatMeta.date_range.join(" to ")})`,
+    geographicPrecision: "National groundwater monitoring station coordinates (strictly filtered from 492,999 all-water-type rows to 30,671 groundwater rows across 16 countries — NOT the 42-country surface-water footprint)",
+    limitations: [
+      gemstatMeta.censoring_policy,
+      gemstatMeta.disabled_optimization_reason,
+      "Analysis Method Code is '0' (unspecified) across all 30,671 open groundwater records; 21 Mexican stations overlap within 50 m of Comarca Lagunera and remain separated by namespace.",
+    ],
+    supportedModes: ["map", "regional_summary", "temporal_replay"],
+    disabledOptimizationReason: gemstatMeta.disabled_optimization_reason,
+    regionLabel: "Country",
+    temporalSummary: {
+      multiDateWells: gemstatMeta.multi_date_stations,
+      totalMeasurements: gemstatMeta.retained_groundwater_measurements,
+      crossings10: gemstatMeta.temporal_crossings["10"],
+      crossings50: gemstatMeta.temporal_crossings["50"],
+    },
   },
   {
     id: "in-cgwb-2024",
@@ -875,6 +995,284 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
         secondary: "Aggregated 1 km² multi-study pixel mean (Podgorski & Berg 2020)",
       });
     }
+  } else if (id === "kh-wellmap-2010") {
+    const mod = await import("./kh_wellmap.json");
+    const rows = mod.default as [
+      number | string,
+      number,
+      number,
+      number,
+      string,
+      number,
+      number,
+      string,
+    ][];
+    for (const [wdbId, lat, lon, asVal, province, isPhum, isRdi, dt] of rows) {
+      const source_id = `KH-${wdbId}`;
+      sources.push({
+        source_id,
+        external_id: String(wdbId),
+        namespace: "kh-wellmap-2010",
+        country: "Cambodia",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: isPhum ? "village_centroid" : "database_utm48n",
+        source_type: "drinking_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "km",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-as`,
+        source_id,
+        analyte: "arsenic",
+        value: +asVal,
+        original_unit: "ug/L",
+        normalized_ug_l: +asVal,
+        collection_date: dt || "",
+        method: isRdi ? "institutional" : "field_kit",
+        verification_status: "pending_review",
+        dataset_id: "kh-wellmap-2010",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      metaById.set(source_id, {
+        place: province,
+        collectionDate: dt || undefined,
+        wellType: isPhum
+          ? "Village centroid (PHUM COORD — approximate)"
+          : isRdi
+            ? "RDI DWQI well record"
+            : "UNICEF / WellMap record",
+        secondary: `${province} · ${isRdi ? "RDI DWQI" : "UNICEF/WellMap"} · ${isPhum ? "Village centroid" : "Database GPS"}`,
+      });
+    }
+  } else if (id === "vn-rrd-2011") {
+    const mod = await import("./vn_rrd.json");
+    const rows = mod.default as [
+      string,
+      number,
+      number,
+      number,
+      number,
+      string,
+      string,
+      string,
+      number | null,
+      number | null,
+      number | null,
+      number | null,
+      string,
+    ][];
+    for (const [
+      pid,
+      lat,
+      lon,
+      valOrDl,
+      isCens,
+      province,
+      district,
+      dt,
+      depthM,
+      fe,
+      mn,
+      ph,
+      qual,
+    ] of rows) {
+      const source_id = `VN-${pid}`;
+      const censored = isCens === 1;
+      sources.push({
+        source_id,
+        external_id: pid,
+        namespace: "vn-rrd-2011",
+        country: "Vietnam",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "reported GPS coordinates (historical survey)",
+        source_type: "drinking_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "vi",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-lab`,
+        source_id,
+        analyte: "arsenic",
+        value: +valOrDl,
+        original_unit: "ug/L",
+        normalized_ug_l: censored ? Number.NaN : +valOrDl,
+        collection_date: dt || "",
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "vn-rrd-winkel-2011",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+        qualifier: qual || (censored ? "<" : "="),
+        censored,
+        detection_limit_ug_l: censored ? +valOrDl : null,
+      });
+      const parts = [district ? `${district}, ${province}` : province];
+      if (depthM != null) parts.push(`Depth ${depthM} m`);
+      if (fe != null) parts.push(`Fe ${fe} mg/L`);
+      if (mn != null) parts.push(`Mn ${mn} mg/L`);
+      if (ph != null) parts.push(`pH ${ph}`);
+      metaById.set(source_id, {
+        place: province,
+        censored,
+        depth: depthM != null ? `${depthM} m` : undefined,
+        collectionDate: dt || undefined,
+        secondary: parts.join(" · "),
+      });
+    }
+  } else if (id === "mx-comarca-lagunera") {
+    const mod = await import("./mx_lagunera.json");
+    const rows = mod.default as [
+      string,
+      number,
+      number,
+      number,
+      number,
+      string,
+      string,
+      number | null,
+      number | null,
+      number | null,
+    ][];
+    for (const [
+      wid,
+      lat,
+      lon,
+      asUg,
+      fMg,
+      waterUse,
+      priority,
+      alphaNorm,
+      asRank,
+      asfRank,
+    ] of rows) {
+      const source_id = `MX-${wid}`;
+      sources.push({
+        source_id,
+        external_id: wid,
+        namespace: "mx-comarca-lagunera",
+        country: "Mexico",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "UTM WGS84 Zone 13N converted to WGS84",
+        source_type:
+          waterUse === "Public supply" ? "drinking_well" : "monitoring_well",
+        ownership: waterUse === "Public supply" ? "public" : "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "es",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-lab`,
+        source_id,
+        analyte: "arsenic",
+        value: +asUg,
+        original_unit: "ug/L",
+        normalized_ug_l: +asUg,
+        collection_date: "",
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "mx-comarca-lagunera-23424291",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      metaById.set(source_id, {
+        place: waterUse,
+        wellType: `${waterUse} well`,
+        secondary: `F ${fMg} mg/L · Priority ${priority}${alphaNorm != null ? ` (α=${alphaNorm})` : ""}${asRank != null ? ` · As_Opt #${asRank}` : ""}${asfRank != null ? ` / AsF_Opt #${asfRank}` : ""}`,
+      });
+    }
+  } else if (id === "global-gemstat-gw") {
+    const mod = await import("./gemstat_gw.json");
+    const rows = mod.default as [
+      string,
+      number,
+      number,
+      number | null,
+      number,
+      string,
+      string,
+      number,
+      number,
+      string,
+      string,
+      string,
+      number | null,
+    ][];
+    for (const [
+      sid,
+      lat,
+      lon,
+      valOrDl,
+      isCens,
+      country,
+      latestDate,
+      datesN,
+      crossed10,
+      param,
+      qualifier,
+      origUnit,
+      origVal,
+    ] of rows) {
+      const source_id = `GEMS-${sid}`;
+      const censored = isCens === 1;
+      const numericNorm = valOrDl ?? Number.NaN;
+      const numericOrig = (origVal ?? valOrDl) ?? Number.NaN;
+      sources.push({
+        source_id,
+        external_id: sid,
+        namespace: "unep-gemstat-v3",
+        country,
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "GEMStat national groundwater station coordinates",
+        source_type: "monitoring_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "en",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-${latestDate}`,
+        source_id,
+        analyte: "arsenic",
+        value: numericOrig,
+        original_unit: origUnit || "mg/l",
+        normalized_ug_l: censored ? Number.NaN : numericNorm,
+        collection_date: latestDate,
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "unep-gemstat-gfqa-v3-gw",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+        qualifier: qualifier || (censored ? "<" : "="),
+        censored,
+        detection_limit_ug_l: censored ? valOrDl : null,
+      });
+      metaById.set(source_id, {
+        place: country,
+        censored,
+        wellType: `Groundwater station (${param})`,
+        collectionDate: latestDate,
+        sampleDatesCount: datesN,
+        crossed10: crossed10 === 1,
+        secondary: `${country} · ${param} · ${datesN} sample date(s)${crossed10 ? " · Crossed 10 µg/L" : ""}`,
+      });
+    }
   }
 
   const loaded: LoadedDataset = {
@@ -896,4 +1294,8 @@ export {
   usgsMeta,
   caGamaMeta,
   eawagMeta,
+  gemstatMeta,
+  khMeta,
+  vnMeta,
+  mxMeta,
 };

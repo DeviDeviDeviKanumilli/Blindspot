@@ -43,6 +43,10 @@ const HISTORICAL_PREFIXES = [
   "CA-",
   "USGS-",
   "EAWAG-",
+  "GEMS-",
+  "KH-",
+  "VN-",
+  "MX-",
 ];
 
 export function isHistoricalSource(source: Pick<WaterSource, "source_id" | "data_scope">): boolean {

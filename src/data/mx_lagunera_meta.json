@@ -1,0 +1,69 @@
+{
+  "dataset_id": "mx-comarca-lagunera-23424291",
+  "title": "Comarca Lagunera, Mexico \u2014 Groundwater Arsenic & Fluoride Monitoring Network (Zenodo 23424291)",
+  "citation": "Supplementary Material (2025): Optimal design of groundwater quality monitoring network using a multicriteria prioritization approach for toxicologically important trace elements (Arsenic and Fluoride). Zenodo. https://doi.org/10.5281/zenodo.23424291",
+  "doi": "https://doi.org/10.5281/zenodo.23424291",
+  "concept_doi": "https://doi.org/10.5281/zenodo.20357021",
+  "source_url": "https://zenodo.org/records/23424291",
+  "license": "CC BY 4.0",
+  "method": "lab",
+  "instrument": "Laboratory groundwater Arsenic (\u00b5g/L) & Fluoride (mg/L) survey; UTM WGS84 Zone 13N converted to WGS84",
+  "source_unit": "ug/L",
+  "retained_wells": 116,
+  "wells_by_water_use": {
+    "Public supply": 58,
+    "Agricultural": 58
+  },
+  "wells_by_priority": {
+    "Medium": 57,
+    "Low": 31,
+    "High": 28
+  },
+  "threshold_counts_ug_l": {
+    "at_or_below_10": 3,
+    "above_10": 113,
+    "above_50": 41,
+    "pct_above_10": 97.4,
+    "pct_above_50": 35.3,
+    "fluoride_above_1_5_mg_l": 30
+  },
+  "variance_reduction_milestones": {
+    "0": {
+      "as_opt_var": 929.0,
+      "as_adv_var": 929.0,
+      "asf_opt_var": 1858.0,
+      "asf_adv_var": 1858.0
+    },
+    "5": {
+      "as_opt_var": 859.04,
+      "as_adv_var": 913.29,
+      "asf_opt_var": 1769.33,
+      "asf_adv_var": 1828.56
+    },
+    "10": {
+      "as_opt_var": 813.52,
+      "as_adv_var": 896.76,
+      "asf_opt_var": 1702.23,
+      "asf_adv_var": 1791.08
+    },
+    "20": {
+      "as_opt_var": 756.23,
+      "as_adv_var": 882.12,
+      "asf_opt_var": 1604.21,
+      "asf_adv_var": 1747.67
+    },
+    "50": {
+      "as_opt_var": 696.48,
+      "as_adv_var": 814.58,
+      "asf_opt_var": 1466.35,
+      "asf_adv_var": 1646.83
+    }
+  },
+  "methodology_comparison_note": "The source paper optimizes regional kriging variance reduction across As + F + water-use priority weights (geostatistical monitoring-network design), whereas Aquifer optimizes neighborhood straight-line coverage of contaminated wells. Because median inter-well spacing is 1,541 m (0 within 100 m; 58 agricultural + 58 public supply) and 97.4% exceed 10 ug/L, household well-switching optimization is inapplicable and disabled; multicriteria monitoring priority weights and variance-reduction ranks are preserved per well.",
+  "spatial_density_assessment": {
+    "median_nearest_neighbor_m": 1541.1,
+    "within_100m_count": 0,
+    "within_200m_count": 4,
+    "supports_neighborhood_optimization": false
+  }
+}

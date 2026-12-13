@@ -3,6 +3,7 @@ import transitions from "../data/transitions.json";
 import hsPaired from "../data/hs_paired_validation.json";
 import caGamaMeta from "../data/ca_gama_meta.json";
 import usgsMeta from "../data/usgs_wqp_meta.json";
+import gemstatMeta from "../data/gemstat_gw_meta.json";
 import { useState } from "react";
 import { matchIndia } from "../engine/replay";
 import type { Settings, InvalidationReport } from "../types/aquifer";
@@ -364,8 +365,8 @@ export default function Replay({ settings }: { settings: Settings }) {
       </div>
       <div className="sheet queue" style={{ marginBottom: 18 }}>
         <div className="head">
-          <h2>United States multi-year temporal threshold crossings</h2>
-          <span>Threshold: {settings.threshold} µg/L (US EPA MCL = 10 µg/L)</span>
+          <h2>Multi-year temporal threshold crossings (US &amp; UNEP GEMStat)</h2>
+          <span>Threshold: {settings.threshold} µg/L (WHO / US EPA = 10 µg/L)</span>
         </div>
         <div className="readout" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", marginBottom: 12 }}>
           <div>
@@ -391,6 +392,18 @@ export default function Replay({ settings }: { settings: Settings }) {
             between consecutive determinate observations (of{" "}
             {usgsMeta.multi_date_wells} multi-date NWIS wells, 2018–2025) ·{" "}
             <a href="#map/us-usgs-wqp">Explore USGS WQX 3.0 ↗</a>
+          </div>
+          <div>
+            <strong>
+              {settings.threshold === 50
+                ? gemstatMeta.temporal_crossings["50"].any_consecutive
+                : gemstatMeta.temporal_crossings["10"].any_consecutive}
+            </strong>
+            UNEP GEMStat groundwater stations crossing {settings.threshold} µg/L
+            between consecutive determinate observations (of{" "}
+            {gemstatMeta.multi_date_stations.toLocaleString()} multi-date
+            stations across {gemstatMeta.country_count} countries, 1990–2023) ·{" "}
+            <a href="#map/global-gemstat-gw">Explore GEMStat ↗</a>
           </div>
         </div>
         <p className="notice" style={{ margin: 0 }}>

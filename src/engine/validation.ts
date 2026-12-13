@@ -54,6 +54,10 @@ const RESERVED_HISTORICAL_PREFIXES = [
   "CA-",
   "USGS-",
   "EAWAG-",
+  "GEMS-",
+  "KH-",
+  "VN-",
+  "MX-",
 ];
 
 export function createRowSchema(now = Date.now(), allowDemo = false) {

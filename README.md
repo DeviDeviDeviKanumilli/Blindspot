@@ -24,7 +24,7 @@ For offline verification, run `npm run build` and `npm run preview`, open the pr
 ## Field workflow
 
 1. **Explore (`/` / `#map`)**: Opens directly on the interactive survey map with cluster rings, adaptive inspection drawers, search (arrow keys + Enter, Escape to dismiss), and automatic offline coordinate-grid fallback when map tiles are unavailable.
-2. **Dataset selector**: Switch between **Araihazar (6,595 · Lab)**, **Northern Punjab, Pakistan (20,575 · Field kit)**, **Mandari Village (236 · Lab)**, **Bangladesh National BGS (3,534 · Regional)**, **California GAMA & DDW (16,669 · Untreated public-supply & monitoring)**, **USGS WQX 3.0 (1,997 · Monitoring)**, **Eawag Global Synthesis (56,190 · 1 km² pixels)**, and **Local imports (Pending-measurement screening only; `DEMO-` excluded; clearly distinguished from operational intervention eligibility)**. Only scientifically applicable modes are enabled per dataset.
+2. **Dataset selector**: Switch between **11 map-capable international datasets across 22 countries + global 1 km² synthesis** — **Araihazar (6,595 · Lab)**, **Northern Punjab, Pakistan (20,575 · Field kit)**, **Mandari Village (236 · Lab)**, **Bangladesh National BGS (3,534 · Regional)**, **Cambodia WellMap (41,957 · Mixed kit/DWQI)**, **Vietnam Red River Delta (512 · Lab)**, **Comarca Lagunera, Mexico (116 · Lab As+F)**, **UNEP GEMStat (3,216 stations · 16 countries)**, **California GAMA & DDW (16,669 · Untreated public-supply & monitoring)**, **USGS WQX 3.0 (1,997 · Monitoring)**, **Eawag Global Synthesis (56,190 · 1 km² pixels)** — plus **Local imports (Pending-measurement screening only; `DEMO-` excluded; clearly distinguished from operational intervention eligibility)**. Only scientifically applicable modes are enabled per dataset.
 3. **Import (`#ingest`)**: Starts empty (no fictional `SAMPLE-` rows in the operational intake form). Ingest CSV, GeoJSON Point FeatureCollections, manual entries, English PNG/JPEG lab sheets, or single-page PDFs (all processed locally on device). Requires a stable dataset/organization namespace (`requireNamespace: true`) to prevent cross-survey ID collisions, carries optional `sample_event_id` through CSV/GeoJSON parsing, editing, and persistence to distinguish independent replicate samples from duplicate imports, and lets users set country/region, source type (`drinking_well` vs `monitoring_well`), and location precision. Approving commits a human-reviewed transcription as **`pending_review`** — it does not authenticate laboratory provenance.
 4. **Review & validation (`#replay` & `#replay/india`)**:
    - **India CGWB 2024**: Precomputed aggregate seasonal transitions across 2,007 uniquely matched monitoring stations (load CSV locally for row-level replay in Field review; `#replay/india` retains the paired station-history inspector).
@@ -32,21 +32,25 @@ For offline verification, run `npm run build` and `npm run preview`, open the pr
    - **Field-kit reliability vs lab assay (`HydroShare Dataset 1`, n = 943)**: Confusion matrices, sensitivity/specificity/FNR/FPR/PPV/NPV, and conditional laboratory exceedance probabilities with Wilson 95% confidence intervals.
 5. **Field cards (`#cards`)**: Generate A4 (2-up) or A5 (1-up) printable cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations are explicitly labeled **`Draft · Unreviewed translation`**.
 
-## Unified international dataset registry & reproducibility
+## Unified international dataset registry & reproducibility (13 Validated Datasets, 22 Countries + Global Synthesis)
 
-All nine datasets share one normalized schema and metadata registry (`src/data/registry.ts`). Heavy datasets (`pk_2724.json`, `bgs_national.json`, `bgs_mandari.json`, `ca_gama.json`, `usgs_wqp.json`, `eawag_global.json`) are dynamically code-split and lazy-loaded on demand while remaining precached for offline PWA use.
+All 13 datasets share one normalized schema and metadata registry (`src/data/registry.ts`). Heavy datasets (`pk_2724`, `bgs_national`, `bgs_mandari`, `kh_wellmap`, `vn_rrd`, `mx_lagunera`, `gemstat_gw`, `ca_gama`, `usgs_wqp`, `eawag_global`) are dynamically code-split and lazy-loaded on demand while remaining precached for offline PWA use.
 
 | Dataset | Coverage | Retained records | Method | License / Attribution | Supported modes |
 |---|---|---:|---|---|---|
 | Araihazar (`Dataset2.csv`) | Bangladesh | 6,595 | Historical lab | CC BY 4.0 (Jameel 2021, HydroShare) | Map, spatial optimization, village summary |
 | Northern Punjab (`2724-3` xlsx) | Pakistan | 20,575 | Historical field kit (ITS Econo Quick) | CC-BY-SA-4.0 (Mushtaq et al. 2022, EarthChem) | Map, spatial optimization |
-| Mandari Village | Bangladesh | 236 | Historical lab (+ Arsenator) | BGS/DPHE WC/00/19 acknowledgement | Map, spatial optimization |
+| Mandari Village | Bangladesh | 236 | Historical lab (`DL=30 µg/L`) + Arsenator | BGS/DPHE WC/00/19 acknowledgement | Map, spatial optimization (`50 µg/L` valid; `0` at `10 µg/L`) |
 | BGS National Survey | Bangladesh | 3,534 (61 districts) | Historical lab (`1,105 < DL`) | BGS/DPHE WC/00/19 acknowledgement | Map, district summary (**local optimization disabled**) |
+| Cambodia WellMap (2010) | Cambodia | 41,957 (24 provinces) | Mixed UNICEF kits + RDI DWQI (`3,335` centroids flagged) | CC-BY-4.0 (Open Development Cambodia) | Map, province summary (**local switching disabled**) |
+| Vietnam Red River Delta | Vietnam | 512 (16 provinces) | Historical ICP-MS lab (Winkel et al. 2011) | PNAS / Eawag Open Research | Map, province summary (**local switching disabled**) |
+| Comarca Lagunera | Mexico | 116 (Coahuila/Durango) | Lab As + Fluoride monitoring design (`αw` weights) | CC BY 4.0 (Zenodo `23424291`) | Map, water-use summary (**local switching disabled**) |
+| UNEP GEMStat GFQA v3 | 16 Countries (MX + Europe) | 3,216 stations (30,671 tests) | Groundwater lab monitoring (`17,310 < DL`, `mg/l` preserved) | CC BY 4.0 (Zenodo `18459694`) | Map, country summary, temporal crossings (**local switching disabled**) |
 | California GAMA & DDW | United States (CA) | 16,669 wells (109,103 tests) | Lab (untreated Municipal/Domestic/Monitoring; censoring preserved) | No Restrictions on Public Use (CA SWRCB) | Map, county summary, temporal crossings (**local switching disabled**) |
 | USGS WQX 3.0 (NWIS) | United States (CA, NV, ME) | 1,997 wells (2,899 tests) | Lab (monitoring/observation wells) | U.S. Gov Public Domain (17 U.S.C. § 105) | Map, county summary, temporal crossings (**local switching disabled**) |
 | Eawag Global Synthesis | Global | 56,190 `1 km²` pixels | 1 km² pixel-averaged compilation | CC0 1.0 Public Domain (Podgorski & Berg 2020) | Map, macro-region summary (**NOT individual wells; switching disabled**) |
-| Araihazar Paired (`Dataset1.csv`) | Bangladesh | 943 pairs | Paired field kit & lab | CC BY 4.0 (Jameel 2021, HydroShare) | Field-kit reliability / calibration |
-| CGWB 2024 Monitoring | India | 2,007 pairs | Institutional monitoring stations | Aggregate bundled; CSV loaded locally | Temporal monsoon replay |
+| Araihazar Paired (`Dataset1.csv`) | Bangladesh | 943 pairs | Paired field kit & lab | CC BY 4.0 (Jameel 2021, HydroShare) | Field-kit reliability & held-out lab confirmation (`#replay`) |
+| CGWB 2024 Monitoring | India | 2,007 pairs | Institutional monitoring stations | Aggregate bundled; CSV loaded locally | Temporal monsoon replay (`#replay` & `#replay/india`) |
 
 ### Preprocessing scripts
 
@@ -58,7 +62,12 @@ python3 scripts/preprocess_bgs.py path/to/bgs_national.csv path/to/bgs_mandari.c
 python3 scripts/preprocess_ca_gama.py path/to/ca_gama_ddw_2010_2019_as.csv path/to/ca_gama_program_as.csv
 python3 scripts/preprocess_usgs_wqp.py path/to/wqp_us_2018_2025.csv
 python3 scripts/preprocess_eawag.py path/to/eawag/data.zip
+python3 scripts/preprocess_gemstat.py path/to/GFQA_v3.zip
+python3 scripts/preprocess_cambodia.py path/to/well-location-cambodia.geojson
+python3 scripts/preprocess_vietnam.py path/to/database_rrd_vietnam.xls
+python3 scripts/preprocess_mexico_lagunera.py path/to/Dataset_WRENG7711_revised.xlsx
 python3 scripts/india_summary.py path/to/CGWB_Groundwater_Quality_2024_Cleaned.csv
+python3 scripts/run_validation_experiments.py --dataset1 path/to/Dataset1.csv
 ```
 
 ### Dataset reconciliation & exclusion notes
@@ -134,7 +143,7 @@ Key conditional laboratory exceedance rates (Wilson 95% CIs):
 - **Authority hierarchy** (verified): `lab` (4) > `institutional` (3) > `field_kit` (2) > `user_entry` (1) > `pending_review` (0).
 - **Conflict resolution policy**: Pending low results and newer lower-authority low results never clear higher-authority verified exceedances. Furthermore, a lower-authority elevated reading occurring on or after an authoritative verified low reading (for example, verified `lab = 5 µg/L` → verified `field_kit = 100 µg/L` → verified `field_kit = 5 µg/L`) remains an **unresolved elevated conflict** and cannot be silently erased by a subsequent lower-authority low reading; only a strictly newer verified measurement of equal or higher authority than the top verified tier (e.g., a newer verified `lab` result) resolves it. Equal-authority same-date ties resolve conservatively (higher concentration wins) and flag conflict.
 - **Freshness policy**: Default **365 days** (configurable `180 / 365 / 730` days; explicitly a demonstration policy assumption, not a universal retesting interval). Unknown, historical, seasonal-only, invalid, expired, and future dates cannot authorize plans; future dates are rejected on ingest and quarantined by the engine. Startup and lifecycle (`visibilitychange`, `focus`, periodic check) freshness reassessment is serialized on the same async queue as settings updates so background checks never race with transactional settings changes.
-- **Invalidation, transactional settings & offline cache readiness**: Pure `planBatch` and `planReevaluation` functions execute inside single atomic Dexie transactions. Settings changes use `updateSettingsTransactionally()`, committing settings (`db.appState`), plan updates, and tasks together so displayed policy settings can never diverge from stored plans if a transaction fails. Offline readiness checks verify the active service worker, current-release shell JS/CSS assets, bundled OCR/font assets, and all 6 lazy-loaded dataset chunks (`pk_2724`, `ca_gama`, `usgs_wqp`, `bgs_national`, `bgs_mandari`, `eawag_global`). Missing/approximate/non-demo-synthetic demand coordinates suspend plans (`unresolved_location`). Suspended plans never silently reactivate. Replacement candidates stay `pending` (`access_verified: false`).
+- **Invalidation, transactional settings & offline cache readiness**: Pure `planBatch` and `planReevaluation` functions execute inside single atomic Dexie transactions. Settings changes use `updateSettingsTransactionally()`, committing settings (`db.appState`), plan updates, and tasks together so displayed policy settings can never diverge from stored plans if a transaction fails. Offline readiness checks verify the active service worker, current-release shell JS/CSS assets, bundled OCR/font assets, and all 10 lazy-loaded dataset chunks (`pk_2724`, `ca_gama`, `usgs_wqp`, `bgs_national`, `bgs_mandari`, `eawag_global`, `gemstat_gw`, `kh_wellmap`, `vn_rrd`, `mx_lagunera`). Missing/approximate/non-demo-synthetic demand coordinates suspend plans (`unresolved_location`). Suspended plans never silently reactivate. Replacement candidates stay `pending` (`access_verified: false`).
 
 ## Local storage, governance limitations, licenses, and AI disclosure
 

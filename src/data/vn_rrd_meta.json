@@ -1,0 +1,51 @@
+{
+  "dataset_id": "vn-rrd-winkel-2011",
+  "title": "Vietnam Red River Delta Groundwater Arsenic Survey (Winkel et al. 2011, PNAS / Eawag)",
+  "citation": "Winkel, L. H. E., Trang, P. T. K., Lan, V. M., Stengel, C., Amini, M., Ha, N. T., Viet, P. H., & Berg, M. (2011). Arsenic pollution of groundwater in Vietnam exacerbated by deep aquifer exploitation for more than a century. PNAS, 108(4), 1246\u20131251.",
+  "doi": "https://doi.org/10.1073/pnas.1011915108",
+  "source_url": "https://www.eawag.ch/en/department/wut/main-focus/contaminant-hydrology/groundwater-pollution-red-river-deltavietnam/",
+  "license": "PNAS Supporting Dataset / Eawag Open Research Distribution (citation required)",
+  "method": "lab",
+  "instrument": "Eawag / CETASD ICP-MS laboratory groundwater assay (\u00b5g/L)",
+  "source_unit": "ug/L",
+  "retained_wells": 512,
+  "excluded_invalid": 0,
+  "censored_count": 0,
+  "province_count": 16,
+  "provinces": {
+    "Ha Tay": 65,
+    "Thai Binh": 53,
+    "Hai Duong": 47,
+    "Hanoi": 45,
+    "Nam Dinh": 44,
+    "Hung Yen": 42,
+    "Bac Ninh": 40,
+    "Hai Phong": 32,
+    "Phu Tho": 31,
+    "Ha Nam": 29,
+    "Vinh Phuc": 29,
+    "Bac Giang": 17,
+    "Thai Nguyen": 15,
+    "Quang Ninh": 10,
+    "Ninh Binh": 9,
+    "Hoa Binh": 4
+  },
+  "date_range": [
+    "2005-05",
+    "2007-01-16"
+  ],
+  "threshold_counts_ug_l": {
+    "at_or_below_10": 379,
+    "above_10": 133,
+    "above_50": 55,
+    "pct_above_10": 26.0,
+    "pct_above_50": 10.7
+  },
+  "spatial_density_assessment": {
+    "median_nearest_neighbor_m": 3201.3,
+    "within_100m_count": 0,
+    "within_200m_count": 0,
+    "supports_neighborhood_optimization": false,
+    "reason": "Delta-wide regional survey (512 wells across Red River Delta; median 3,201 m spacing, 0 wells within 200 m). Neighborhood well-switching optimization is scientifically inapplicable and disabled."
+  }
+}

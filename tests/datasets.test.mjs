@@ -248,3 +248,64 @@ test("Eawag global arsenic synthesis (CC0 1.0) retains 56,190 1 km² pixels and 
   assert.match(meta.license, /CC0 1\.0/);
   assert.match(meta.aggregation_warning, /NOT an individual well/i);
 });
+
+test("UNEP GEMStat GFQA v3 strictly filters to 3,216 groundwater stations across 16 countries (CC BY 4.0) with mg/l->ug/L censoring", () => {
+  const rows = readJson("src/data/gemstat_gw.json");
+  const meta = readJson("src/data/gemstat_gw_meta.json");
+
+  assert.equal(rows.length, 3216);
+  assert.equal(meta.retained_groundwater_stations, 3216);
+  assert.equal(meta.retained_groundwater_measurements, 30671);
+  assert.equal(meta.country_count, 16);
+  assert.equal(meta.stations_by_country.Mexico, 2151);
+  assert.equal(meta.non_detect_measurements, 17310);
+  assert.equal(meta.latest_station_thresholds_ug_l.indeterminate_10, 11);
+  assert.equal(meta.temporal_crossings["10"].any_consecutive, 568);
+  assert.equal(meta.supports_neighborhood_optimization, false);
+  assert.match(meta.license, /CC BY 4\.0/);
+  // Verify original mg/l value preserved separately from normalized ug/L
+  const detRow = rows.find((r) => r[4] === 0 && r[3] > 0);
+  assert.equal(detRow[11], "mg/l");
+  assert.ok(Math.abs(detRow[12] * 1000 - detRow[3]) < 0.01);
+});
+
+test("Cambodia National WellMap (CC-BY-4.0) retains 41,957 valid arsenic records, isolates 3,335 PHUM village centroids, and disables local switching", () => {
+  const rows = readJson("src/data/kh_wellmap.json");
+  const meta = readJson("src/data/kh_wellmap_meta.json");
+
+  assert.equal(rows.length, 41957);
+  assert.equal(meta.raw_geojson_features, 59759);
+  assert.equal(meta.well_level_database_coords, 38622);
+  assert.equal(meta.village_centroid_phum_coords, 3335);
+  assert.equal(meta.threshold_counts_ug_l.above_10, 15042);
+  assert.equal(meta.threshold_counts_ug_l.above_50, 9038);
+  assert.equal(meta.supports_neighborhood_optimization, false);
+  assert.equal(meta.license, "CC-BY-4.0");
+});
+
+test("Vietnam Red River Delta (Winkel et al. 2011 PNAS) retains 512 ICP-MS wells across 16 provinces and disables local switching", () => {
+  const rows = readJson("src/data/vn_rrd.json");
+  const meta = readJson("src/data/vn_rrd_meta.json");
+
+  assert.equal(rows.length, 512);
+  assert.equal(meta.province_count, 16);
+  assert.equal(meta.threshold_counts_ug_l.above_10, 133);
+  assert.equal(meta.threshold_counts_ug_l.above_50, 55);
+  assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, false);
+  assert.ok(meta.spatial_density_assessment.median_nearest_neighbor_m > 3000);
+});
+
+test("Mexico Comarca Lagunera (Zenodo 23424291, CC BY 4.0) retains 116 wells with As/F, UTM13N->WGS84 coords, and variance-reduction milestones", () => {
+  const rows = readJson("src/data/mx_lagunera.json");
+  const meta = readJson("src/data/mx_lagunera_meta.json");
+
+  assert.equal(rows.length, 116);
+  assert.equal(meta.wells_by_water_use["Public supply"], 58);
+  assert.equal(meta.wells_by_water_use["Agricultural"], 58);
+  assert.equal(meta.threshold_counts_ug_l.above_10, 113);
+  assert.equal(meta.threshold_counts_ug_l.above_50, 41);
+  assert.equal(meta.threshold_counts_ug_l.fluoride_above_1_5_mg_l, 30);
+  assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, false);
+  assert.match(meta.license, /CC BY 4\.0/);
+  assert.ok(rows.every((r) => r[1] > 24 && r[1] < 27 && r[2] > -105 && r[2] < -102));
+});

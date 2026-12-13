@@ -1,0 +1,99 @@
+{
+  "dataset_id": "unep-gemstat-gfqa-v3-gw",
+  "title": "UNEP GEMS/Water Global Freshwater Quality Archive v3 \u2014 Groundwater Arsenic (16 Countries, 1990\u20132023)",
+  "citation": "UNEP GEMS/Water Data Centre (2025). Global Freshwater Quality Archive (GFQA) v3. Zenodo. https://doi.org/10.5281/zenodo.18459694",
+  "doi": "https://doi.org/10.5281/zenodo.18459694",
+  "source_url": "https://zenodo.org/records/18459694",
+  "license": "CC BY 4.0 (UNEP GEMS/Water OPEN data policy)",
+  "method": "lab",
+  "instrument": "National groundwater laboratory monitoring (As-Tot / As-Dis; GEMStat method code 0 = unspecified)",
+  "censoring_policy": "Original values/limits in mg/l are preserved separately from normalized ug/L (1 mg/l = 1000 ug/L). Censored '<' non-detects preserve positive detection limits without zero substitution; observations with DL > threshold or missing/zero DL are classified as 'indeterminate' and excluded from exceedance denominators. Temporal crossings count transitions between consecutive determinate observations.",
+  "raw_arsenic_rows_all_water_types": 492999,
+  "excluded_non_groundwater_rows": 462328,
+  "excluded_invalid_or_unit": 0,
+  "retained_groundwater_measurements": 30671,
+  "retained_groundwater_stations": 3216,
+  "country_count": 16,
+  "stations_by_country": {
+    "Mexico": 2151,
+    "Italy": 394,
+    "France": 300,
+    "Latvia": 65,
+    "Croatia": 63,
+    "Denmark": 52,
+    "Switzerland": 51,
+    "Greece": 49,
+    "Bulgaria": 25,
+    "Belgium": 20,
+    "Ireland": 19,
+    "Slovakia": 15,
+    "Cyprus": 5,
+    "Sweden": 4,
+    "Estonia": 2,
+    "Slovenia": 1
+  },
+  "measurements_by_country": {
+    "Mexico": 13396,
+    "France": 6967,
+    "Italy": 3558,
+    "Croatia": 1788,
+    "Latvia": 1494,
+    "Switzerland": 1185,
+    "Ireland": 773,
+    "Belgium": 427,
+    "Denmark": 337,
+    "Slovakia": 259,
+    "Bulgaria": 208,
+    "Cyprus": 146,
+    "Greece": 71,
+    "Sweden": 42,
+    "Slovenia": 18,
+    "Estonia": 2
+  },
+  "parameter_counts": {
+    "As-Tot": 20313,
+    "As-Dis": 10358
+  },
+  "data_quality_counts": {
+    "Fair": 27337,
+    "Pending review": 15,
+    "Unknown": 3319
+  },
+  "analysis_method_codes": {
+    "0": 30671
+  },
+  "non_detect_measurements": 17310,
+  "indeterminate_observations": {
+    "10": 14,
+    "50": 14
+  },
+  "date_range": [
+    "1990-10-23",
+    "2023-12-29"
+  ],
+  "multi_date_stations": 2491,
+  "temporal_crossings": {
+    "10": {
+      "first_to_last_up": 215,
+      "first_to_last_down": 65,
+      "any_consecutive": 568
+    },
+    "50": {
+      "first_to_last_up": 51,
+      "first_to_last_down": 41,
+      "any_consecutive": 172
+    }
+  },
+  "latest_station_thresholds_ug_l": {
+    "at_or_below_10": 2396,
+    "above_10": 809,
+    "indeterminate_10": 11,
+    "determinate_pct_above_10": 25.2,
+    "at_or_below_50": 2999,
+    "above_50": 206,
+    "indeterminate_50": 11,
+    "determinate_pct_above_50": 6.4
+  },
+  "supports_neighborhood_optimization": false,
+  "disabled_optimization_reason": "National groundwater monitoring stations across 16 countries (Mexico + 15 European countries), not dense village drinking-well networks. Household switching optimization is disabled in favor of country exceedance summaries and multi-decade temporal threshold crossings."
+}

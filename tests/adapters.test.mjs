@@ -305,3 +305,110 @@ with zipfile.ZipFile(xlsx_path, 'w') as zf:
     assert.equal(rows[1][4], 100);
   });
 });
+
+test("UNEP GEMStat adapter filters out rivers, preserves mg/l original values, and classifies high-DL non-detects as indeterminate", () => {
+  withTmpDir((outDir) => {
+    const zipPath = path.join(outDir, "gfqa_sample.zip");
+    execFileSync(
+      PYTHON,
+      [
+        "-c",
+        `
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as zf:
+    zf.writestr("GEMStat_station_metadata.csv",
+        "GEMS Station Number;Country Name;Water Type;Latitude;Longitude\\n"
+        "GW001;Mexico;Groundwater station;25.5;-103.4\\n"
+        "GW002;France;Groundwater station;48.8;2.3\\n"
+        "RV001;Brazil;River station;-3.1;-60.0\\n"
+    )
+    zf.writestr("Arsenic.csv",
+        "GEMS Station Number;Sample Date;Parameter Code;Analysis Method Code;Value Flags;Value;Unit;Data Quality\\n"
+        "GW001;2020-01-10;As-Tot;0;;0.025;mg/l;Fair\\n"
+        "GW001;2021-01-10;As-Tot;0;<;0.002;mg/l;Fair\\n"
+        "GW002;2022-05-01;As-Dis;0;<;0.02;mg/l;Fair\\n"
+        "RV001;2022-05-01;As-Tot;0;;0.05;mg/l;Fair\\n"
+    )
+`,
+        zipPath,
+      ],
+      { stdio: "pipe" },
+    );
+
+    execFileSync(
+      PYTHON,
+      [
+        path.join(ROOT, "scripts", "preprocess_gemstat.py"),
+        zipPath,
+        "--output-dir",
+        outDir,
+      ],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+
+    const rows = JSON.parse(fs.readFileSync(path.join(outDir, "gemstat_gw.json"), "utf8"));
+    const meta = JSON.parse(fs.readFileSync(path.join(outDir, "gemstat_gw_meta.json"), "utf8"));
+    assert.equal(meta.retained_groundwater_stations, 2);
+    assert.equal(meta.excluded_non_groundwater_rows, 1);
+    assert.equal(meta.country_count, 2);
+    // GW001 crossed 10 ug/L downward (25 -> <2); GW002 (<20 ug/L) is indeterminate at 10 ug/L
+    assert.equal(meta.temporal_crossings["10"].first_to_last_down, 1);
+    assert.equal(meta.latest_station_thresholds_ug_l.indeterminate_10, 1);
+    const gw1 = rows.find((r) => r[0] === "GW001");
+    assert.equal(gw1[3], 2);
+    assert.equal(gw1[4], 1);
+    assert.equal(gw1[11], "mg/l");
+    assert.equal(gw1[12], 0.002);
+  });
+});
+
+test("Cambodia WellMap adapter converts UTM 48N, excludes missing arsenic, and flags PHUM COORD village centroids", () => {
+  withTmpDir((outDir) => {
+    const geoPath = path.join(outDir, "kh_sample.geojson");
+    fs.writeFileSync(
+      geoPath,
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [494022, 1326178] },
+            properties: { WDB_ID: 1, PROVINCE: "Kandal", WGS_E: 494022, WGS_N: 1326178, COORD_SRC: "DATABASE", "water qual": "UNICEF Arsenic Database", "water qu_9": 75.0, "water qu_2": "27-Feb-08" },
+          },
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [500000, 1330000] },
+            properties: { WDB_ID: 2, PROVINCE: "Prey Veng", WGS_E: 500000, WGS_N: 1330000, COORD_SRC: "PHUM COORD", "water qual": "RDI DWQI Database", "water qu_9": 5.0, "water qu_2": "01-Mar-08" },
+          },
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [495000, 1327000] },
+            properties: { WDB_ID: 3, PROVINCE: "Kandal", WGS_E: 495000, WGS_N: 1327000, COORD_SRC: "DATABASE", "water qual": "TSRWSSP", "water qu_9": null },
+          },
+        ],
+      }),
+    );
+
+    execFileSync(
+      PYTHON,
+      [
+        path.join(ROOT, "scripts", "preprocess_cambodia.py"),
+        geoPath,
+        "--output-dir",
+        outDir,
+      ],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+
+    const rows = JSON.parse(fs.readFileSync(path.join(outDir, "kh_wellmap.json"), "utf8"));
+    const meta = JSON.parse(fs.readFileSync(path.join(outDir, "kh_wellmap_meta.json"), "utf8"));
+    assert.equal(meta.raw_geojson_features, 3);
+    assert.equal(meta.retained_records, 2);
+    assert.equal(meta.excluded_no_arsenic, 1);
+    assert.equal(meta.well_level_database_coords, 1);
+    assert.equal(meta.village_centroid_phum_coords, 1);
+    assert.equal(rows[0][5], 0); // DATABASE
+    assert.equal(rows[1][5], 1); // PHUM COORD centroid flagged!
+    assert.ok(rows[0][1] > 11 && rows[0][1] < 13 && rows[0][2] > 104 && rows[0][2] < 106);
+  });
+});

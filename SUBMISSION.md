@@ -15,7 +15,7 @@ Aquifer is an **offline fieldwork prototype** that helps groundwater-testing tea
 
 Aquifer does **not** establish current drinking-water safety, claim demonstrated exposure reductions or households served, provide multi-device cloud synchronization, implement real-world household plan creation, laboratory chain-of-custody authentication, or supervisory plan approval workflows, or claim a newly invented optimization algorithm.
 
-## Cross-dataset empirical validation (9 real datasets, global coverage)
+## Cross-dataset empirical validation (13 real datasets across 22 countries + global synthesis)
 
 - **Araihazar, Bangladesh (HydroShare Dataset 2, Lab, CC BY 4.0, 6,595 geolocated wells / 6,561 unique coords)**:
   - At `100 m`, `20` inspections, candidates `<= 10 µg/L`:
@@ -36,6 +36,14 @@ Aquifer does **not** establish current drinking-water safety, claim demonstrated
   - Preserves original measured values/units separately from normalized `µg/L` concentrations and keeps qualifiers (`=`, `<`, `ND`, `S`) and detection limits without zero substitution (`131` indeterminate observations at `10 µg/L`, `92` latest indeterminate wells; determinate exceedance **7.3%** [`1,218 / 16,577`]). Distinguishes `14,175` Municipal & `2,073` Domestic supply wells from `222` Monitoring & `181` Irrigation wells. Across `10,956` multi-date Municipal wells (untreated raw groundwater), **895** crossed the `10 µg/L` EPA MCL between consecutive determinate observations (excluding indeterminate non-detects; `12.4%–15.4%` annual raw-water exceedance, 2010–2019). Local handpump switching disabled; raw well levels do not equate to treated tap water.
 - **USGS Water Quality Portal WQX 3.0 (CA/NV/ME, 2018–2025, US Public Domain, 1,997 monitoring wells, 2,899 strict groundwater tests)**:
   - Excludes 197 non-groundwater and 6 QC-contaminated rows, preserves original measured values/units and all 256 `Censoring Level` detection limits without zero substitution, attributes same-day status strictly to the selected observation, and tracks **396** multi-date NWIS monitoring wells (**6** crossing `10 µg/L` between consecutive determinate observations; **14.6%** latest determinate exceedance). Local switching disabled (median 1,904 m spacing; monitoring wells only).
+- **UNEP GEMS/Water GFQA v3 (Zenodo `18459694`, CC BY 4.0, 3,216 groundwater stations across 16 countries, 30,671 tests, 1990–2023)**:
+  - Filtered strictly to `Water Type == "Groundwater station"` (excluding 462,328 river/lake/reservoir rows; explicitly reporting 16-country groundwater coverage rather than the archive's 42-country surface footprint). Preserves original `mg/l` values/limits and `17,310` `<` non-detects (`11` indeterminate latest stations; **25.2%** latest determinate exceedance > `10 µg/L`). Across **2,491** multi-date stations, **568** crossed `10 µg/L` (**172** crossed `50 µg/L`) between consecutive determinate observations. Local switching disabled.
+- **Cambodia National WellMap 2010 (Open Development Cambodia, CC-BY-4.0, 41,957 valid arsenic records of 59,759 features across 24 provinces)**:
+  - Converts UTM 48N→WGS84, distinguishes `34,021` UNICEF field-kit and `6,970` RDI DWQI records (`15,042` [35.9%] > `10 µg/L`, `9,038` [21.5%] > `50 µg/L`), and explicitly flags `3,335` village-centroid (`PHUM COORD`) records. Local switching disabled; province summaries enabled.
+- **Vietnam Red River Delta (Winkel et al. 2011, *PNAS* / Eawag, 512 ICP-MS laboratory wells across 16 provinces, 2005–2007)**:
+  - `133` (26.0%) > `10 µg/L`, `55` (10.7%) > `50 µg/L`. Median spacing is **3,201 m** (`0` wells within 200 m) -> local switching explicitly disabled.
+- **Mexico Comarca Lagunera (Zenodo `23424291`, CC BY 4.0, 116 wells: 58 public supply, 58 agricultural)**:
+  - `113` (97.4%) > `10 µg/L`, `41` (35.3%) > `50 µg/L`, `30` with Fluoride > `1.5 mg/L`; preserves multicriteria priority weights (`αw`) and kriging variance-reduction network ranks (`21` wells within 50 m of GEMStat Mexico stations remain separated by namespace). Local switching disabled (median 1,541 m spacing).
 - **Eawag Global Groundwater Arsenic Synthesis (Podgorski & Berg 2020, *Science*, CC0 1.0 Public Domain, 56,190 `1 km²` pixels)**:
   - Macro-regional global context (`10,737` [19.1%] > `10 µg/L`; South Asia 31.8%, South America 29.5%, East/SE Asia 26.5%). Strictly labeled as `1 km²` pixel averages (NOT individual wells) with local switching disabled.
 - **Isolated fictional invalidation demo + Offline PWA + Local OCR + Multilingual cards**:

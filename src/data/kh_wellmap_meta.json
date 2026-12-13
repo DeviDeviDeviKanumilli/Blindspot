@@ -1,0 +1,39 @@
+{
+  "dataset_id": "kh-wellmap-2010",
+  "title": "Cambodia National WellMap \u2014 Groundwater Arsenic Subset (MRD / UNICEF / RDI, 2010)",
+  "citation": "Ministry of Rural Development (MRD) Cambodia, World Bank WSP, UNICEF, and RDI-Cambodia (2010). Well locations in Cambodia (2010), via Open Development Cambodia.",
+  "source_url": "https://data.opendevelopmentcambodia.net/dataset/well-locations-in-cambodia-2010",
+  "license": "CC-BY-4.0",
+  "method": "field_kit",
+  "instrument": "Mixed institutional archive: UNICEF Arsenic Database field kits (34,021) + RDI DWQI Database (6,970) + TSRWSSP/World Vision (966)",
+  "source_unit": "ug/L",
+  "censoring_note": "18,478 records report 0 ug/L (field-kit/reporting zero convention, NOT proven absence of arsenic). GeoJSON attribute 'water qu_9' is verified as Arsenic (ug/L): sole numeric analyte in UNICEF Arsenic Database and reproduces Mekong floodplain hotspots in Kandal (31.8% >50), Kampong Cham (27.3%), and Prey Veng (11.0%).",
+  "raw_geojson_features": 59759,
+  "excluded_no_arsenic": 17685,
+  "excluded_invalid_coords": 117,
+  "retained_records": 41957,
+  "unique_utm_coord_pairs": 39227,
+  "well_level_database_coords": 38622,
+  "village_centroid_phum_coords": 3335,
+  "coord_source_counts": {
+    "DATABASE": 38622,
+    "PHUM COORD": 3335
+  },
+  "source_database_counts": {
+    "RDI DWQI Database": 6970,
+    "TSRWSSP Well Database": 924,
+    "UNICEF Arsenic Database": 34021,
+    "World Vision Hard Copies": 42
+  },
+  "province_count": 19,
+  "threshold_counts_ug_l": {
+    "recorded_zero": 18478,
+    "at_or_below_10": 26915,
+    "above_10": 15042,
+    "above_50": 9038,
+    "pct_above_10": 35.9,
+    "pct_above_50": 21.5
+  },
+  "supports_neighborhood_optimization": false,
+  "disabled_optimization_reason": "National composite archive combining UNICEF field kits, RDI DWQI, and 3,335 village-centroid ('PHUM COORD') records with mixed coordinate precision across 24 provinces. Local handpump switching optimization is disabled by default; province-level exceedance summaries are enabled."
+}
