@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { getManifest } from "workbox-build";
 import {
   evaluateOfflineCacheEntries,
   REQUIRED_LAZY_DATASET_PREFIXES,
@@ -13,8 +14,10 @@ const scriptPath = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(scriptPath), "..");
 const PRECACHE_ASSET_EXTENSIONS = new Set([".js", ".mjs", ".css", ".json"]);
 const OFFLINE_DATASET_EXTENSIONS = new Set([".csv", ".md", ".txt"]);
+const WORKBOX_MAX_FILE_SIZE = 8_000_000;
+const HASHED_ASSET_PATH = /^assets\//;
 
-function readPrecacheUrls(serviceWorkerText) {
+function readPrecacheEntries(serviceWorkerText) {
   const source = ts.createSourceFile(
     "sw.js",
     serviceWorkerText,
@@ -29,7 +32,7 @@ function readPrecacheUrls(serviceWorkerText) {
     );
   }
 
-  let urls;
+  let entries;
   let invalidManifest = false;
   function visit(node) {
     if (
@@ -37,32 +40,47 @@ function readPrecacheUrls(serviceWorkerText) {
       ts.isPropertyAccessExpression(node.expression) &&
       node.expression.name.text === "precacheAndRoute"
     ) {
-      if (urls) {
+      if (entries) {
         invalidManifest = true;
       } else {
         const manifest = node.arguments[0];
         if (!manifest || !ts.isArrayLiteralExpression(manifest)) {
           invalidManifest = true;
         } else {
-          urls = manifest.elements.map((entry) => {
+          entries = manifest.elements.map((entry) => {
             if (!ts.isObjectLiteralExpression(entry)) return undefined;
-            const urlProperty = entry.properties.find(
+            const propertyFor = (name) => entry.properties.find(
               (property) =>
                 ts.isPropertyAssignment(property) &&
                 (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
-                property.name.text === "url",
+                property.name.text === name,
             );
+            const urlProperty = propertyFor("url");
+            const revisionProperty = propertyFor("revision");
             if (
               !urlProperty ||
               !ts.isPropertyAssignment(urlProperty) ||
               (!ts.isStringLiteral(urlProperty.initializer) &&
-                !ts.isNoSubstitutionTemplateLiteral(urlProperty.initializer))
+                !ts.isNoSubstitutionTemplateLiteral(urlProperty.initializer)) ||
+              !revisionProperty ||
+              !ts.isPropertyAssignment(revisionProperty)
             ) {
               return undefined;
             }
-            return urlProperty.initializer.text;
+            const revision = revisionProperty.initializer;
+            if (
+              !ts.isStringLiteral(revision) &&
+              !ts.isNoSubstitutionTemplateLiteral(revision) &&
+              revision.kind !== ts.SyntaxKind.NullKeyword
+            ) {
+              return undefined;
+            }
+            return {
+              url: urlProperty.initializer.text,
+              revision: revision.kind === ts.SyntaxKind.NullKeyword ? null : revision.text,
+            };
           });
-          if (urls.some((url) => !url)) invalidManifest = true;
+          if (entries.some((entry) => !entry)) invalidManifest = true;
         }
       }
     }
@@ -70,10 +88,10 @@ function readPrecacheUrls(serviceWorkerText) {
   }
   visit(source);
 
-  if (!urls || urls.length === 0 || invalidManifest) {
-    throw new Error("Workbox precache manifest in dist/sw.js contains no URL entries");
+  if (!entries || entries.length === 0 || invalidManifest) {
+    throw new Error("Workbox precache manifest in dist/sw.js contains no valid entries");
   }
-  return urls;
+  return entries;
 }
 
 async function walkFiles(root, relative = "") {
@@ -155,16 +173,28 @@ export async function checkRelease(distDirectory) {
   if (errors.length > 0) return { errors, precacheCount: 0, requiredDatasetCount: 0 };
 
   const serviceWorkerText = await readFile(precacheFile, "utf8");
-  let precacheUrls;
+  let precacheEntries;
   try {
-    precacheUrls = readPrecacheUrls(serviceWorkerText);
+    precacheEntries = readPrecacheEntries(serviceWorkerText);
   } catch (error) {
     errors.push(error.message);
     return { errors, precacheCount: 0, requiredDatasetCount: 0 };
   }
 
+  // Use Workbox's own manifest generator so revision checks follow the same
+  // hashing and no-revision rules as the PWA build plugin.
+  const { manifestEntries: currentManifestEntries } = await getManifest({
+    globDirectory: distRoot,
+    globPatterns: ["**/*"],
+    maximumFileSizeToCacheInBytes: WORKBOX_MAX_FILE_SIZE,
+    dontCacheBustURLsMatching: HASHED_ASSET_PATH,
+  });
+  const currentManifestByUrl = new Map(
+    currentManifestEntries.map(({ url, revision }) => [url, revision]),
+  );
+
   const precacheSet = new Set();
-  for (const url of precacheUrls) {
+  for (const { url, revision } of precacheEntries) {
     const converted = urlToRelativePath(url);
     if (converted.error) {
       errors.push(`Invalid Workbox entry: ${converted.error}`);
@@ -172,6 +202,10 @@ export async function checkRelease(distDirectory) {
     }
     if (!fileSet.has(converted.relative)) {
       errors.push(`Workbox precache entry has no matching build file: ${url}`);
+    } else if (!currentManifestByUrl.has(converted.relative)) {
+      errors.push(`Could not calculate the current Workbox revision for: ${url}`);
+    } else if (currentManifestByUrl.get(converted.relative) !== revision) {
+      errors.push(`Workbox precache entry has a stale revision: ${url}`);
     }
     precacheSet.add(converted.relative);
   }
@@ -234,7 +268,7 @@ export async function checkRelease(distDirectory) {
 
   return {
     errors: [...new Set(errors)],
-    precacheCount: precacheUrls.length,
+    precacheCount: precacheEntries.length,
     requiredDatasetCount: REQUIRED_LAZY_DATASET_PREFIXES.length,
   };
 }
