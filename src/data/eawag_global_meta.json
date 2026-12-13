@@ -1,0 +1,96 @@
+{
+  "dataset_id": "eawag-global-arsenic-2020",
+  "title": "Eawag Global Groundwater Arsenic Synthesis \u2014 1 km\u00b2 Pixel Averages (Podgorski & Berg 2020)",
+  "citation": "Podgorski, J., & Berg, M. (2020). Global threat of arsenic in groundwater. Science, 368(6493), 845-850. https://doi.org/10.1126/science.aba1510; Eawag ERIC Open https://doi.org/10.25678/0001ZT",
+  "doi": "https://doi.org/10.25678/0001ZT",
+  "source_url": "https://opendata.eawag.ch/dataset/global-threat-of-arsenic-in-groundwater",
+  "license": "CC0 1.0 Universal (Public Domain Dedication)",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0",
+  "raw_rows": 56190,
+  "retained_pixels": 56190,
+  "excluded_invalid": 0,
+  "country_utilization_rows": 116,
+  "aggregation_warning": "Each record is a 1 km\u00b2 spatial pixel average compiled from 80+ global studies, NOT an individual well measurement. Do not interpret pixel values as individual drinking-water wells or run local well-switching optimization.",
+  "threshold_counts_ug_l": {
+    "at_or_below_10": 45453,
+    "above_10": 10737,
+    "above_50": 3653
+  },
+  "region_names": [
+    "South Asia",
+    "East & Southeast Asia",
+    "North & Central America",
+    "Europe & Western Eurasia",
+    "South America",
+    "Africa",
+    "Middle East & North Africa",
+    "Oceania",
+    "Other / Global"
+  ],
+  "regional_summary": [
+    {
+      "region": "South Asia",
+      "pixels": 17143,
+      "above_10": 5443,
+      "above_50": 2037,
+      "pct_above_10": 31.8
+    },
+    {
+      "region": "East & Southeast Asia",
+      "pixels": 9865,
+      "above_10": 2612,
+      "above_50": 968,
+      "pct_above_10": 26.5
+    },
+    {
+      "region": "North & Central America",
+      "pixels": 15077,
+      "above_10": 1387,
+      "above_50": 261,
+      "pct_above_10": 9.2
+    },
+    {
+      "region": "Europe & Western Eurasia",
+      "pixels": 10305,
+      "above_10": 535,
+      "above_50": 115,
+      "pct_above_10": 5.2
+    },
+    {
+      "region": "South America",
+      "pixels": 1331,
+      "above_10": 392,
+      "above_50": 211,
+      "pct_above_10": 29.5
+    },
+    {
+      "region": "Africa",
+      "pixels": 1634,
+      "above_10": 246,
+      "above_50": 49,
+      "pct_above_10": 15.1
+    },
+    {
+      "region": "Other / Global",
+      "pixels": 623,
+      "above_10": 124,
+      "above_50": 11,
+      "pct_above_10": 19.9
+    },
+    {
+      "region": "Oceania",
+      "pixels": 141,
+      "above_10": 3,
+      "above_50": 1,
+      "pct_above_10": 2.1
+    },
+    {
+      "region": "Middle East & North Africa",
+      "pixels": 71,
+      "above_10": 1,
+      "above_50": 0,
+      "pct_above_10": 1.4
+    }
+  ],
+  "supports_neighborhood_optimization": false
+}
