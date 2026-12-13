@@ -1,5 +1,8 @@
-import { ClipboardList, CloudRain, Route, RotateCcw, Download } from "lucide-react";
+import { ClipboardList, CloudRain, Route, RotateCcw, Download, FlaskConical } from "lucide-react";
 import transitions from "../data/transitions.json";
+import hsPaired from "../data/hs_paired_validation.json";
+import caGamaMeta from "../data/ca_gama_meta.json";
+import usgsMeta from "../data/usgs_wqp_meta.json";
 import { useState } from "react";
 import { matchIndia } from "../engine/replay";
 import type { Settings, InvalidationReport } from "../types/aquifer";
@@ -358,6 +361,155 @@ export default function Replay({ settings }: { settings: Settings }) {
             </>
           )}
         </aside>
+      </div>
+      <div className="sheet queue" style={{ marginBottom: 18 }}>
+        <div className="head">
+          <h2>United States multi-year temporal threshold crossings</h2>
+          <span>Threshold: {settings.threshold} µg/L (US EPA MCL = 10 µg/L)</span>
+        </div>
+        <div className="readout" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", marginBottom: 12 }}>
+          <div>
+            <strong>
+              {(settings.threshold === 50
+                ? caGamaMeta.temporal_crossings_municipal["50"].any_consecutive
+                : caGamaMeta.temporal_crossings_municipal["10"].any_consecutive
+              ).toLocaleString()}
+            </strong>
+            CA GAMA Municipal wells crossing {settings.threshold} µg/L (of{" "}
+            {caGamaMeta.multi_date_municipal_wells.toLocaleString()} multi-date
+            raw-water public-supply wells) ·{" "}
+            <a href="#map/us-ca-gama">Explore CA GAMA ↗</a>
+          </div>
+          <div>
+            <strong>
+              {settings.threshold === 50
+                ? usgsMeta.temporal_crossings["50"].any_consecutive
+                : usgsMeta.temporal_crossings["10"].any_consecutive}
+            </strong>
+            USGS WQX 3.0 monitoring wells crossing {settings.threshold} µg/L
+            (of {usgsMeta.multi_date_wells} multi-date NWIS wells, 2018–2025) ·{" "}
+            <a href="#map/us-usgs-wqp">Explore USGS WQX 3.0 ↗</a>
+          </div>
+        </div>
+        <p className="notice" style={{ margin: 0 }}>
+          <strong>Important source distinction:</strong> California GAMA/DDW
+          results are <em>untreated ambient groundwater samples</em> (utilities
+          may treat or blend water before tap delivery). USGS WQX 3.0 NWIS wells
+          are <em>monitoring/observation wells</em>, not household drinking
+          wells.
+        </p>
+      </div>
+      <div className="sheet queue" style={{ marginBottom: 18 }}>
+        <div className="head">
+          <h2>
+            <FlaskConical size={18} style={{ verticalAlign: "-3px", marginRight: 6 }} />
+            Field-kit reliability vs laboratory assay (Araihazar, n ={" "}
+            {hsPaired.valid_pairs})
+          </h2>
+          <span>Threshold: {settings.threshold} µg/L</span>
+          <button
+            onClick={() =>
+              csv(
+                "hydroshare-dataset1-kit-calibration",
+                hsPaired.by_kit_category.map((row) => ({
+                  dataset_id: hsPaired.dataset_id,
+                  kit_category_ug_l: row.kit_ug_l,
+                  sample_size: row.n,
+                  lab_median_ug_l: row.lab_median_ug_l,
+                  lab_gt_10_pct: (row.lab_gt_10_rate * 100).toFixed(1),
+                  lab_gt_10_ci95: `${(row.lab_gt_10_ci95[0] * 100).toFixed(1)}%-${(row.lab_gt_10_ci95[1] * 100).toFixed(1)}%`,
+                  lab_gt_50_pct: (row.lab_gt_50_rate * 100).toFixed(1),
+                  lab_gt_50_ci95: `${(row.lab_gt_50_ci95[0] * 100).toFixed(1)}%-${(row.lab_gt_50_ci95[1] * 100).toFixed(1)}%`,
+                  provenance: hsPaired.citation,
+                  license: hsPaired.license,
+                  warning: hsPaired.transferability_warning,
+                })),
+              )
+            }
+          >
+            Export calibration CSV
+          </button>
+        </div>
+        <p className="notice" style={{ margin: "0 0 12px" }}>
+          <strong>Empirical evidence for lab confirmation priority:</strong>{" "}
+          {hsPaired.transferability_warning} ({hsPaired.lab_detection_note})
+        </p>
+        {(() => {
+          const strict =
+            settings.threshold === 50
+              ? hsPaired.thresholds["50"]
+              : hsPaired.thresholds["10"];
+          const inclusive =
+            settings.threshold === 50
+              ? hsPaired.thresholds["50_kit_ge"]
+              : hsPaired.thresholds["10_kit_ge"];
+          const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+          const ci = (arr: number[]) =>
+            `[${(arr[0] * 100).toFixed(1)}%, ${(arr[1] * 100).toFixed(1)}%]`;
+          return (
+            <div style={{ display: "grid", gap: 12 }}>
+              <div className="readout" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+                <div>
+                  <strong>{pct(strict.sensitivity)}</strong>
+                  Sensitivity {ci(strict.sensitivity_ci95)} (TP {strict.tp} / FN {strict.fn})
+                </div>
+                <div>
+                  <strong>{pct(strict.specificity)}</strong>
+                  Specificity {ci(strict.specificity_ci95)} (TN {strict.tn} / FP {strict.fp})
+                </div>
+                <div>
+                  <strong>{pct(strict.fnr)}</strong>
+                  False-negative rate {ci(strict.fnr_ci95)}
+                </div>
+                <div>
+                  <strong>{pct(strict.ppv)} / {pct(strict.npv)}</strong>
+                  PPV / NPV (strict kit &gt; {settings.threshold})
+                </div>
+              </div>
+              <p style={{ fontSize: 13, margin: 0 }}>
+                Boundary sensitivity check (treating kit category{" "}
+                <code>= {settings.threshold} µg/L</code> as positive for lab
+                confirmation): Sensitivity rises to{" "}
+                <strong>{pct(inclusive.sensitivity)}</strong> (FN drops from{" "}
+                {strict.fn} to {inclusive.fn}), while Specificity is{" "}
+                {pct(inclusive.specificity)} (FP {inclusive.fp}). Boundary kit
+                bins are the highest-value candidates for laboratory confirmation.
+              </p>
+              <div className="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Kit bin (µg/L)</th>
+                      <th>n</th>
+                      <th>Lab median (µg/L)</th>
+                      <th>Lab &gt; 10 µg/L (95% CI)</th>
+                      <th>Lab &gt; 50 µg/L (95% CI)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hsPaired.by_kit_category.map((row) => (
+                      <tr key={row.kit_ug_l}>
+                        <td>
+                          <strong>{row.kit_ug_l}</strong>
+                        </td>
+                        <td>{row.n}</td>
+                        <td>{row.lab_median_ug_l}</td>
+                        <td>
+                          {row.lab_gt_10_count} ({pct(row.lab_gt_10_rate)}){" "}
+                          <small>{ci(row.lab_gt_10_ci95)}</small>
+                        </td>
+                        <td>
+                          {row.lab_gt_50_count} ({pct(row.lab_gt_50_rate)}){" "}
+                          <small>{ci(row.lab_gt_50_ci95)}</small>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
       </div>
       <div className="sheet queue">
         <div className="head">

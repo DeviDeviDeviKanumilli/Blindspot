@@ -1,0 +1,221 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { optimize } from "../src/engine/greedyCoverage.ts";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
+
+test("Pakistan EarthChem 2724 (20,575 records) has collision-free positional IDs, exact benchmarks, and fast runtime", () => {
+  const rows = readJson("src/data/pk_2724.json");
+  const meta = readJson("src/data/pk_2724_meta.json");
+
+  assert.equal(rows.length, 20575);
+  assert.equal(meta.retained_records, 20575);
+  assert.equal(meta.excluded_invalid_coords, 3);
+  assert.equal(meta.positional_mismatches, 0);
+  assert.equal(meta.license, "CC-BY-SA-4.0");
+  assert.equal(meta.method, "field_kit");
+  assert.equal(meta.threshold_counts_ug_l.recorded_zero, 14314);
+  assert.equal(meta.threshold_counts_ug_l.above_10, 4405);
+  assert.equal(meta.threshold_counts_ug_l.above_50, 2023);
+
+  const sources = rows.map(([idx, sampleName, lat, lon]) => ({
+    source_id: `PK-R${String(idx).padStart(5, "0")}`,
+    external_id: sampleName,
+    country: "Pakistan",
+    latitude: lat,
+    longitude: lon,
+    location_precision: "gps",
+    source_type: "drinking_well",
+    ownership: "unknown",
+    sharing_status: "unknown",
+    operational_status: "unknown",
+    preferred_language: "ur",
+  }));
+  assert.equal(new Set(sources.map((s) => s.source_id)).size, 20575);
+
+  const measurements = rows.map(([idx, , , , asVal]) => ({
+    measurement_id: `PK-R${String(idx).padStart(5, "0")}-kit`,
+    source_id: `PK-R${String(idx).padStart(5, "0")}`,
+    analyte: "arsenic",
+    value: asVal,
+    original_unit: "ug/L",
+    normalized_ug_l: asVal,
+    collection_date: "",
+    method: "field_kit",
+    verification_status: "pending_review",
+    dataset_id: "earthchem-2724-pakistan-punjab",
+  }));
+
+  const expected = [
+    // [radius, budget, demandThreshold, greedy, density, random_1dp]
+    [100, 20, 10, 1195, 519, 98.2],
+    [100, 20, 50, 722, 208, 31.3],
+    [200, 20, 10, 1956, 195, 212.4],
+    [50, 20, 10, 527, 260, 33.4],
+  ];
+
+  const t0 = performance.now();
+  for (const [radius, budget, demandThreshold, g, d, r] of expected) {
+    const res = optimize(
+      { sources, measurements },
+      budget,
+      { threshold: 10, radius },
+      demandThreshold,
+    );
+    assert.deepEqual(
+      [res.greedy, res.density, +res.random_mean.toFixed(1)],
+      [g, d, r],
+      `Pakistan mismatch at r=${radius}, k=${budget}, demand>${demandThreshold}`,
+    );
+    assert.equal(new Set(res.source_ids).size, res.source_ids.length);
+  }
+  const avgMs = (performance.now() - t0) / expected.length;
+  assert.ok(avgMs < 1500, `Expected <1500ms average Pakistan optimization, got ${avgMs.toFixed(1)}ms`);
+});
+
+test("HydroShare Dataset 1 paired validation has exact confusion matrices, Wilson CIs, and non-transferability warning", () => {
+  const paired = readJson("src/data/hs_paired_validation.json");
+
+  assert.equal(paired.valid_pairs, 943);
+  assert.equal(paired.license, "CC BY 4.0");
+  assert.match(paired.transferability_warning, /Pakistan/i);
+
+  const t10 = paired.thresholds["10"];
+  assert.deepEqual([t10.tp, t10.fn, t10.fp, t10.tn], [716, 21, 22, 184]);
+  assert.equal(t10.sensitivity, 0.9715);
+  assert.equal(t10.specificity, 0.8932);
+
+  const t50 = paired.thresholds["50"];
+  assert.deepEqual([t50.tp, t50.fn, t50.fp, t50.tn], [421, 29, 74, 419]);
+  assert.equal(t50.sensitivity, 0.9356);
+  assert.equal(t50.specificity, 0.8499);
+
+  const cat0 = paired.by_kit_category.find((c) => c.kit_ug_l === 0);
+  const cat10 = paired.by_kit_category.find((c) => c.kit_ug_l === 10);
+  const cat50 = paired.by_kit_category.find((c) => c.kit_ug_l === 50);
+  assert.equal(cat0.n, 143);
+  assert.equal(cat0.lab_gt_10_count, 6);
+  assert.equal(cat10.n, 62);
+  assert.equal(cat10.lab_gt_10_count, 15);
+  assert.equal(cat50.n, 135);
+  assert.equal(cat50.lab_gt_50_count, 26);
+});
+
+test("BGS National Survey (3,534 boreholes) disables neighborhood optimization and preserves censored count & attribution", () => {
+  const rows = readJson("src/data/bgs_national.json");
+  const meta = readJson("src/data/bgs_national_meta.json");
+
+  assert.equal(rows.length, 3534);
+  assert.equal(meta.district_count, 61);
+  assert.equal(meta.censored_below_dl_count, 1105);
+  assert.equal(meta.threshold_counts_ug_l.above_10, 1487);
+  assert.equal(meta.threshold_counts_ug_l.above_50, 881);
+  assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, false);
+  assert.ok(meta.spatial_density_assessment.median_nearest_neighbor_m > 2500);
+  assert.match(meta.citation, /WC\/00\/19/);
+});
+
+test("BGS Mandari Village (236 boreholes) reproduces small-area transferability benchmarks", () => {
+  const rows = readJson("src/data/bgs_mandari.json");
+  const meta = readJson("src/data/bgs_mandari_meta.json");
+
+  assert.equal(rows.length, 236);
+  assert.equal(meta.threshold_counts_ug_l.above_10, 211);
+  assert.equal(meta.threshold_counts_ug_l.above_50, 166);
+  assert.equal(meta.threshold_counts_ug_l.at_or_below_10, 25);
+  assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, true);
+
+  const sources = rows.map(([sid, lat, lon]) => ({
+    source_id: `MND-${sid}`,
+    external_id: sid,
+    country: "Bangladesh",
+    latitude: lat,
+    longitude: lon,
+    location_precision: "gps",
+    source_type: "drinking_well",
+    ownership: "unknown",
+    sharing_status: "unknown",
+    operational_status: "unknown",
+    preferred_language: "bn",
+  }));
+  const measurements = rows.map(([sid, , , asLab]) => ({
+    measurement_id: `MND-${sid}-lab`,
+    source_id: `MND-${sid}`,
+    analyte: "arsenic",
+    value: asLab,
+    original_unit: "ug/L",
+    normalized_ug_l: asLab,
+    collection_date: "",
+    method: "lab",
+    verification_status: "pending_review",
+    dataset_id: "bgs-dphe-mandari-2001",
+  }));
+
+  const expected = [
+    [100, 20, 10, 27, 27, 21.6],
+    [100, 20, 50, 20, 20, 16.0],
+    [200, 5, 10, 48, 42, 21.6],
+    [200, 20, 50, 65, 65, 54.6],
+  ];
+  for (const [radius, budget, demandThreshold, g, d, r] of expected) {
+    const res = optimize(
+      { sources, measurements },
+      budget,
+      { threshold: 10, radius },
+      demandThreshold,
+    );
+    assert.deepEqual(
+      [res.greedy, res.density, +res.random_mean.toFixed(1)],
+      [g, d, r],
+      `Mandari mismatch at r=${radius}, k=${budget}, demand>${demandThreshold}`,
+    );
+  }
+});
+
+test("USGS Water Quality Portal WQX 3.0 excludes non-groundwater/contaminated rows and tracks temporal crossings", () => {
+  const rows = readJson("src/data/usgs_wqp.json");
+  const meta = readJson("src/data/usgs_wqp_meta.json");
+
+  assert.equal(rows.length, 1997);
+  assert.equal(meta.retained_wells, 1997);
+  assert.equal(meta.retained_measurements, 2899);
+  assert.equal(meta.excluded_non_groundwater, 197);
+  assert.equal(meta.excluded_systematic_contamination, 6);
+  assert.equal(meta.multi_date_wells, 396);
+  assert.equal(meta.temporal_crossings["10"].any_consecutive, 6);
+  assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, false);
+  assert.match(meta.license, /Public Domain/i);
+});
+
+test("California GAMA & DDW distinguishes Municipal/Domestic/Monitoring wells, tracks 10-year trends, and disables handpump switching", () => {
+  const rows = readJson("src/data/ca_gama.json");
+  const meta = readJson("src/data/ca_gama_meta.json");
+
+  assert.equal(rows.length, 16567);
+  assert.equal(meta.retained_measurements, 108916);
+  assert.equal(meta.wells_by_category.Municipal, 14126);
+  assert.equal(meta.wells_by_category.Domestic, 2031);
+  assert.equal(meta.wells_by_category.Monitoring, 217);
+  assert.equal(meta.multi_date_municipal_wells, 10936);
+  assert.equal(meta.temporal_crossings_municipal["10"].any_consecutive, 895);
+  assert.equal(meta.annual_municipal_trends_2010_2019.length, 10);
+  assert.equal(meta.supports_neighborhood_optimization, false);
+  assert.match(meta.untreated_water_note, /UNTREATED/i);
+});
+
+test("Eawag global arsenic synthesis (CC0 1.0) retains 56,190 1 km² pixels and disables individual-well switching", () => {
+  const rows = readJson("src/data/eawag_global.json");
+  const meta = readJson("src/data/eawag_global_meta.json");
+
+  assert.equal(rows.length, 56190);
+  assert.equal(meta.retained_pixels, 56190);
+  assert.equal(meta.threshold_counts_ug_l.above_10, 10737);
+  assert.equal(meta.threshold_counts_ug_l.above_50, 3653);
+  assert.equal(meta.supports_neighborhood_optimization, false);
+  assert.match(meta.license, /CC0 1\.0/);
+  assert.match(meta.aggregation_warning, /NOT an individual well/i);
+});

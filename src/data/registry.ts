@@ -1,0 +1,828 @@
+import type { Batch, Measurement, WaterSource } from "../types/aquifer.ts";
+import bdMeta from "./bd_meta.json";
+import pkMeta from "./pk_2724_meta.json";
+import bgsNatMeta from "./bgs_national_meta.json";
+import bgsMandariMeta from "./bgs_mandari_meta.json";
+import hsPaired from "./hs_paired_validation.json";
+import indiaMeta from "./transitions.json";
+import usgsMeta from "./usgs_wqp_meta.json";
+import caGamaMeta from "./ca_gama_meta.json";
+import eawagMeta from "./eawag_global_meta.json";
+
+export type DatasetCategory =
+  | "historical_lab"
+  | "historical_field_kit"
+  | "regional_monitoring"
+  | "public_supply_monitoring"
+  | "global_pixel_synthesis"
+  | "paired_calibration";
+
+export type AnalysisMode =
+  | "map"
+  | "spatial_optimization"
+  | "regional_summary"
+  | "temporal_replay"
+  | "kit_calibration";
+
+export type MapDatasetId =
+  | "bd-araihazar"
+  | "pk-punjab-2724"
+  | "bd-bgs-mandari"
+  | "bd-bgs-national"
+  | "us-ca-gama"
+  | "us-usgs-wqp"
+  | "global-eawag-2020";
+
+export type RegistryDatasetId =
+  | MapDatasetId
+  | "in-cgwb-2024"
+  | "bd-hs-paired";
+
+export interface TemporalSummary {
+  multiDateWells: number;
+  totalMeasurements: number;
+  crossings10: {
+    first_to_last_up: number;
+    first_to_last_down: number;
+    any_consecutive: number;
+  };
+  crossings50: {
+    first_to_last_up: number;
+    first_to_last_down: number;
+    any_consecutive: number;
+  };
+  annualTrends?: Array<{
+    year: number;
+    municipal_wells_tested: number;
+    above_10: number;
+    above_50: number;
+    pct_above_10: number;
+  }>;
+}
+
+export interface DatasetDescriptor {
+  id: RegistryDatasetId;
+  name: string;
+  shortName: string;
+  country: string;
+  region: string;
+  category: DatasetCategory;
+  categoryLabel: string;
+  provenanceUrl: string;
+  citation: string;
+  license: string;
+  licenseUrl?: string;
+  recordCount: number;
+  method:
+    | "lab"
+    | "field_kit"
+    | "paired_kit_and_lab"
+    | "monitoring_aggregate"
+    | "pixel_synthesis";
+  instrument: string;
+  availableAnalytes: string[];
+  collectionDatePrecision: string;
+  geographicPrecision: string;
+  limitations: string[];
+  supportedModes: AnalysisMode[];
+  disabledOptimizationReason?: string;
+  regionLabel?: string;
+  temporalSummary?: TemporalSummary;
+}
+
+export interface WellMeta {
+  place: string;
+  censored?: boolean;
+  depth?: string;
+  secondary?: string;
+  wellType?: string;
+  collectionDate?: string;
+  sampleName?: string;
+  sampleDatesCount?: number;
+  firstValue?: number;
+  crossed10?: boolean;
+  statusNote?: string;
+}
+
+export interface LoadedDataset {
+  descriptor: DatasetDescriptor;
+  batch: Batch;
+  metaById: Map<string, WellMeta>;
+  loadMs: number;
+}
+
+export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
+  {
+    id: "bd-araihazar",
+    name: "Araihazar, Bangladesh (HydroShare Dataset 2)",
+    shortName: "Araihazar, Bangladesh",
+    country: "Bangladesh",
+    region: "Araihazar Upazila, Narayanganj",
+    category: "historical_lab",
+    categoryLabel: "Historical laboratory survey",
+    provenanceUrl: bdMeta.doi,
+    citation: bdMeta.citation,
+    license: bdMeta.license,
+    licenseUrl: bdMeta.license_url,
+    recordCount: bdMeta.retained_wells,
+    method: "lab",
+    instrument: "Laboratory arsenic assay (reported in ppb, 1:1 µg/L)",
+    availableAnalytes: ["Arsenic (ppb)"],
+    collectionDatePrecision:
+      "Unavailable per well (2000–01 survey context; Year column is installation year)",
+    geographicPrecision: "Reported GPS coordinates (32 shared coordinate pairs across 66 wells)",
+    limitations: [
+      "Historical survey only; individual sample collection dates unavailable.",
+      "Ownership, sharing permission, and current operational status are unknown.",
+      "Straight-line proximity does not establish walking distance or safe water access.",
+    ],
+    supportedModes: ["map", "spatial_optimization", "regional_summary"],
+  },
+  {
+    id: "pk-punjab-2724",
+    name: "Northern Punjab, Pakistan (EarthChem 2724)",
+    shortName: "Northern Punjab, Pakistan",
+    country: "Pakistan",
+    region: "Northern Punjab / Ravi floodplain & doabs (215 villages)",
+    category: "historical_field_kit",
+    categoryLabel: "Historical field-kit screening survey",
+    provenanceUrl: pkMeta.doi,
+    citation: pkMeta.citation,
+    license: pkMeta.license,
+    licenseUrl: pkMeta.license_url,
+    recordCount: pkMeta.retained_records,
+    method: "field_kit",
+    instrument: pkMeta.instrument,
+    availableAnalytes: [
+      "Arsenic (field kit µg/L bins)",
+      "Depth (ft)",
+      "EC (µS/cm)",
+      "pH",
+      "NO₃ (mg/L)",
+      "Fe (mg/L)",
+      "SO₄ (mg/L)",
+      "Fluoride (mg/L)",
+    ],
+    collectionDatePrecision: "Absent in source workbook (unknown)",
+    geographicPrecision:
+      "GPS per record (20,575 records; 19,672 distinct coord pairs; 983 repeated collector IDs with differing coords — joined positionally)",
+    limitations: [
+      "Categorical field-kit screening bins (0, 10, 20, 25, 50, 100, 200, 300, 400, 500, 1,000 µg/L) — NOT continuous laboratory measurements.",
+      "Recorded 0 µg/L (14,314 records) reflects visual kit bin 0 and does NOT prove absence of arsenic.",
+      "20,575 geolocated well-test records (19,672 distinct coordinates); do not interpret as 20,575 verified unique physical wells.",
+      "Collection dates and access permissions are unknown; do not transfer Bangladesh kit calibration directly without Pakistan paired lab validation.",
+    ],
+    supportedModes: ["map", "spatial_optimization"],
+  },
+  {
+    id: "bd-bgs-mandari",
+    name: "Mandari Village, Lakshmipur (BGS/DPHE)",
+    shortName: "Mandari Village, Bangladesh",
+    country: "Bangladesh",
+    region: "Mandari Village, Lakshmipur District",
+    category: "historical_lab",
+    categoryLabel: "Historical village laboratory survey",
+    provenanceUrl: bgsMandariMeta.source_url,
+    citation: bgsMandariMeta.citation,
+    license: bgsMandariMeta.license,
+    recordCount: bgsMandariMeta.retained_boreholes,
+    method: "lab",
+    instrument: "BGS/DPHE laboratory assay (µg/L; paired Arsenator also recorded)",
+    availableAnalytes: ["Arsenic lab (µg/L)", "Arsenic Arsenator (µg/L)", "Depth (m)"],
+    collectionDatePrecision: `Exact sample dates (${bgsMandariMeta.date_range.join(" to ")})`,
+    geographicPrecision: "Village borehole GPS (median 75.6 m nearest-neighbor spacing)",
+    limitations: [
+      "Historical 1999 survey — unsuitable for current drinking-water decisions.",
+      "High local contamination (89.4% > 10 µg/L); only 25 candidate boreholes <= 10 µg/L (all censored below lab detection limit), inherently limiting local switching coverage.",
+    ],
+    supportedModes: ["map", "spatial_optimization"],
+  },
+  {
+    id: "bd-bgs-national",
+    name: "Bangladesh National Hydrochemical Survey (BGS/DPHE)",
+    shortName: "Bangladesh National (BGS)",
+    country: "Bangladesh",
+    region: "61 Districts nationwide",
+    category: "regional_monitoring",
+    categoryLabel: "Historical national reconnaissance survey",
+    provenanceUrl: bgsNatMeta.source_url,
+    citation: bgsNatMeta.citation,
+    license: bgsNatMeta.license,
+    recordCount: bgsNatMeta.retained_boreholes,
+    method: "lab",
+    instrument: "BGS/DPHE ICP-AES / AFS laboratory assay (µg/L; 1,105 censored < DL)",
+    availableAnalytes: ["Arsenic (µg/L)", "Iron (mg/L)", "Manganese (mg/L)", "Depth (m)"],
+    collectionDatePrecision: `Exact sample dates (${bgsNatMeta.date_range.join(" to ")})`,
+    geographicPrecision:
+      "National reconnaissance boreholes (median 2,957 m nearest-neighbor spacing; only 7.6% within 100 m)",
+    limitations: [
+      "Neighborhood-level switching optimization (50–200 m) is DISABLED: reconnaissance spacing (~3 km median) cannot support local well-switching claims.",
+      "1,105 of 3,534 boreholes are censored below laboratory detection limits (<0.5 to <6 µg/L).",
+      "Historical 1998–99 survey — for national/district-scale analysis only.",
+    ],
+    supportedModes: ["map", "regional_summary"],
+    disabledOptimizationReason: bgsNatMeta.spatial_density_assessment.reason,
+    regionLabel: "District",
+  },
+  {
+    id: "us-ca-gama",
+    name: "California GAMA & DDW Public-Supply Wells (SWRCB)",
+    shortName: "California GAMA & DDW (US)",
+    country: "United States",
+    region: "California statewide (58 counties; untreated raw groundwater)",
+    category: "public_supply_monitoring",
+    categoryLabel: "Untreated public-supply & GAMA monitoring wells",
+    provenanceUrl: caGamaMeta.source_url,
+    citation: caGamaMeta.citation,
+    license: caGamaMeta.license,
+    recordCount: caGamaMeta.retained_wells,
+    method: "lab",
+    instrument: caGamaMeta.instrument,
+    availableAnalytes: [
+      "Arsenic (µg/L; 108,916 lab tests across 16,567 wells; 34,677 non-detects)",
+    ],
+    collectionDatePrecision: `Exact sample dates (${caGamaMeta.date_range.join(" to ")})`,
+    geographicPrecision:
+      "Statewide public-supply & monitoring well coordinates (14,126 Municipal, 2,031 Domestic, 217 Monitoring, 175 Irrigation, 18 Other)",
+    limitations: [
+      caGamaMeta.untreated_water_note,
+      caGamaMeta.disabled_optimization_reason,
+      "DDW datastore covers 2010–2019 (104,076 retained measurements) and GAMA program covers 2002–2024 (4,840 measurements); the 2020–present DDW CKAN datastore table was empty at query time.",
+    ],
+    supportedModes: ["map", "regional_summary", "temporal_replay"],
+    disabledOptimizationReason: caGamaMeta.disabled_optimization_reason,
+    regionLabel: "County",
+    temporalSummary: {
+      multiDateWells: caGamaMeta.multi_date_wells,
+      totalMeasurements: caGamaMeta.retained_measurements,
+      crossings10: caGamaMeta.temporal_crossings_all_wells["10"],
+      crossings50: caGamaMeta.temporal_crossings_all_wells["50"],
+      annualTrends: caGamaMeta.annual_municipal_trends_2010_2019,
+    },
+  },
+  {
+    id: "us-usgs-wqp",
+    name: "USGS Water Quality Portal WQX 3.0 (CA, NV, ME)",
+    shortName: "USGS WQX 3.0 (US)",
+    country: "United States",
+    region: "California, Nevada, and Maine NWIS groundwater wells (2018–2025)",
+    category: "regional_monitoring",
+    categoryLabel: "USGS NWIS groundwater monitoring wells (WQX 3.0)",
+    provenanceUrl: usgsMeta.source_url,
+    citation: usgsMeta.citation,
+    license: usgsMeta.license,
+    recordCount: usgsMeta.retained_wells,
+    method: "lab",
+    instrument: usgsMeta.instrument,
+    availableAnalytes: [
+      "Arsenic (µg/L; 2,899 strict Groundwater lab results across 1,997 wells; 256 non-detects)",
+    ],
+    collectionDatePrecision: `Exact sample dates (${usgsMeta.date_range.join(" to ")})`,
+    geographicPrecision:
+      "USGS NWIS well coordinates (NAD83 standardized; median 1,904 m spacing; 197 non-groundwater & 6 QC-contaminated rows excluded)",
+    limitations: [
+      usgsMeta.spatial_density_assessment.reason,
+      "USGS NWIS wells are monitoring/observation/mixed wells — NOT verified household drinking-water wells.",
+      "Includes 585 provisional USGS measurements alongside 2,314 accepted records (labeled per record).",
+    ],
+    supportedModes: ["map", "regional_summary", "temporal_replay"],
+    disabledOptimizationReason: usgsMeta.spatial_density_assessment.reason,
+    regionLabel: "County, State",
+    temporalSummary: {
+      multiDateWells: usgsMeta.multi_date_wells,
+      totalMeasurements: usgsMeta.retained_measurements,
+      crossings10: usgsMeta.temporal_crossings["10"],
+      crossings50: usgsMeta.temporal_crossings["50"],
+    },
+  },
+  {
+    id: "global-eawag-2020",
+    name: "Eawag Global Groundwater Arsenic Synthesis (1 km² Pixels)",
+    shortName: "Eawag Global (1 km² pixels)",
+    country: "Global",
+    region: "Worldwide 1 km² pixel-averaged synthesis (Podgorski & Berg 2020)",
+    category: "global_pixel_synthesis",
+    categoryLabel: "Aggregated 1 km² global pixel synthesis (NOT individual wells)",
+    provenanceUrl: eawagMeta.doi,
+    citation: eawagMeta.citation,
+    license: eawagMeta.license,
+    licenseUrl: eawagMeta.license_url,
+    recordCount: eawagMeta.retained_pixels,
+    method: "pixel_synthesis",
+    instrument: "1 km² spatially averaged multi-study compilation (ppb)",
+    availableAnalytes: ["1 km² Pixel-Averaged Arsenic (ppb)"],
+    collectionDatePrecision: "Multi-decade global compilation (no per-pixel test date)",
+    geographicPrecision: "1 km² grid-cell centroids (NOT individual well locations)",
+    limitations: [
+      eawagMeta.aggregation_warning,
+      "Macro-region counts use bounding-box geographic groupings for summary display only.",
+    ],
+    supportedModes: ["map", "regional_summary"],
+    disabledOptimizationReason: eawagMeta.aggregation_warning,
+    regionLabel: "Macro-region",
+  },
+  {
+    id: "bd-hs-paired",
+    name: "Araihazar Paired Field-Kit vs Lab (HydroShare Dataset 1)",
+    shortName: "Araihazar Kit vs Lab",
+    country: "Bangladesh",
+    region: "Araihazar Upazila",
+    category: "paired_calibration",
+    categoryLabel: "Paired analytical validation dataset",
+    provenanceUrl: hsPaired.doi,
+    citation: hsPaired.citation,
+    license: hsPaired.license,
+    licenseUrl: hsPaired.license_url,
+    recordCount: hsPaired.valid_pairs,
+    method: "paired_kit_and_lab",
+    instrument: "Field test kit categories paired with laboratory ICP-MS/assay (ppb)",
+    availableAnalytes: ["Field-kit As category (ppb)", "Laboratory As (ppb)"],
+    collectionDatePrecision: "Historical paired study cohort (no per-sample dates)",
+    geographicPrecision: `${hsPaired.geolocated_pairs} of ${hsPaired.valid_pairs} pairs geolocated`,
+    limitations: [
+      hsPaired.transferability_warning,
+      hsPaired.lab_detection_note,
+    ],
+    supportedModes: ["kit_calibration"],
+    disabledOptimizationReason:
+      "Paired validation dataset is used for field-kit diagnostic reliability analysis, not spatial well-switching optimization.",
+  },
+  {
+    id: "in-cgwb-2024",
+    name: "India CGWB 2024 Seasonal Monitoring (Aggregate + Local CSV)",
+    shortName: "India CGWB 2024",
+    country: "India",
+    region: "National groundwater monitoring network",
+    category: "regional_monitoring",
+    categoryLabel: "Seasonal institutional monitoring stations",
+    provenanceUrl: indiaMeta.meta.official_url,
+    citation: "Central Ground Water Board (CGWB), Ground Water Quality Data 2024 (processed mirror).",
+    license: "Aggregate statistics only; supply third-party CSV locally for row-level replay",
+    recordCount: indiaMeta.meta.matched_pairs,
+    method: "monitoring_aggregate",
+    instrument: "CGWB institutional monitoring station reports (pre/post-monsoon)",
+    availableAnalytes: ["Arsenic (ppb)", "Fluoride", "Nitrate", "Iron", "Uranium (via local CSV)"],
+    collectionDatePrecision: "2024 seasonal labels only (Pre-Monsoon / Post-Monsoon)",
+    geographicPrecision: "Monitoring station coordinates (not household drinking wells)",
+    limitations: [
+      "Institutional monitoring stations only — do not equate with household drinking-water wells.",
+      `${indiaMeta.meta.pre_monsoon_zero_count} pre-monsoon and ${indiaMeta.meta.post_monsoon_zero_count} post-monsoon records report 0.0 ppb (likely below detection limit).`,
+    ],
+    supportedModes: ["temporal_replay"],
+  },
+];
+
+export const MAP_DATASETS = DATASET_REGISTRY.filter((d) =>
+  d.supportedModes.includes("map"),
+) as readonly (DatasetDescriptor & { id: MapDatasetId })[];
+
+export function getDescriptor(id: RegistryDatasetId): DatasetDescriptor {
+  const found = DATASET_REGISTRY.find((d) => d.id === id);
+  if (!found) throw new Error(`Unknown dataset: ${id}`);
+  return found;
+}
+
+const cache = new Map<MapDatasetId, LoadedDataset>();
+
+/**
+ * Lazily loads and normalizes a map-capable dataset into the shared Aquifer Batch schema.
+ * Heavy datasets (Pakistan 20,575; CA GAMA 16,567; Eawag Global 56,190) are dynamically
+ * code-split and loaded only when selected.
+ */
+export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
+  const cached = cache.get(id);
+  if (cached) return cached;
+
+  const started = performance.now();
+  const descriptor = getDescriptor(id);
+  const sources: WaterSource[] = [];
+  const measurements: Measurement[] = [];
+  const metaById = new Map<string, WellMeta>();
+
+  if (id === "bd-araihazar") {
+    const [rowsMod, villagesMod] = await Promise.all([
+      import("./bd.json"),
+      import("./villages.json"),
+    ]);
+    const rows = rowsMod.default as [string, number, number, number][];
+    const villages = villagesMod.default as Record<string, string>;
+    for (const [wid, lat, lon, val] of rows) {
+      const source_id = `BD-${wid}`;
+      sources.push({
+        source_id,
+        external_id: String(wid),
+        namespace: "hydroshare-arai-2021",
+        country: "Bangladesh",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "reported GPS coordinates (historical survey)",
+        source_type: "drinking_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "bn",
+        provenance: `${descriptor.citation} (${descriptor.license})`,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: source_id,
+        source_id,
+        analyte: "arsenic",
+        value: +val,
+        original_unit: "ppb",
+        normalized_ug_l: +val,
+        collection_date: "",
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "hydroshare-arai-2021-dataset-2",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      metaById.set(source_id, {
+        place: villages[source_id] || "Unrecorded",
+      });
+    }
+  } else if (id === "pk-punjab-2724") {
+    const mod = await import("./pk_2724.json");
+    const rows = mod.default as [
+      number,
+      string,
+      number,
+      number,
+      number,
+      number | null,
+      number | null,
+      number | null,
+      number | null,
+    ][];
+    for (const [rowIdx, sampleName, lat, lon, asVal, depthFt, ec, ph, fluoride] of rows) {
+      const source_id = `PK-R${String(rowIdx).padStart(5, "0")}`;
+      sources.push({
+        source_id,
+        external_id: sampleName,
+        namespace: "earthchem-2724",
+        country: "Pakistan",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "reported GPS coordinates (historical survey)",
+        source_type: "drinking_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "ur",
+        provenance: `${descriptor.citation} (${descriptor.license})`,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-kit`,
+        source_id,
+        analyte: "arsenic",
+        value: +asVal,
+        original_unit: "ug/L (ITS Econo Quick kit bin)",
+        normalized_ug_l: +asVal,
+        collection_date: "",
+        method: "field_kit",
+        verification_status: "pending_review",
+        dataset_id: "earthchem-2724-pakistan-punjab",
+        provenance: `${descriptor.instrument} · ${descriptor.citation}`,
+        data_scope: "historical",
+      });
+      const parts: string[] = [];
+      if (depthFt != null) parts.push(`Depth ${depthFt} ft`);
+      if (ec != null) parts.push(`EC ${ec} µS/cm`);
+      if (ph != null) parts.push(`pH ${ph}`);
+      if (fluoride != null) parts.push(`F ${fluoride} mg/L`);
+      metaById.set(source_id, {
+        place: "Punjab, Pakistan",
+        sampleName,
+        depth: depthFt != null ? `${depthFt} ft` : undefined,
+        secondary: parts.join(" · "),
+      });
+    }
+  } else if (id === "bd-bgs-mandari") {
+    const mod = await import("./bgs_mandari.json");
+    const rows = mod.default as [
+      string,
+      number,
+      number,
+      number,
+      number,
+      number | null,
+      number | null,
+      string,
+      string,
+    ][];
+    for (const [sid, lat, lon, asLab, isCens, asArs, depthM, wtype, dateIso] of rows) {
+      const source_id = `MND-${sid}`;
+      sources.push({
+        source_id,
+        external_id: sid,
+        namespace: "bgs-mandari-1999",
+        country: "Bangladesh",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "reported GPS coordinates (historical survey)",
+        source_type: "drinking_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "bn",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-lab`,
+        source_id,
+        analyte: "arsenic",
+        value: +asLab,
+        original_unit: isCens ? "ug/L (<DL censored)" : "ug/L",
+        normalized_ug_l: +asLab,
+        collection_date: dateIso,
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "bgs-dphe-mandari-2001",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      const parts: string[] = [];
+      if (asArs != null) parts.push(`Arsenator ${asArs} µg/L`);
+      if (depthM != null) parts.push(`Depth ${depthM} m`);
+      metaById.set(source_id, {
+        place: "Mandari, Lakshmipur",
+        censored: isCens === 1,
+        depth: depthM != null ? `${depthM} m` : undefined,
+        wellType: wtype,
+        collectionDate: dateIso,
+        secondary: parts.join(" · "),
+      });
+    }
+  } else if (id === "bd-bgs-national") {
+    const mod = await import("./bgs_national.json");
+    const rows = mod.default as [
+      string,
+      number,
+      number,
+      number,
+      number,
+      string,
+      string,
+      number | null,
+      string,
+      number | null,
+      number | null,
+    ][];
+    for (const [sid, lat, lon, asVal, isCens, district, wtype, depthM, dateIso, fe, mn] of rows) {
+      const source_id = `BGS-${sid}`;
+      sources.push({
+        source_id,
+        external_id: sid,
+        namespace: "bgs-national-1999",
+        country: "Bangladesh",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "national reconnaissance borehole GPS",
+        source_type: "monitoring_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "bn",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-lab`,
+        source_id,
+        analyte: "arsenic",
+        value: +asVal,
+        original_unit: isCens ? "ug/L (<DL censored)" : "ug/L",
+        normalized_ug_l: +asVal,
+        collection_date: dateIso,
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "bgs-dphe-national-2001",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      const parts: string[] = [];
+      if (depthM != null) parts.push(`Depth ${depthM} m`);
+      if (fe != null) parts.push(`Fe ${fe} mg/L`);
+      if (mn != null) parts.push(`Mn ${mn} mg/L`);
+      metaById.set(source_id, {
+        place: district,
+        censored: isCens === 1,
+        depth: depthM != null ? `${depthM} m` : undefined,
+        wellType: wtype,
+        collectionDate: dateIso,
+        secondary: parts.join(" · "),
+      });
+    }
+  } else if (id === "us-ca-gama") {
+    const mod = await import("./ca_gama.json");
+    const rows = mod.default as [
+      string,
+      number,
+      number,
+      number,
+      number,
+      string,
+      string,
+      string,
+      number,
+      number,
+      number,
+    ][];
+    for (const [
+      wid,
+      lat,
+      lon,
+      latestVal,
+      isCens,
+      county,
+      category,
+      latestDate,
+      sampleDates,
+      firstVal,
+      crossed10,
+    ] of rows) {
+      const source_id = `CA-${wid}`;
+      const isDrinkingSupply =
+        category === "Municipal" ||
+        category === "Domestic" ||
+        category === "Water Supply, Other";
+      sources.push({
+        source_id,
+        external_id: wid,
+        namespace: "ca-gama",
+        country: "United States",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "statewide SWRCB GAMA well coordinates",
+        source_type: isDrinkingSupply ? "drinking_well" : "monitoring_well",
+        ownership: category === "Municipal" ? "public" : "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "en",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-${latestDate}`,
+        source_id,
+        analyte: "arsenic",
+        value: +latestVal,
+        original_unit: isCens ? "ug/L (<RL non-detect)" : "ug/L",
+        normalized_ug_l: +latestVal,
+        collection_date: latestDate,
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "ca-gama-ddw-groundwater-as",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      metaById.set(source_id, {
+        place: county,
+        censored: isCens === 1,
+        wellType: `${category} (untreated raw well)`,
+        collectionDate: latestDate,
+        sampleDatesCount: sampleDates,
+        firstValue: firstVal,
+        crossed10: crossed10 === 1,
+        secondary: `${category} · ${sampleDates} sample date(s)${sampleDates > 1 ? ` · First ${firstVal} → Latest ${latestVal} µg/L` : ""}${crossed10 ? " · Crossed 10 µg/L MCL" : ""}`,
+      });
+    }
+  } else if (id === "us-usgs-wqp") {
+    const mod = await import("./usgs_wqp.json");
+    const rows = mod.default as [
+      string,
+      number,
+      number,
+      number,
+      number,
+      string,
+      string,
+      number,
+      number,
+      number,
+      string,
+    ][];
+    for (const [
+      wid,
+      lat,
+      lon,
+      latestVal,
+      isCens,
+      countyState,
+      latestDate,
+      sampleDates,
+      firstVal,
+      crossed10,
+      statusNote,
+    ] of rows) {
+      const source_id = wid;
+      sources.push({
+        source_id,
+        external_id: wid,
+        namespace: "usgs-wqx3",
+        country: "United States",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "USGS NWIS standardized NAD83 coordinates",
+        source_type: "monitoring_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "en",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-${latestDate}`,
+        source_id,
+        analyte: "arsenic",
+        value: +latestVal,
+        original_unit: isCens ? "ug/L (Not Detected)" : "ug/L",
+        normalized_ug_l: +latestVal,
+        collection_date: latestDate,
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "usgs-wqp-wqx3-us-2018-2025",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      metaById.set(source_id, {
+        place: countyState,
+        censored: isCens === 1,
+        wellType: "USGS NWIS monitoring well",
+        collectionDate: latestDate,
+        sampleDatesCount: sampleDates,
+        firstValue: firstVal,
+        crossed10: crossed10 === 1,
+        statusNote,
+        secondary: `WQX 3.0 (${statusNote}) · ${sampleDates} sample date(s)${sampleDates > 1 ? ` · First ${firstVal} → Latest ${latestVal} µg/L` : ""}${crossed10 ? " · Crossed 10 µg/L" : ""}`,
+      });
+    }
+  } else if (id === "global-eawag-2020") {
+    const mod = await import("./eawag_global.json");
+    const rows = mod.default as [number, number, number, number, number][];
+    const regionNames = eawagMeta.region_names;
+    for (const [pixelIdx, lat, lon, asPpb, regIdx] of rows) {
+      const source_id = `EAWAG-PX${String(pixelIdx).padStart(5, "0")}`;
+      const regionName = regionNames[regIdx] || "Other / Global";
+      sources.push({
+        source_id,
+        external_id: String(pixelIdx),
+        namespace: "eawag-2020-1km",
+        country: "Global",
+        latitude: +lat,
+        longitude: +lon,
+        location_precision: "1 km² grid-cell centroid (aggregated synthesis)",
+        source_type: "monitoring_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "en",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: source_id,
+        source_id,
+        analyte: "arsenic",
+        value: +asPpb,
+        original_unit: "ppb (1 km² pixel mean)",
+        normalized_ug_l: +asPpb,
+        collection_date: "",
+        method: "institutional",
+        verification_status: "pending_review",
+        dataset_id: "eawag-global-arsenic-2020",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      metaById.set(source_id, {
+        place: regionName,
+        wellType: "1 km² pixel average (NOT an individual well)",
+        secondary: "Aggregated 1 km² multi-study pixel mean (Podgorski & Berg 2020)",
+      });
+    }
+  }
+
+  const loaded: LoadedDataset = {
+    descriptor,
+    batch: { sources, measurements },
+    metaById,
+    loadMs: performance.now() - started,
+  };
+  cache.set(id, loaded);
+  return loaded;
+}
+
+export {
+  hsPaired,
+  pkMeta,
+  bgsNatMeta,
+  bgsMandariMeta,
+  bdMeta,
+  usgsMeta,
+  caGamaMeta,
+  eawagMeta,
+};

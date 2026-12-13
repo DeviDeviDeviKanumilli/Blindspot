@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 import { HISTORICAL_PROVENANCE, historical } from "../data/workspace";
+import { DATASET_REGISTRY } from "../data/registry";
 import villages from "../data/villages.json";
 import { optimize } from "../engine/greedyCoverage";
 import { distanceMeters } from "../engine/spatial";
@@ -422,6 +423,63 @@ export default function Overview({
           </div>
         </section>
       </div>
+      <section className="sheet" style={{ marginTop: 18, padding: 18 }}>
+        <div className="blockHead">
+          <h2>Validated international dataset registry</h2>
+          <span style={{ fontSize: 13 }}>
+            {DATASET_REGISTRY.length} datasets · Lazy-loaded on demand
+          </span>
+        </div>
+        <p style={{ marginBottom: 12 }}>
+          Each dataset declares its analytical method, date precision, license,
+          and scientifically valid analysis modes. Sparse national
+          reconnaissance data disables neighborhood switching optimization.
+        </p>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Dataset</th>
+                <th>Country</th>
+                <th>Records</th>
+                <th>Method</th>
+                <th>Supported analysis</th>
+                <th>License</th>
+                <th>Open</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DATASET_REGISTRY.map((d) => (
+                <tr key={d.id}>
+                  <td>
+                    <strong>{d.shortName}</strong>
+                  </td>
+                  <td>{d.country}</td>
+                  <td>{fmt(d.recordCount)}</td>
+                  <td>{d.categoryLabel}</td>
+                  <td>
+                    {d.supportedModes
+                      .map((m) => m.replaceAll("_", " "))
+                      .join(", ")}
+                  </td>
+                  <td>{d.license}</td>
+                  <td>
+                    <a
+                      href={
+                        d.supportedModes.includes("map")
+                          ? `#map/${d.id}`
+                          : "#replay"
+                      }
+                    >
+                      Open <ArrowUpRight size={13} />
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
