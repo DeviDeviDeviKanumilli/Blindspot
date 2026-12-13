@@ -26,21 +26,23 @@ Research in Bangladesh and the Punjab plains demonstrates the potential of targe
 
 However, identifying suitable alternatives requires more than displaying historical measurements on a map. Field teams must determine which sources should be prioritized for testing, account for measurement uncertainty, preserve historical evidence, and reassess previously identified alternatives when new measurements become available.
 
-### How Aquifer addresses this problem
+### What makes Aquifer different
 
-**Aquifer aims to help communities find potentially safer sources of drinking water and prevent chronic arsenic poisoning by supporting the field teams responsible for testing and verification.**
+Aquifer focuses on two decisions that arise when testing resources are limited: which potential lower-arsenic wells should be retested first, and which field-kit measurements should receive laboratory confirmation.
 
-Aquifer addresses several practical barriers to arsenic mitigation:
+Existing tools address related problems. [Nolkup](https://doi.org/10.1021/acs.est.5c06441) makes Bangladesh's national groundwater test data accessible through anonymized village-level views and highlights mitigation options. [iArsenic](https://iarsenic.com/) estimates arsenic risk from well depth, location, and platform staining. The Nolkup research also identifies optimization of deep-well allocation as an opportunity for further development. Aquifer is complementary to these efforts: it implements and benchmarks retesting and laboratory-confirmation prioritization using historical measurements, rather than predicting the safety of an untested well or optimizing the installation of new wells.
 
-- **Prioritizing limited testing resources:** Identifies historical lower-arsenic candidate sources that could provide geographic coverage of nearby high-arsenic well records.
-- **Identifying potentially safer alternatives:** Helps field teams investigate nearby water sources that may offer opportunities to reduce arsenic exposure.
-- **Reducing reliance on outdated information:** Preserves measurement histories and flags intervention plans for reassessment when new or conflicting evidence arrives.
-- **Accounting for measurement uncertainty:** Distinguishes laboratory measurements, field-kit screening results, censored observations, and unverified submissions.
-- **Supporting underserved communities:** Provides offline functionality and printable field cards for fieldwork in areas with unreliable internet connectivity.
-- **Supporting international applicability:** Integrates groundwater datasets from multiple countries while restricting analytical methods to scientifically appropriate datasets.
-- **Supporting continued monitoring:** Identifies historical threshold crossings and demonstrates how intervention plans can be invalidated when their supporting evidence changes.
+- **Unified Global Atlas:** Explore over 200,000 mapped records and aggregated observations across 16 core datasets and associated regional views, with interactive geographic overlays, searchable layers, spatial clustering, and overlapping-observation inspection.
+- **Mathematical optimization:** Prioritize candidate wells for retesting using budget-constrained maximum coverage. The greedy algorithm achieved 98–100% of the exact optimum across 38 benchmark configurations with nonzero optimal coverage, measured against historical geographic coverage.
+- **Statistical analysis:** Analyze 943 paired field-kit and laboratory measurements, including sensitivity, specificity, false-positive and false-negative rates, and conditional exceedance probabilities with Wilson 95% confidence intervals.
+- **Laboratory-confirmation ranking:** Prioritize measurements for verification. In retrospective five-fold cross-validation at 10 µg/L, selecting 20% of observations captured an expected 73.9% of classification errors (3.70 times random selection); geographic block holdout yielded 68.4%.
+- **Temporal analysis:** Investigate seasonal changes, historical threshold crossings, and measurement histories across monitoring networks.
+- **Community-led data collection:** Import CSV, GeoJSON, supported photographs and single-page PDFs, or enter measurements manually. On-device OCR and human-reviewed transcription preserve provenance and verification status. Imports remain local to the browser and are not synchronized across users.
+- **Dynamic evidence management:** Preserve measurement histories, flag conflicting or stale observations, and demonstrate how new evidence can suspend fictional intervention plans and generate follow-up verification tasks.
+- **Field-ready exports:** Generate inspection priorities and printable multilingual field cards with QR links for eligible historical records.
+- **Offline functionality:** Use cached datasets, mathematical and statistical tools, on-device OCR, and fieldwork features without connectivity after initial caching. External basemap tiles are not guaranteed offline.
 
-Rather than simply aggregating groundwater contamination data, Aquifer transforms existing measurements into actionable inspection priorities and provides a framework for incorporating new evidence into fieldwork decisions.
+See [RESULTS.md](RESULTS.md) for reproducible experiments, baseline comparisons, and scientific limitations.
 
 The intended long-term outcome is reduced arsenic exposure through independently verified, accessible alternative water sources. Current laboratory confirmation, other chemical and microbial hazards, accessibility, and consent must be assessed before any real-world switching recommendation.
 
