@@ -40,47 +40,47 @@ export function parseIngestFileContent(
   }
 
   if (/\.(geojson|json)$/i.test(filename)) {
-    let geo: { type?: string; features?: unknown[] };
+    let geo: { type?: string; features?: unknown[] } | null;
     try {
       geo = JSON.parse(content);
     } catch {
       throw new Error("Malformed JSON/GeoJSON file. Previous rows unchanged.");
     }
     if (
-      geo.type !== "FeatureCollection" ||
+      geo?.type !== "FeatureCollection" ||
       !Array.isArray(geo.features) ||
       !geo.features.length
     ) {
       throw new Error("Use a GeoJSON FeatureCollection of well points.");
     }
-    content = Papa.unparse(
-      geo.features.map((item: unknown) => {
-        const feat = item as {
-          geometry?: { type?: string; coordinates?: number[] };
-          properties?: Record<string, unknown>;
-        };
-        if (
-          feat.geometry?.type !== "Point" ||
-          !Array.isArray(feat.geometry.coordinates) ||
-          feat.geometry.coordinates.length < 2 ||
-          !feat.geometry.coordinates.slice(0, 2).every(Number.isFinite)
-        ) {
-          throw new Error(
-            "Use Point geometry with finite numeric longitude and latitude.",
-          );
-        }
-        return {
-          longitude: feat.geometry.coordinates[0],
-          latitude: feat.geometry.coordinates[1],
-          ...Object.fromEntries(
-            Object.entries(feat.properties ?? {}).filter(
-              ([key]) =>
-                !/^(lat|latitude|lng|lon|longitude|gps_n|gps_e)$/i.test(key),
-            ),
+    const records = geo.features.map((item) => {
+      const feat = item as {
+        geometry?: { type?: string; coordinates?: number[] };
+        properties?: Record<string, unknown>;
+      } | null;
+      if (
+        feat?.geometry?.type !== "Point" ||
+        !Array.isArray(feat.geometry.coordinates) ||
+        feat.geometry.coordinates.length < 2 ||
+        !feat.geometry.coordinates.slice(0, 2).every(Number.isFinite)
+      ) {
+        throw new Error(
+          "Use Point geometry with finite numeric longitude and latitude.",
+        );
+      }
+      return {
+        longitude: feat.geometry.coordinates[0],
+        latitude: feat.geometry.coordinates[1],
+        ...Object.fromEntries(
+          Object.entries(feat.properties ?? {}).filter(
+            ([key]) =>
+              !/^(lat|latitude|lng|lon|longitude|gps_n|gps_e)$/i.test(key),
           ),
-        };
-      }),
-    );
+        ),
+      };
+    });
+    const columns = [...new Set(records.flatMap((record) => Object.keys(record)))];
+    content = Papa.unparse(records, { columns });
   }
 
   const result = Papa.parse<Record<string, string>>(content, {
@@ -89,10 +89,16 @@ export function parseIngestFileContent(
     transform: (s) => s.trim(),
   });
   const keys = result.meta.fields || [];
-  const match = (re: RegExp) =>
-    keys.find((k) =>
-      re.test(k.toLowerCase().replace(/[^a-z0-9µμ]/g, "")),
-    ) || "";
+  const match = (re: RegExp) => {
+    const matches = keys.filter((key) => {
+      const header = result.meta.renamedHeaders?.[key] ?? key;
+      return re.test(header.toLowerCase().replace(/[^a-z0-9µμ]/g, ""));
+    });
+    if (matches.length > 1) {
+      throw new Error("Ambiguous column mapping. Check your headers.");
+    }
+    return matches[0] ?? "";
+  };
   const mapping: Record<IngestColumn, string> = {
     source_id: match(
       /^(sourceid|wellid|well|tubewell|tubewellid|id|station)$/,

@@ -135,6 +135,58 @@ test("CSV and GeoJSON ingest parsers carry sample_event_id end-to-end into valid
   assert.equal(geoBatch.measurements[0].sample_event_id, "REP-X");
 });
 
+test("GeoJSON preserves sample event IDs that appear after the first feature", () => {
+  const properties = {
+    well_id: "TW-9",
+    arsenic: 22,
+    unit: "ug/L",
+    collection_date: "2026-10-12",
+  };
+  const features = [
+    properties,
+    { ...properties, sample_event_id: "BOTTLE-A" },
+    { ...properties, sample_event_id: "BOTTLE-B" },
+  ].map((properties) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [90.62, 23.78] },
+    properties,
+  }));
+  const { rows } = parseIngestFileContent(
+    "replicates.geojson",
+    JSON.stringify({ type: "FeatureCollection", features }),
+  );
+  assert.deepEqual(rows.map((row) => row.sample_event_id), ["", "BOTTLE-A", "BOTTLE-B"]);
+  const batch = validateBatch(rows, { namespace: "team-a", now: NOW });
+  assert.equal(new Set(batch.measurements.map((row) => row.measurement_id)).size, 3);
+});
+
+test("CSV ingest rejects duplicate or competing headers for the same field", () => {
+  for (const headers of [
+    "source_id,well_id,arsenic",
+    "source_id,arsenic,arsenic",
+    "source_id,arsenic,as (ppb)",
+  ]) {
+    assert.throws(
+      () => parseIngestFileContent("ambiguous.csv", `${headers}\nTW-1,12,99\n`),
+      /Ambiguous column mapping/,
+    );
+  }
+});
+
+test("GeoJSON reports invalid null documents and features as format errors", () => {
+  assert.throws(
+    () => parseIngestFileContent("null.geojson", "null"),
+    /Use a GeoJSON FeatureCollection/,
+  );
+  assert.throws(
+    () => parseIngestFileContent(
+      "null-feature.geojson",
+      '{"type":"FeatureCollection","features":[null]}',
+    ),
+    /Use Point geometry/,
+  );
+});
+
 test("Offline cache audit verifies shell, OCR/fonts, datasets, history, and PDF assets", () => {
   const shell = ["https://app.test/assets/index-abc123.js", "https://app.test/assets/index-def456.css"];
   const allCached = [
