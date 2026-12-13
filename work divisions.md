@@ -25,3 +25,7 @@ Keep fixtures and tests beside each view with its own filename prefix. Use scope
 For intake tests pass an async spy as `onApprove` and assert it receives a Batch only after review. Test rejection too. The actual engine stub throws until A merges. Keep synthetic data out of IndexedDB and label previews. For cards mock suspended and pending plans without waiting for replay.
 
 Run `npm run build` on each branch and open separate PRs to main. At integration, test approval through applyBatch into Dexie, then confirm replay updates the shell counter and card queue. Check mobile layout and reload the production preview offline. Never treat the starter views as field recommendations.
+
+## Final integration checklist
+
+- [ ] Dev A and Dev B — Integrate and verify US groundwater data after the other work is complete. Start with the USGS/EPA Water Quality Portal (WQX 3.0). Preserve station IDs, dates, units and source attribution. Check that the US dataset can be selected and viewed offline without mixing it into Bangladesh survey totals or India replay. The plan also lists California GAMA and USGS Public-Supply Well Trends as possible additional sources.
