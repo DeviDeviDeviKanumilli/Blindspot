@@ -147,14 +147,15 @@ export default function Overview({
         </div>
       </div>
 
-      <figure className="ov-comparison" aria-labelledby="crossings-heading">
-        <figcaption>
-          <h2 id="crossings-heading">Sites crossing {threshold} µg/L</h2>
-          <p>
-            Share of repeat-tested sites with consecutive readings on opposite
-            sides of the threshold.
-          </p>
-        </figcaption>
+      <section
+        className="ov-panel ov-comparison"
+        aria-label="Threshold crossings"
+      >
+        <h2>Sites crossing {threshold} µg/L</h2>
+        <p className="sub">
+          Share of repeat-tested sites with consecutive readings on opposite
+          sides of the threshold. Indeterminate non-detects are excluded.
+        </p>
         <div className="ov-scale" aria-hidden>
           <span>Network</span>
           <div>
@@ -186,8 +187,7 @@ export default function Overview({
             </a>
           );
         })}
-        <p className="ov-figureNote">Indeterminate non-detects are excluded.</p>
-      </figure>
+      </section>
       <details className="ov-panel ov-workspace">
         <summary>
           Local workspace <small>Readings, plans and field checks</small>

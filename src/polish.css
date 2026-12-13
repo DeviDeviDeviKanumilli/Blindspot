@@ -1,49 +1,47 @@
-/* Compact workbench chrome and planning instruments. */
+/* Presentation for the workspaces and map chrome. Print uses the existing card layout. */
 @media screen {
   #root:has(.aqbar) {
-    --work-ink: #172a31;
-    --work-quiet: #506269;
-    --work-line: #d9e1e2;
-    --work-paper: #f3f5f5;
-    --work-accent: #17656a;
-    --work-selected: #e6eff0;
-    --work-font: system-ui, -apple-system, sans-serif;
+    --work-ink: #172f2c;
+    --work-quiet: #4c615b;
+    --work-line: #d9e2dc;
+    --work-paper: #f6f7f3;
+    --work-accent: #195c51;
+    --work-selected: #e3efe8;
   }
   body:has(.fieldMain) {
-    background: #f3f5f5;
+    background: #f6f7f3;
   }
   .aqbar {
-    background: #f0f3f3;
-    border-color: #dbe2e2;
+    background: #fcfdfb;
+    border-color: #dce5de;
   }
   .aqbar .aqlogo {
-    border: 0;
-    color: #163b43;
-    font: 650 18px/1 var(--work-font);
-    letter-spacing: -0.035em;
-  }
-  .aqbar .aqlogo svg {
-    color: inherit;
-    width: 22px;
-    height: 24px;
+    color: #173c35;
   }
   .aqbar .aqnav a {
-    font: 520 13px/1 var(--work-font);
+    color: var(--work-quiet);
+    border-radius: 7px;
   }
   .aqbar .aqnav a svg {
-    color: inherit;
+    color: inherit !important;
     stroke-width: 1.65;
   }
   .aqbar .aqnav a:hover {
-    background: #e8eeef;
+    background: #edf2eb;
   }
   .aqbar .aqnav a[aria-current] {
-    color: #12545b;
-    font-weight: 650;
+    background: var(--work-selected);
+    color: #154e44;
+    box-shadow: none;
+    font-weight: 800;
   }
   .aqbar .policyButton {
-    font-family: var(--work-font);
+    color: var(--work-quiet);
   }
+  .aqbar .policyButton:hover {
+    background: #edf2eb;
+  }
+
   main.fieldMain
     :is(
       .intakeTitle h1,
@@ -52,342 +50,26 @@
       .rv-title h1,
       .rv-sectionHead h1
     ) {
-    font: 650 clamp(23px, 2.2vw, 28px)/1.2 var(--work-font);
-    letter-spacing: -0.028em;
-  }
-  main.mapMain header.planControls {
-    border-bottom: 1px solid var(--work-line);
-    background: #fafbfb;
-    gap: 17px;
-    min-height: 53px;
-    padding: 6px 15px;
-    font-family: var(--work-font);
+    margin: 0;
     color: var(--work-ink);
-  }
-  header.planControls h1 {
-    margin: 0;
-    font: 650 15px/1.1 var(--work-font);
-    letter-spacing: -0.016em;
-    white-space: nowrap;
-  }
-  .planControls .planParameters {
-    order: 0;
-    min-width: 0;
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 14px;
-    padding-inline-start: 14px;
-    border-inline-start: 1px solid var(--work-line);
-  }
-  .planControls .planParameters label {
-    font: 540 11px/1.15 var(--work-font);
-    color: var(--work-quiet);
-    gap: 1px;
-    min-width: 0;
-    white-space: nowrap;
-  }
-  .planControls .planParameters .planDataset {
-    width: clamp(126px, 19vw, 235px);
-  }
-  .planControls .planParameters select {
-    font: 580 13px/1.25 var(--work-font);
-    padding: 2px 18px 2px 0;
-    border: 0;
-    background: transparent;
-    min-height: 21px;
-    max-width: 100%;
-    text-overflow: ellipsis;
-    color: var(--work-ink);
-    cursor: pointer;
-  }
-  .planControls .planParameters label.check {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding-inline-start: 11px;
-    border-inline-start: 1px solid var(--work-line);
-    max-width: none;
-  }
-  .planControls .check input {
-    accent-color: var(--work-accent);
-  }
-  main.mapMain .spatial[data-planning="true"] {
-    --results: clamp(318px, 29%, 371px);
-    font-family: var(--work-font);
-  }
-  .mapMain .spatial[data-planning="true"] .mapDrawer {
-    border-color: var(--work-line);
-    border-radius: 0;
-  }
-  .mapMain .spatial[data-planning="true"] .drawerTitle {
-    background: #fafbfb;
-    min-height: 44px;
-    padding: 3px 13px;
-  }
-  .mapMain .spatial[data-planning="true"] .drawerTitle h2 {
-    font: 650 14px/1.2 var(--work-font);
-  }
-  .mapMain .spatial[data-panel="plan"] .drawerContent {
-    padding: 0 14px 14px;
-  }
-  .planCoverage {
-    padding: 13px 0 9px;
-  }
-  .planCoverageTop,
-  .planRankHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .mapMain .drawerContent :is(.planCoverageTop, .planRankHead) h3 {
-    margin: 0;
-    font: 640 14px/1.2 var(--work-font);
-    color: var(--work-ink);
-  }
-  .planCoverageTop > span {
-    font-size: 11px;
-    color: var(--work-quiet);
-  }
-  .mapMain .drawerContent .planCoverageTotal {
-    margin: 8px 0 2px;
-    font-size: 13px;
-  }
-  .planCoverageTotal strong {
-    font: 650 22px/1 var(--work-font);
-    color: var(--work-ink);
-    letter-spacing: -0.03em;
-    margin-right: 3px;
-  }
-  .mapMain .drawerContent .planCoverageNote {
-    margin: 0 0 9px;
-    font-size: 11.5px;
-    color: var(--work-quiet);
-  }
-  .planComparison {
-    margin: 0;
-  }
-  .mapMain .drawerContent dl.planComparison > div {
-    display: grid;
-    grid-template-columns: 105px minmax(0, 1fr) 38px;
-    gap: 6px;
-    align-items: center;
-    min-height: 23px;
-    padding: 0;
-    border: 0;
-    font-size: 11.5px;
-  }
-  .mapMain .drawerContent .planComparison dd {
-    margin: 0;
-  }
-  .planTrack {
-    background: #eef2f2;
-    height: 5px;
-    overflow: hidden;
-  }
-  .planTrack > span {
-    display: block;
-    height: 100%;
-    background: #9baeb2;
-  }
-  .planComparison > div:first-child .planTrack > span {
-    background: var(--work-accent);
-  }
-  .planCount {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    font-weight: 610;
-  }
-  .mapMain .drawerContent .planMethods {
-    margin: 7px 0 0;
-    font-size: 11.5px;
-  }
-  .planRanks {
-    margin: 0 -14px;
-    border-top: 1px solid var(--work-line);
-  }
-  .planRankHead {
-    padding: 7px 14px;
-    background: #f7f9f9;
-    border-bottom: 1px solid var(--work-line);
-  }
-  .mapMain .planRankHead h3 small {
-    display: inline;
-    margin-left: 2px;
-    font: 520 12px var(--work-font);
-  }
-  .planActions {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .mapMain .planActions button {
-    padding: 0 7px;
-    min-height: 30px;
-    color: var(--work-accent);
-    border-radius: 4px;
-    gap: 4px;
-    font: 610 11.5px/1.1 var(--work-font);
-  }
-  .mapMain .planActions .planCreate {
-    background: #e6eff0;
-  }
-  .mapMain .planActions svg {
-    width: 13px;
-    height: 13px;
-  }
-  .planSites {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .mapMain .planSites button {
-    display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) auto 12px;
-    width: 100%;
-    min-height: 44px;
-    gap: 8px;
-    justify-items: start;
-    text-align: left;
-    padding: 5px 13px;
-    border-bottom: 1px solid #edf0f1;
-  }
-  .mapMain .planSites button:hover {
-    background: #edf4f4;
-  }
-  .planRank {
-    display: inline-grid;
-    place-items: center;
-    min-width: 21px;
-    height: 21px;
-    border-radius: 50%;
-    background: #17656a;
-    color: white;
     font:
-      650 11px/1 system-ui,
+      780 clamp(26px, 2.9vw, 40px)/1.12 Manrope,
       sans-serif;
-  }
-  .planSiteName {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 12px;
-    font-weight: 660;
-  }
-  .mapMain .planSites .planSiteName small {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font: 475 11px/1.12 var(--work-font);
-  }
-  .planReading {
-    font: 530 11.5px/1.12 var(--work-font);
-    color: var(--work-quiet);
-  }
-  .planSites button > svg {
-    width: 12px;
-    color: #688389;
-  }
-  .planRanks > p {
-    margin-inline: 14px;
-  }
-}
-
-@media screen and (min-width: 1100px) {
-  #root:has(.aqbar) {
-    --rail: 152px;
-  }
-  .aqbar {
-    padding: 13px 8px 10px;
-    gap: 17px;
-  }
-  .aqbar .aqlogo {
-    padding: 5px 7px 7px;
-    gap: 6px;
-  }
-  .aqbar .aqnav {
-    gap: 2px;
-  }
-  .aqbar .aqnav a {
-    height: 35px;
-    gap: 7px;
-    padding-inline: 8px;
-    border-radius: 4px;
-  }
-  .aqbar .aqnav a svg {
-    width: 15px;
-    height: 15px;
-  }
-  .aqbar .aqnav a[href="#replay"] {
-    margin-top: 11px;
-  }
-  .aqbar .aqnav a[aria-current]::before {
-    content: "";
-    position: absolute;
-    inset: 6px auto 6px 0;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--work-accent);
-  }
-}
-@media screen and (max-width: 1050px) {
-  main.mapMain .spatial[data-planning="true"] {
-    --results: 0px;
-  }
-}
-@media screen and (max-width: 650px) {
-  main.mapMain header.planControls {
-    flex-wrap: wrap;
-    gap: 5px;
-    padding: 7px 9px;
-  }
-  .planControls .planParameters {
-    display: grid;
-    grid-template-columns:
-      minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.7fr)
-      minmax(0, 0.75fr);
-    gap: 4px;
-    flex: 1 0 100%;
-    border: 0;
-    padding: 0;
-  }
-  .planControls .planParameters .planDataset {
-    width: auto;
-  }
-  .planControls .planParameters label.check {
-    grid-column: 1 / -1;
-    border: 0;
-    padding: 0;
-  }
-  .planControls .planParameters select {
-    padding-right: 2px;
-    font-size: 12px;
-  }
-}
-
-@media screen {
-  main.fieldMain {
-    color: var(--work-ink);
-  }
-  main.fieldMain :is(.intakeWorkspace, .ov, .cardStudio, .rv) {
-    font-family: var(--work-font);
-    --rv-sans: var(--work-font);
+    letter-spacing: -0.05em;
   }
   main.fieldMain
     :is(.intakeTitle, .ov-head, .cardHead, .rv-title, .rv-sectionHead)
     p {
-    margin: 5px 0 0;
-    font-size: 13px;
-    line-height: 1.5;
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
     color: var(--work-quiet);
   }
   main.fieldMain
     :is(.rv .rv-btn.primary, .ov .rv-btn.primary, .cardStudio button.solid) {
     background: var(--work-accent);
     border-color: var(--work-accent);
-    border-radius: 5px;
+    border-radius: 7px;
     color: #fff;
   }
   main.fieldMain
@@ -396,118 +78,30 @@
       .ov .rv-btn.primary,
       .cardStudio button.solid
     ):enabled:hover {
-    background: #124e54;
+    background: #12483e;
+  }
+  main.fieldMain :is(.rv-segmented, .queueModes, .cardPaneSwitch) button {
+    box-shadow: none;
   }
   main.fieldMain :is(.rv, .ov) .rv-segmented button[aria-pressed="true"] {
-    background: #e5eff0;
-    color: #174d53;
-  }
-  main.fieldMain .researchLinks {
-    margin-bottom: 15px;
-    gap: 17px;
-    border-bottom: 1px solid var(--work-line);
-    padding-bottom: 0;
-  }
-  main.fieldMain .researchLinks a {
-    padding: 7px 1px 9px;
-    background: transparent;
-    border-radius: 0;
-    color: var(--work-quiet);
-    border-bottom: 2px solid transparent;
-    font: 570 13px/1 var(--work-font);
-  }
-  main.fieldMain .researchLinks a[aria-current] {
-    color: var(--work-accent);
-    border-bottom-color: currentColor;
+    background: var(--work-accent);
+    color: white;
   }
 
-  /* The atlas is a single scene with a docked directory. */
-  main.mapMain .spatial.atlas {
-    --panel: clamp(245px, 22vw, 285px);
-    background: #e9edef;
-    font-family: var(--work-font);
-  }
-  main.mapMain .atlas :is(.atlasPanel, .atlasTools) {
-    border-color: #d6dfe1;
-    background: #fafbfb;
-    border-radius: 7px;
-    box-shadow: 0 2px 8px #25374210;
-  }
-  main.mapMain .atlasFind {
-    min-height: 49px;
-    border-color: #e0e6e8;
-  }
-  main.mapMain .atlasList {
-    padding: 4px 7px 7px;
-    flex: 1;
-  }
-  main.mapMain .atlasList h3 {
-    color: #52666d;
-    margin: 13px 10px 3px;
-    font: 600 11px/1.25 var(--work-font);
-  }
-  main.mapMain .atlasList :is(button, a) {
-    border-radius: 4px;
-    min-height: 38px;
-    padding: 6px 10px;
-    font-size: 13px;
-    font-weight: 550;
-  }
-  main.mapMain .atlasList :is(button, a):hover {
-    background: #e9eff1;
-  }
-  main.mapMain .atlasList :is(button, a) small {
-    font-family: var(--work-font);
-  }
-  main.mapMain .atlasList .atlasGuide {
-    background: #eaf1f1;
-    border-color: #dbe4e6;
-    border-radius: 5px;
-  }
-  main.mapMain .atlasList .atlasGuide :is(button, a) {
-    min-height: 30px;
-  }
-  main.mapMain .atlasList .atlasGuide p {
-    color: #41565d;
-  }
-  .atlasFooter {
-    border-top: 1px solid #e0e6e8;
-    flex: none;
-    padding: 4px 7px;
-  }
-  main.mapMain .atlasFooter button {
-    padding: 6px 9px;
-    font-size: 12px;
-    min-height: 32px;
-    border-radius: 4px;
-    color: #4a646c;
-    font-weight: 550;
-  }
-  main.mapMain .atlasFooter .atlasBrowseMobile {
-    display: none;
-  }
-  main.mapMain .atlasKey {
-    background: transparent;
-    color: #3c555d;
-    border-radius: 0;
-  }
-
-  /* Intake is a brief task strip until there is a document to review. */
+  /* Import starts with one focused surface. The review sheet keeps its space. */
   main[data-page="ingest"] .intakeWorkspace[data-stage="start"] {
-    max-width: 770px;
-    margin: clamp(12px, 5vh, 42px) 0 0;
+    max-width: 790px;
+    margin: clamp(24px, 8vh, 88px) auto 0;
   }
   .intakeTitle {
-    margin-bottom: 17px;
+    margin-bottom: 25px;
   }
   main.fieldMain .intakeWorkspace .intakeDrop:not([hidden]) {
     min-height: 0;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    text-align: start;
-    display: block;
+    padding: clamp(25px, 5vw, 54px) 18px 0;
+    background: #fcfdfb;
+    border: 1px dashed #94b0a6;
+    border-radius: 13px;
   }
   main.fieldMain .intakeDrop .copy {
     width: 100%;
@@ -516,300 +110,302 @@
     border: 0;
     background: transparent;
   }
-  .intakeFileRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px;
-    background: #fbfcfc;
-    border: 1px dashed #b3c4c9;
-    border-radius: 5px;
+  .intakeGlyph,
+  .verifyGlyph {
+    display: grid;
+    place-items: center;
+    color: var(--work-accent);
+    background: #e8f1ea;
+    border-radius: 12px;
+  }
+  .intakeGlyph {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 16px;
   }
   main.fieldMain .intakeDrop .copy h2 {
     margin: 0;
-    font: 630 15px/1.25 var(--work-font);
     color: var(--work-ink);
-    letter-spacing: -0.01em;
+    font:
+      780 clamp(22px, 2.2vw, 30px)/1.2 Manrope,
+      sans-serif;
+    letter-spacing: -0.035em;
+  }
+  main.fieldMain .intakeDrop .copy p {
+    margin: 8px auto 0;
   }
   main.fieldMain .intakeDrop .copy .intakeFormats {
-    margin: 4px 0 0;
     font-size: 12px;
     color: var(--work-quiet);
   }
   main.fieldMain .intakeDrop .actions {
-    margin: 0;
-    justify-content: end;
+    margin: 22px 0 28px;
   }
-  main.fieldMain
-    .intakeWorkspace
-    :is(
-      .intakeDrop .actions button:not(.plain),
-      .bottom button,
-      .finding button.primary
-    ) {
-    border-radius: 5px;
-    min-height: 35px;
+  main.fieldMain .intakeDrop .actions button:not(.plain),
+  main.fieldMain .intakeWorkspace .bottom button,
+  main.fieldMain .intakeWorkspace .finding button.primary {
+    border-radius: 8px;
+    min-height: 44px;
     border-color: var(--work-accent);
     background: var(--work-accent);
-    color: #fff;
-    font: 600 13px/1 var(--work-font);
-    padding: 0 11px;
-    white-space: nowrap;
+    color: white;
+  }
+  main.fieldMain .intakeWorkspace :is(.bottom, .finding) button:disabled {
+    opacity: 0.52;
   }
   .intakeAlternatives {
     display: flex;
+    justify-content: center;
     align-items: center;
-    gap: 13px;
-    padding: 8px 0;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 12px 0;
+    border-top: 1px solid var(--work-line);
   }
   main.fieldMain .intakeAlternatives :is(button.plain, a) {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    min-height: 34px;
-    padding: 0 3px;
+    gap: 6px;
+    min-height: 42px;
+    padding: 0 9px;
     border: 0;
+    border-radius: 6px;
     color: var(--work-accent);
-    font: 560 13px/1 var(--work-font);
-    text-decoration: none;
+    font:
+      730 13px Manrope,
+      sans-serif;
   }
-  main.fieldMain .intakeAlternatives :is(button.plain, a):hover {
-    background: transparent;
-    text-decoration: underline;
+  .intakeAlternatives a:hover {
+    background: #e8f1ea;
   }
   .intakeAlternatives svg {
-    width: 14px;
+    width: 15px;
   }
   .intakeWorkspace .steps li > span {
+    display: inline-grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 10px;
     margin-right: 3px;
   }
 
-  /* Verification rows and the compact result of the fictional exercise. */
-  main.fieldMain .rv[data-review="queue"] .rv-section {
-    max-width: 1120px;
-    width: 100%;
-    margin-inline: 0;
+  /* Atlas and village review */
+  main.mapMain .spatial.atlas {
+    background: #edf2ef;
   }
-  .rv[data-review="queue"] .queueModes {
-    border-bottom: 1px solid var(--work-line);
-    padding-bottom: 7px;
+  main.mapMain .atlas :is(.atlasPanel, .atlasTools) {
+    border-color: #d5dfda;
+    background: #fcfdfb;
+    border-radius: 11px;
+    box-shadow: 0 3px 16px #1c393311;
   }
-  main.fieldMain .rv[data-review="queue"] .queueModes a {
-    border-radius: 3px;
-    padding: 7px 9px;
-    font: 560 13px/1.2 var(--work-font);
+  main.mapMain .atlasFind {
+    min-height: 50px;
+    border-color: #e1e8e2;
   }
-  main.fieldMain .rv[data-review="queue"] .rv-panel:has(.verifyEmpty) {
+  main.mapMain .atlasList h3 {
+    color: #49635b;
+    margin-top: 14px;
+    font-weight: 800;
+  }
+  main.mapMain .atlasList :is(button, a):hover {
+    background: #e8f1e9;
+  }
+  main.mapMain .atlasList .guide {
+    background: #eaf2e9;
     border: 0;
-    border-bottom: 1px solid var(--work-line);
-    border-radius: 0;
+    border-radius: 7px;
+  }
+  main.mapMain .atlasList .guide p {
+    color: #3f5850;
+  }
+  main.mapMain .atlasKey {
     background: transparent;
+    color: #3c5951;
+    border-radius: 0;
   }
-  main.fieldMain .rv .verifyEmpty {
-    display: block;
-    padding: 7px 0 16px;
-    min-height: 0;
+  main.mapMain
+    .spatial
+    :is(.findBar, .sourceBtn, .mapDrawer, .mapKey, .mapTools > *) {
+    border-radius: 10px;
   }
-  .verifyEmpty .rv-emptyCopy {
-    display: flex;
-    gap: 4px 16px;
-    flex-wrap: wrap;
-    align-items: center;
+  main.mapMain .spatial .mapKey {
+    background: #fcfdfb;
   }
-  main.fieldMain .rv .verifyEmpty h2 {
-    font: 630 14px/1.25 var(--work-font);
-    color: var(--work-ink);
+
+  main.fieldMain .researchLinks {
+    margin-bottom: 14px;
+    gap: 15px;
+    border-bottom: 1px solid var(--work-line);
+    padding-bottom: 0;
   }
-  .rv .verifyEmpty p {
-    margin: 0;
-    max-width: 48ch;
-    font-size: 13px;
+  main.fieldMain .researchLinks a {
+    padding: 8px 2px 11px;
+    background: transparent;
+    border-radius: 0;
+    color: var(--work-quiet);
+    border-bottom: 2px solid transparent;
   }
-  .rv .verifyEmpty .rv-emptyActions {
-    margin: 0;
-    gap: 5px;
-  }
-  .rv .verifyEmpty .rv-emptyActions .rv-btn {
-    height: 32px;
-    border-radius: 4px;
-    padding-inline: 8px;
-    font-size: 12px;
-  }
-  .rv .verifyEmpty .rv-emptyActions a {
+  main.fieldMain .researchLinks a[aria-current] {
     color: var(--work-accent);
-    border-color: transparent;
+    border-bottom-color: currentColor;
   }
-  .rv[data-review="queue"]:has(.verifyEmpty) .rv-qualification {
-    display: none;
-  }
-  .rv .queueOutcome {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 0;
-    list-style: none;
-    border-block: 1px solid var(--work-line);
-    background: #fafbfb;
-  }
-  .queueOutcome li {
-    display: grid;
-    gap: 3px;
-    padding: 9px 11px;
-  }
-  .queueOutcome li + li {
-    border-left: 1px solid var(--work-line);
-  }
-  .queueOutcome li > span,
-  .queueOutcome small,
-  .queueOutcome a {
-    font-size: 11px;
-    color: var(--work-quiet);
-  }
-  .queueOutcome li > b {
-    font-size: 15px;
-    font-weight: 650;
-    color: var(--work-ink);
-  }
-  .queueOutcome li a {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .rv .verificationWell {
-    display: grid;
-    gap: 4px;
-  }
-  .rv .verificationWell small {
-    display: flex;
-    gap: 4px 8px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  /* The scientific figures are ruled into the workspace. */
-  main.fieldMain .ov {
-    max-width: 860px;
-    margin-inline: 0;
-  }
-  main.fieldMain .ov .ov-comparison {
-    margin: 0;
-    padding: 12px 0 6px;
-    border-block: 1px solid var(--work-line);
-  }
-  .ov .ov-comparison figcaption h2 {
-    margin: 0;
-    font: 630 17px/1.2 var(--work-font);
-    letter-spacing: -0.015em;
-  }
-  .ov .ov-comparison :is(figcaption p, .ov-figureNote) {
-    font-size: 12px;
-    color: var(--work-quiet);
-    margin: 5px 0 8px;
-  }
-  main.fieldMain .ov .ov-network {
-    padding-block: 11px;
-  }
-  main.fieldMain .ov :is(.ov-scale, .ov-network) {
-    grid-template-columns: minmax(134px, 215px) minmax(0, 1fr) 50px 112px;
-    gap: 12px;
-  }
-  main.fieldMain .ov .ov-network strong {
-    font-size: 13px;
-    color: var(--work-ink);
-  }
-  main.fieldMain .ov .ov-network:hover {
-    background: #e9eff0;
-  }
-  main.fieldMain .ov .ov-track {
-    background: repeating-linear-gradient(
-      to right,
-      #e4ebed 0,
-      #e4ebed calc(25% - 1px),
-      #cddade calc(25% - 1px),
-      #cddade 25%
-    );
-    height: 10px;
-    border-radius: 0;
-  }
-  main.fieldMain .ov .ov-track i {
-    background: #397983;
-  }
-  main.fieldMain .ov :is(.ov-demo, .ov-workspace, .ov-limits) {
-    border: 0;
-    border-top: 1px solid var(--work-line);
-    border-radius: 0;
-    background: transparent;
-    padding: 10px 0;
-  }
-  .ov-workspace summary {
-    cursor: pointer;
-  }
-  .ov-workspace summary small {
-    color: var(--work-quiet);
-    margin-left: 5px;
-  }
-  .ov-workspace[open] summary {
-    margin-bottom: 12px;
-  }
-
   main.fieldMain .rv[data-review="replay"] {
-    gap: 16px;
-    padding-bottom: 19px;
+    gap: 21px;
+    padding-bottom: 24px;
   }
   main.fieldMain .rv[data-review="replay"] .rv-title {
     margin: 0;
   }
   main.fieldMain .rv[data-review="replay"] .rv-aerial {
-    grid-template-columns: minmax(0, 1fr) clamp(267px, 27%, 320px);
-    border: 1px solid var(--work-line);
-    border-radius: 5px;
-    min-height: clamp(466px, 70vh, 730px);
+    grid-template-columns: minmax(0, 1fr) clamp(276px, 29%, 344px);
+    border-radius: 10px;
+    border-color: var(--work-line);
+    min-height: clamp(495px, 72vh, 750px);
   }
   main.fieldMain .rv[data-review="replay"] .rv-aerialMap {
     min-height: 0;
   }
   main.fieldMain .rv .rv-ledger {
     border-color: var(--work-line);
-    background: #fbfcfc;
+    background: #fcfdfb;
   }
-  .rv-ledgerContext {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 5px;
+  main.fieldMain .rv .rv-ledgerLabel {
+    color: var(--work-quiet);
   }
-  .rv .rv-ledgerContext h2 {
-    font: 650 15px/1.2 var(--work-font);
-  }
-  .rv .rv-ledgerContext span {
-    font: 650 18px/1 var(--work-font);
-    color: var(--work-accent);
-  }
-  .rv .rv-ledgerSub {
-    margin-top: 4px;
-    font-size: 12px;
+  main.fieldMain .rv .rv-hero {
+    color: var(--work-ink);
   }
   main.fieldMain .rv .rv-villageList button[aria-pressed="true"] {
-    background: #e5eff0;
+    background: var(--work-selected);
   }
 
+  /* Empty verification and the three stages of a completed scenario */
+  main.fieldMain .rv[data-review="queue"] .rv-section {
+    max-width: 1180px;
+    margin-inline: auto;
+  }
+  .rv[data-review="queue"] .queueModes {
+    border-bottom: 1px solid var(--work-line);
+    padding-bottom: 8px;
+  }
+  main.fieldMain .rv[data-review="queue"] .rv-section:has(.verifyEmpty) {
+    width: min(100%, 760px);
+    margin-top: clamp(20px, 6vh, 56px);
+  }
+  main.fieldMain
+    .rv[data-review="queue"]
+    .rv-section:has(.verifyEmpty)
+    > .rv-qualification {
+    display: none;
+  }
+  main.fieldMain .rv[data-review="queue"] .queueModes a {
+    border-radius: 6px;
+  }
+  main.fieldMain .rv[data-review="queue"] .rv-panel:has(.verifyEmpty) {
+    max-width: 760px;
+    border: 1px solid var(--work-line);
+    border-radius: 10px;
+    background: #fcfdfb;
+  }
+  main.fieldMain .rv .verifyEmpty {
+    padding: clamp(20px, 4vw, 40px);
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .verifyGlyph {
+    width: 45px;
+    height: 45px;
+    flex: none;
+  }
+  main.fieldMain .rv .verifyEmpty h2 {
+    color: var(--work-ink);
+    font:
+      780 23px/1.2 Manrope,
+      sans-serif;
+    letter-spacing: -0.035em;
+  }
+  .rv .verifyEmpty p {
+    max-width: 48ch;
+    margin-top: 7px;
+  }
+  .rv .verifyEmpty .rv-emptyActions {
+    margin-top: 17px;
+  }
+  .rv .queueOutcome {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
+    background: #fdfefa;
+    border-block: 1px solid var(--work-line);
+  }
+  .queueOutcome li {
+    display: grid;
+    gap: 3px;
+    padding: 13px 17px;
+    align-content: start;
+  }
+  .queueOutcome li + li {
+    border-left: 1px solid var(--work-line);
+  }
+  .queueOutcome li > span {
+    font-size: 11px;
+    color: var(--work-quiet);
+    font-weight: 750;
+  }
+  .queueOutcome li > b {
+    font-size: 18px;
+    color: var(--work-ink);
+    letter-spacing: -0.03em;
+  }
+  .queueOutcome small,
+  .queueOutcome a {
+    font-size: 12px;
+    color: var(--work-quiet);
+  }
+  .queueOutcome a {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .rv .verificationWell {
+    display: grid;
+    gap: 4px;
+  }
+  .rv .verificationWell small {
+    display: flex;
+    gap: 4px 9px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .rv-chart .rv-chartScroll {
+    display: none;
+  }
+  /* Calibration and monitoring make the data the primary surface. */
   main.fieldMain .rv[data-review="calibration"] .rv-kit {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
   }
   main.fieldMain .rv .rv-kitChart {
-    --kit-above: #5e8a95;
-    border-block: 1px solid var(--work-line);
-    border-inline: 0;
-    background: transparent;
-    border-radius: 0;
-    padding: 12px 0;
+    --kit-above: #608b81;
+    padding: clamp(13px, 2.8vw, 29px);
+    background: #fff;
+    border: 1px solid var(--work-line);
+    border-radius: 10px;
   }
   main.fieldMain .rv .rv-kitChart h3 {
-    font: 630 clamp(15px, 1.6vw, 20px)/1.25 var(--work-font);
+    font:
+      760 clamp(17px, 1.6vw, 23px)/1.25 Manrope,
+      sans-serif;
+    letter-spacing: -0.03em;
     color: var(--work-ink);
-    letter-spacing: -0.015em;
   }
   .rv .rv-chartPlot {
     overflow-x: auto;
@@ -817,201 +413,162 @@
   }
   main.fieldMain .rv .rv-chartPlot svg {
     width: 100%;
-    min-width: 530px;
+    min-width: 535px;
   }
   main.fieldMain .rv .rv-chart .rv-ci {
-    stroke: #183841;
+    stroke: #172f2c;
     stroke-width: 1.65;
   }
-  .rv-chart .rv-chartScroll {
-    display: none;
+  main.fieldMain .rv .rv-chart .rv-grid {
+    stroke: #e0e8e2;
+  }
+  main.fieldMain .rv .rv-chart .rv-chartRead {
+    margin-top: 8px;
   }
   main.fieldMain .rv .rv-kitStats {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
     border-block: 1px solid var(--work-line);
   }
   main.fieldMain .rv .rv-kitStats > div {
     display: block;
-    padding: 9px 12px;
+    padding: 13px 16px;
     border: 0;
     border-inline-start: 1px solid var(--work-line);
   }
   main.fieldMain .rv .rv-kitStats > div:first-child {
     border-inline-start: 0;
   }
-  main.fieldMain .rv .rv-kitStats dd:nth-of-type(1) {
-    font-size: 21px;
-    font-weight: 650;
+
+  main.fieldMain .ov {
+    max-width: 1160px;
+    margin-inline: auto;
+  }
+  main.fieldMain .ov .ov-comparison {
+    border: 1px solid var(--work-line);
+    background: #fff;
+    padding: clamp(15px, 3vw, 36px);
+    border-radius: 10px;
+    margin: 0;
+  }
+  main.fieldMain .ov .ov-comparison h2 {
+    font:
+      780 clamp(22px, 2vw, 31px)/1.2 Manrope,
+      sans-serif;
+    letter-spacing: -0.04em;
+    color: var(--work-ink);
+  }
+  .ov .ov-comparison .sub {
+    max-width: 78ch;
+  }
+  main.fieldMain .ov .ov-network {
+    padding-block: 21px;
+  }
+  main.fieldMain .ov .ov-network:hover {
+    background: #f1f6ef;
+  }
+  main.fieldMain .ov .ov-track {
+    background: repeating-linear-gradient(
+      to right,
+      #edf3ed 0,
+      #edf3ed calc(25% - 1px),
+      #d1dfd5 calc(25% - 1px),
+      #d1dfd5 25%
+    );
+    height: 18px;
+    border-radius: 2px;
+  }
+  main.fieldMain .ov .ov-track i {
+    background: #397a70;
+  }
+  main.fieldMain .ov :is(.ov-demo, .ov-workspace, .ov-limits) {
+    border: 0;
+    border-top: 1px solid var(--work-line);
+    border-radius: 0;
+    background: transparent;
+    padding: 14px 1px;
+  }
+  .ov-workspace summary {
+    cursor: pointer;
+    font-weight: 800;
+  }
+  .ov-workspace summary small {
+    margin-left: 8px;
+    color: var(--work-quiet);
+    font-weight: 550;
+  }
+  .ov-workspace[open] summary {
+    margin-bottom: 12px;
   }
 
-  /* The document canvas and its record browser share one frame. */
+  /* Cards use a paper-on-canvas preview with document actions at the top. */
+  main.fieldMain .cardStudio .cardPaneSwitch button[aria-pressed="true"],
+  main.fieldMain .cardStudio .stage button[aria-pressed="true"] {
+    background: var(--work-accent);
+    border-color: var(--work-accent);
+    color: white;
+  }
   main.fieldMain .cardStudio .cardHead {
-    margin-bottom: 13px;
+    margin-bottom: 19px;
   }
-  main.fieldMain .cardStudio .cardSplit {
-    grid-template-columns: clamp(226px, 22%, 265px) minmax(0, 1fr);
-    gap: 0;
-    border: 1px solid var(--work-line);
-    border-radius: 6px;
-    background: #fbfcfc;
-    align-items: stretch;
-  }
-  main.fieldMain .cardStudio :is(.cardTools, .cardPreview) {
-    border: 0;
-    border-radius: 0;
-    background: #fbfcfc;
-    min-width: 0;
+  .cardStudio .cardSplit {
+    grid-template-columns: clamp(245px, 25%, 300px) minmax(0, 1fr);
+    gap: 14px;
   }
   main.fieldMain .cardStudio .cardTools {
-    padding: 9px;
-    border-inline-end: 1px solid var(--work-line);
-  }
-  .cardBrowserHead {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 5px;
-    margin-bottom: 9px;
-  }
-  .cardBrowserHead h2,
-  .cardPreviewHead h2 {
-    margin: 0;
-    font: 630 13px/1 var(--work-font);
-  }
-  .cardBrowserHead span {
-    font: 520 11px/1 var(--work-font);
-    color: var(--work-quiet);
-  }
-  .cardStudio .cardListControls {
-    display: grid;
-    margin-block: 7px;
-    gap: 5px;
-  }
-  main.fieldMain .cardListControls .stage {
-    gap: 0;
-    display: inline-flex;
-    justify-self: start;
-  }
-  main.fieldMain
-    .cardStudio
-    .cardListControls
-    :is(.stage button, .cardBar button) {
-    min-height: 28px;
-    padding: 3px 6px;
-    border: 1px solid transparent;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--work-quiet);
-    font: 560 11px/1 var(--work-font);
-  }
-  main.fieldMain
-    .cardStudio
-    .cardListControls
-    .stage
-    button[aria-pressed="true"] {
-    background: #e8eff0;
-    color: #12545b;
-    border-color: #dbe6e8;
-  }
-  .cardListControls .cardBar {
-    margin: 0;
-    gap: 3px;
-  }
-  .cardStudio .cardList {
-    max-height: clamp(245px, calc(100dvh - 345px), 650px);
+    border-color: var(--work-line);
+    border-radius: 8px;
+    background: #fcfdfb;
   }
   main.fieldMain .cardStudio .cardPreview {
     padding: 0;
-    position: static;
+    border-color: var(--work-line);
+    border-radius: 9px;
+    background: #fcfdfb;
   }
   .cardStudio .cardPreviewHead {
     display: flex;
     align-items: end;
     flex-wrap: wrap;
-    gap: 6px 10px;
+    gap: 8px 12px;
     margin: 0;
-    padding: 8px 11px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--work-line);
   }
-  .cardPreviewHead h2 {
-    align-self: center;
-    margin-right: auto;
-    padding-inline-end: 4px;
-  }
   .cardStudio .cardPreviewHead label {
-    flex: 0 1 auto;
-    min-width: 90px;
-    font: 540 10px/1 var(--work-font);
-  }
-  .cardStudio .cardPreviewHead select,
-  .cardStudio .cardPreviewHead button {
-    min-height: 30px;
-    border-radius: 4px;
-    font: 560 12px/1 var(--work-font);
+    flex: 0 1 150px;
+    min-width: 100px;
   }
   .cardStudio .cardPreviewHead .cardActions {
     flex-wrap: nowrap;
-    margin: 0;
+    margin: 0 0 0 auto;
     align-items: end;
-    gap: 5px;
   }
   .cardStudio .cardPreviewHead .cardActions select {
     width: auto;
   }
+  .cardStudio .cardPreviewHead .cardActions button {
+    min-height: 35px;
+  }
   .cardStudio .cardStage {
     display: grid;
     justify-items: center;
-    background: #e7ebed;
-    padding: clamp(12px, 2.8vw, 34px);
+    background: #e9eeea;
+    padding: clamp(12px, 3vw, 38px);
   }
   .cardStudio .cardStage .cardFace {
-    width: min(100%, 610px);
+    width: min(100%, 620px);
     max-width: 100%;
-    padding: clamp(15px, 2.5vw, 32px);
-    border-radius: 1px;
-    border-color: #d6dfe1;
-    box-shadow: 0 2px 8px #293c4512;
+    padding: clamp(14px, 2.4vw, 31px);
+    border-radius: 2px;
+    border-color: #dce3dc;
+    box-shadow: 0 4px 15px #1c37251b;
   }
   .cardStudio .cardStage .cardFace h2 {
-    font-family: Field, Bn, Hi, sans-serif;
-    font-size: clamp(19px, 2.1vw, 25px);
-    font-weight: 650;
-    color: #163642;
-    letter-spacing: -0.018em;
-  }
-  .cardStudio .cardStage .cardFacts {
-    gap: 5px 12px;
-  }
-  .cardStudio .cardStage .cardFacts dt:nth-of-type(2) {
-    grid-row: 1;
-    grid-column: 1;
-    align-self: center;
-    font-weight: 650;
-  }
-  .cardStudio .cardStage .cardFacts dd:nth-of-type(2) {
-    grid-row: 1;
-    grid-column: 2;
-    font-size: 22px;
-    font-weight: 650;
-    color: #185562;
-  }
-  .cardStudio .cardStage .cardQr {
-    float: inline-end;
-    display: grid;
-    justify-items: center;
-    width: 81px;
-    margin-inline-start: 12px;
-  }
-  .cardStudio .cardStage .cardQr span {
-    display: none;
-  }
-  .cardStudio .cardStage .cardLines {
-    overflow: hidden;
-    margin-block: 13px;
-  }
-  .cardStudio .cardStage .cardCite {
-    clear: both;
+    font-size: clamp(20px, 2vw, 28px);
+    color: #183e36;
+    letter-spacing: -0.034em;
   }
   .cardStudio
     :is(
@@ -1020,62 +577,55 @@
       .cardPreview > details,
       .cardPreview > .batchPicker
     ) {
-    margin: 8px 11px;
+    margin: 11px 14px;
   }
   .cardStudio .cardFoot {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    gap: 7px;
+    gap: 5px 12px;
     flex-wrap: wrap;
   }
-  .cardStudio .cardFoot :is(p, a) {
+  .cardStudio .cardFoot p {
     margin: 0;
-    font: 530 11.5px/1.25 var(--work-font);
+    color: var(--work-quiet);
+    font-size: 12px;
   }
   .cardStudio .cardFoot a {
     color: var(--work-accent);
+    font-size: 12px;
+    font-weight: 750;
   }
 }
 
-@media screen and (min-width: 951px) {
-  main.mapMain .atlas canvas {
-    width: calc(100% - var(--panel));
+@media screen and (min-width: 1100px) {
+  #root:has(.aqbar) {
+    --rail: 189px;
   }
-  main.mapMain .atlas .atlasPanel {
-    inset: 0 auto 0 0;
-    width: var(--panel);
-    max-height: none;
-    border: 0;
-    border-inline-end: 1px solid #d6dfe1;
-    border-radius: 0;
-    box-shadow: none;
+  .aqbar {
+    padding: 16px 11px 12px;
+    gap: 13px;
   }
-}
-
-@media screen and (max-width: 950px) {
-  .atlasFooter {
-    display: flex;
-    justify-content: space-between;
-    gap: 3px;
+  .aqbar .aqlogo {
+    padding: 7px 9px 18px;
+    letter-spacing: -0.85px;
+    font-size: 22px;
   }
-  main.mapMain .atlasFooter button {
-    width: auto;
+  .aqbar .aqnav {
+    gap: 4px;
   }
-  main.mapMain .atlasFooter .atlasBrowseMobile {
-    display: inline-flex;
-    color: var(--work-accent);
-  }
-  main.mapMain .atlasList .allPlaces {
-    display: none;
+  .aqbar .aqnav a {
+    height: 43px;
+    padding-inline: 11px;
+    gap: 10px;
   }
 }
-
-@media screen and (max-width: 860px) {
+@media screen and (max-width: 850px) {
   main.fieldMain .rv[data-review="replay"] .rv-aerial {
     grid-template-columns: minmax(0, 1fr);
   }
   main.fieldMain .rv[data-review="replay"] .rv-aerialMap {
-    min-height: clamp(340px, 56vh, 520px);
+    min-height: clamp(340px, 58vh, 520px);
   }
   main.fieldMain .rv .rv-kitStats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1086,41 +636,41 @@
   main.fieldMain .rv .rv-kitStats > div:nth-child(n + 3) {
     border-top: 1px solid var(--work-line);
   }
-  main.fieldMain .cardStudio .cardPreview {
-    margin-top: 0;
+  main.fieldMain .cardStudio .cardPreviewHead label {
+    flex: 1 1 105px;
+  }
+  main.fieldMain .cardStudio .cardPreviewHead .cardActions {
+    margin-left: 0;
   }
 }
-
 @media screen and (max-width: 560px) {
-  .intakeFileRow {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .verifyEmpty .rv-emptyCopy {
-    display: grid;
-  }
-  .rv .verifyEmpty .rv-emptyActions {
-    margin-inline-start: 0;
+  .intakeWorkspace .steps {
+    gap: 10px;
+    font-size: 12px;
   }
   .rv-chart .rv-chartScroll {
     display: block;
+    margin: 4px 0 7px;
     font-size: 11px;
     color: var(--work-quiet);
   }
-  main.fieldMain .ov :is(.ov-scale, .ov-network) {
-    grid-template-columns: minmax(106px, 1fr) minmax(0, 0.85fr) 42px;
-    gap: 7px;
+  main.fieldMain .rv .verifyEmpty {
+    flex-direction: column;
+    gap: 9px;
   }
-  main.fieldMain .ov :is(.ov-scale, .ov-network) > :nth-child(4) {
-    grid-column: 2/4;
+  .queueOutcome li {
+    padding: 9px 6px;
   }
-  main.fieldMain .ov .ov-scale > :nth-child(4) {
-    display: none;
+  .queueOutcome li > b {
+    font-size: 14px;
   }
-  main.fieldMain .cardStudio .cardPreviewHead label {
-    flex: 1 1 88px;
+  .queueOutcome :is(small, a) {
+    font-size: 10px;
   }
-  .cardPreviewHead h2 {
-    flex: 1 1 100%;
+  main.fieldMain .ov .ov-network {
+    padding-block: 13px;
+  }
+  main.fieldMain .cardStudio .cardStage {
+    padding: 11px;
   }
 }

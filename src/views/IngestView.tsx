@@ -193,6 +193,7 @@ export default function Ingest({
     >
       <div className="intakeTitle">
         <h1>Import readings</h1>
+        {!rows.length && <p>Add groundwater test results to this workspace.</p>}
       </div>
       {rows.length > 0 && (
         <ol className="steps">
@@ -220,34 +221,34 @@ export default function Ingest({
         }}
       >
         <div className="copy">
-          <div className="intakeFileRow">
-            <div>
-              <h2>Survey or lab report</h2>
-              <p className="intakeFormats">
-                CSV, GeoJSON, single-page PDF or English lab photo
-              </p>
-            </div>
-            <div className="actions">
-              <button disabled={busy} onClick={() => file.current?.click()}>
-                <Upload />
-                Choose file
+          <div className="intakeGlyph">
+            <Upload size={26} strokeWidth={1.6} aria-hidden />
+          </div>
+          <h2>Add a survey or lab report</h2>
+          <p>Drop a file here or browse your device.</p>
+          <p className="intakeFormats">
+            CSV, GeoJSON, single-page PDF or an English lab photo
+          </p>
+          <div className="actions">
+            <button disabled={busy} onClick={() => file.current?.click()}>
+              <Upload />
+              Choose file
+            </button>
+            {busy && abortRef.current && (
+              <button className="plain" onClick={cancelOcr}>
+                Cancel OCR
               </button>
-              {busy && abortRef.current && (
-                <button className="plain" onClick={cancelOcr}>
-                  Cancel OCR
-                </button>
-              )}
-              <input
-                type="file"
-                hidden
-                accept=".csv,.geojson,.json,.pdf,text/csv,image/png,image/jpeg"
-                ref={file}
-                onChange={(e) => {
-                  load(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-            </div>
+            )}
+            <input
+              type="file"
+              hidden
+              accept=".csv,.geojson,.json,.pdf,text/csv,image/png,image/jpeg"
+              ref={file}
+              onChange={(e) => {
+                load(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
           </div>
           <div className="intakeAlternatives">
             <button
@@ -255,7 +256,7 @@ export default function Ingest({
               className="plain"
               onClick={() => replace([emptyIngestRow()], "Manual entry")}
             >
-              Enter manually
+              Enter a reading
             </button>
             <a
               download="aquifer-template.csv"

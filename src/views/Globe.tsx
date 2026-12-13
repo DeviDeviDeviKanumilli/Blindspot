@@ -1,3 +1,4 @@
+import { recall, remember } from "../data/session";
 import L from "leaflet";
 import { Map as StreetIcon } from "lucide-react";
 import { useState, useRef, useLayoutEffect } from "react";
@@ -21,7 +22,6 @@ import {
   ChevronRight,
   X,
   ArrowLeft,
-  CircleHelp,
 } from "lucide-react";
 import { MAP_DATASETS } from "../data/registry";
 import regions from "../data/hubeau_meta.json";
@@ -106,7 +106,7 @@ export default function Globe() {
   const [camera, move] = useState(initial);
   const [place, select] = useState<Place>();
   const [kind, setKind] = useState("");
-  const [guide, step] = useState(0);
+  const [guide, step] = useState(() => (recall("aqGuide") ? 0 : 1));
   const [query, search] = useState("");
   const [browse, list] = useState(false);
   const touches = useRef(new Map<number, Point>());
@@ -187,22 +187,22 @@ export default function Globe() {
     const [x, y] = center;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.shadowColor = "#223b4b19";
-    ctx.shadowBlur = 13;
-    ctx.shadowOffsetY = 4;
-    ctx.fillStyle = "#a8c3cf";
+    ctx.shadowColor = "#264e582b";
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = "#a9cbd3";
     ctx.fill();
     ctx.shadowColor = "transparent";
     ctx.beginPath();
     path(grid);
     ctx.lineWidth = 0.55;
-    ctx.strokeStyle = "#58798d42";
+    ctx.strokeStyle = "#6994a357";
     ctx.stroke();
     ctx.beginPath();
     path(shapes);
-    ctx.fillStyle = "#f2f0e7";
+    ctx.fillStyle = "#f4f1e5";
     ctx.fill();
-    ctx.strokeStyle = "#95a5a4";
+    ctx.strokeStyle = "#9daaa3";
     ctx.lineWidth = 0.65;
     ctx.stroke();
     for (const p of new Set([...covered, ...(q ? matches : [])])) {
@@ -223,9 +223,9 @@ export default function Globe() {
       y,
       radius,
     );
-    shade.addColorStop(0, "#ffffff10");
-    shade.addColorStop(0.92, "#23496706");
-    shade.addColorStop(1, "#22456420");
+    shade.addColorStop(0, "#fff2");
+    shade.addColorStop(0.92, "#23496709");
+    shade.addColorStop(1, "#22456438");
     ctx.fillStyle = shade;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -432,7 +432,7 @@ export default function Globe() {
             <Search size={18} />
             <input
               aria-label="Search countries or datasets"
-              placeholder="Find a place or dataset"
+              placeholder="Country, dataset or lat, lon"
               value={query}
               onFocus={() => {
                 select(undefined);
@@ -456,8 +456,8 @@ export default function Globe() {
             )}
           </div>
           <div className="atlasList" key={query + place?.name + browse}>
-            {guide > 0 && (
-              <div className="guide atlasGuide" id="atlas-guide">
+            {!show && guide > 0 && (
+              <div className="guide">
                 <b>
                   {guide} / 3 ·{" "}
                   {
@@ -490,8 +490,13 @@ export default function Globe() {
                 {guide < 3 && (
                   <button onClick={() => step(guide + 1)}>Next</button>
                 )}
-                <button onClick={() => step(0)}>
-                  {guide < 3 ? "Close" : "Done"}
+                <button
+                  onClick={() => {
+                    remember("aqGuide", "done");
+                    step(0);
+                  }}
+                >
+                  {guide < 3 ? "Skip" : "Done"}
                 </button>
               </div>
             )}
@@ -575,10 +580,7 @@ export default function Globe() {
                   <small>
                     {d.recordCount.toLocaleString()}{" "}
                     {d.method === "pixel_synthesis" ? "pixels" : "records"} ·{" "}
-                    {d.method === "pixel_synthesis"
-                      ? "grid averages"
-                      : d.method.replaceAll("_", " ")}{" "}
-                    ·{" "}
+                    {d.method.replaceAll("_", " ")} ·{" "}
                     {Array.from(
                       new Set(
                         d.collectionDatePrecision.match(/(?:19|20)\d{2}/g),
@@ -601,20 +603,6 @@ export default function Globe() {
                 <ChevronRight size={15} />
               </a>
             )}
-          </div>
-          <div className="atlasFooter">
-            {!show && (
-              <button className="atlasBrowseMobile" onClick={() => list(true)}>
-                Browse datasets <ChevronRight size={14} aria-hidden />
-              </button>
-            )}
-            <button
-              aria-controls={guide > 0 ? "atlas-guide" : undefined}
-              aria-expanded={guide > 0}
-              onClick={() => step(guide ? 0 : 1)}
-            >
-              <CircleHelp size={15} aria-hidden /> Explore guide
-            </button>
           </div>
         </div>
         <div className="atlasTools">
