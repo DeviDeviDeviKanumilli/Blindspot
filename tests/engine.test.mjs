@@ -291,6 +291,36 @@ test("seasonal India pairing excludes ambiguous, invalid, and single-season reco
   assert.throws(() => matchIndia(header + dup));
 });
 
+test("CGWB replay accepts decimal forms and rejects radix values and duplicate headers", () => {
+  const header = "State,Station,Latitude,Longitude,Season,As_ppb\n";
+  const rows = [
+    "Bihar,S1,25.5,85.1,Pre-Monsoon,5",
+    "Bihar,S1,25.5,85.1,Post-Monsoon,15",
+    // Explicit signs and decimal exponents remain valid numeric CSV forms.
+    "Bihar,S2,+2.55e1,+8.51e1,Pre-Monsoon,5e0",
+    "Bihar,S2,+2.55e1,+8.51e1,Post-Monsoon,1.5e1",
+    // Number() accepts these, but CGWB numeric fields are decimal values.
+    "Bihar,HexLatitude,0x19,85.2,Pre-Monsoon,5",
+    "Bihar,HexLatitude,0x19,85.2,Post-Monsoon,15",
+    "Bihar,BinaryLongitude,25.6,0b1010101,Pre-Monsoon,5",
+    "Bihar,BinaryLongitude,25.6,0b1010101,Post-Monsoon,15",
+    "Bihar,OctalArsenic,25.7,85.3,Pre-Monsoon,0o5",
+    "Bihar,OctalArsenic,25.7,85.3,Post-Monsoon,15",
+  ].join("\n");
+
+  assert.deepEqual(
+    matchIndia(header + rows).map((pair) => pair.station),
+    ["S1", "S2"],
+  );
+
+  const duplicateArsenicHeader =
+    "State,Station,Latitude,Longitude,Season,As_ppb, As_ppb \n";
+  assert.throws(
+    () => matchIndia(duplicateArsenicHeader + rows),
+    /Check the CGWB CSV format\./,
+  );
+});
+
 test("restricted or unconfirmed access never qualifies for operational switching", () => {
   const base = {
     source_type: "drinking_well",

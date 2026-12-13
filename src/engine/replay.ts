@@ -13,12 +13,24 @@ export interface IndiaSeasonPair {
   uranium_ppb?: string;
 }
 
+const DECIMAL_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+function parseDecimal(value: string | undefined): number | undefined {
+  const raw = value?.trim() ?? "";
+  if (!DECIMAL_NUMBER.test(raw)) return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 export function matchIndia(input: string): IndiaSeasonPair[] {
   const result = Papa.parse<Record<string, string>>(input, {
     header: true,
     skipEmptyLines: "greedy",
+    transformHeader: (header) => header.trim(),
   });
-  if (result.errors.length) throw new Error("Check the CGWB CSV format.");
+  if (result.errors.length || Object.keys(result.meta.renamedHeaders ?? {}).length) {
+    throw new Error("Check the CGWB CSV format.");
+  }
 
   const groups = new Map<string, Record<string, string>[]>();
   for (const row of result.data) {
@@ -42,11 +54,11 @@ export function matchIndia(input: string): IndiaSeasonPair[] {
     const post = rows.find((r) => r.Season?.trim() === "Post-Monsoon");
     if (!pre || !post) continue;
 
-    const lat = Number(pre.Latitude?.trim());
-    const lon = Number(pre.Longitude?.trim());
+    const lat = parseDecimal(pre.Latitude);
+    const lon = parseDecimal(pre.Longitude);
     if (
-      !Number.isFinite(lat) ||
-      !Number.isFinite(lon) ||
+      lat === undefined ||
+      lon === undefined ||
       !(lat > 0 && lat <= 90 && lon > 0 && lon <= 180)
     ) {
       continue;
@@ -55,11 +67,11 @@ export function matchIndia(input: string): IndiaSeasonPair[] {
     const preRaw = pre.As_ppb?.trim() ?? "";
     const postRaw = post.As_ppb?.trim() ?? "";
     if (!preRaw || !postRaw) continue;
-    const before = Number(preRaw);
-    const after = Number(postRaw);
+    const before = parseDecimal(preRaw);
+    const after = parseDecimal(postRaw);
     if (
-      !Number.isFinite(before) ||
-      !Number.isFinite(after) ||
+      before === undefined ||
+      after === undefined ||
       before < 0 ||
       after < 0
     ) {
