@@ -1,5 +1,5 @@
-import { plannerLink } from "../../data/session";
-import { useState } from "react";
+import { plannerLink, recall, remember } from "../../data/session";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, RotateCcw, ArrowUpRight } from "lucide-react";
 import hsPaired from "../../data/hs_paired_validation.json";
 import caGamaMeta from "../../data/ca_gama_meta.json";
@@ -32,6 +32,19 @@ export default function Overview({
   const [error, setError] = useState("");
   const [level, setLevel] = useState("85");
   const [report, setReport] = useState<InvalidationReport>();
+  const demoRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (recall("aqOpenDemo") === "1") {
+      remember("aqOpenDemo", "");
+      if (demoRef.current) {
+        demoRef.current.open = true;
+        requestAnimationFrame(() =>
+          demoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        );
+      }
+    }
+  }, []);
   const strict =
     threshold === 50 ? hsPaired.thresholds["50"] : hsPaired.thresholds["10"];
   const inclusive =
@@ -258,7 +271,7 @@ export default function Overview({
           </section>
         )}
       </details>
-      <details className="ov-panel ov-demo">
+      <details ref={demoRef} className="ov-panel ov-demo">
         <summary>Fictional scenario · Household plan reassessment</summary>
         <a href="#replay/queue-demo">Open demo checks →</a>
         {error && <p role="alert">{error}</p>}

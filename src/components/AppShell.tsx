@@ -31,13 +31,13 @@ const GlobalAtlas = lazy(() => import("../views/GlobalAtlasView"));
 type Review = "replay" | "queue" | "calibration";
 type Page = "map" | "ingest" | "replay" | "overview" | "cards";
 const navigation = [
-  ["Monitoring", "Monitor", "#replay/overview", ChartNoAxesColumn],
-  ["Explore", "Explore", "#map", MapIcon],
-  ["Plan inspections", "Plan", "#map/bd-araihazar/plan", Route],
-  ["Field cards", "Cards", "#cards", PanelsTopLeft],
-  ["Import", "Import", "#ingest", FileUp],
-  ["Verification", "Checks", "#replay/queue", ListChecks],
-  ["Field review", "Review", "#replay", FlaskConical],
+  ["Explore", "Explore", "#map", MapIcon, "field"],
+  ["Plan inspections", "Plan", "#map/bd-araihazar/plan", Route, "field"],
+  ["Field cards", "Cards", "#cards", PanelsTopLeft, "field"],
+  ["Import", "Import", "#ingest", FileUp, "field"],
+  ["Verification", "Checks", "#replay/queue", ListChecks, "field"],
+  ["Field review", "Review", "#replay", FlaskConical, "analysis"],
+  ["Monitoring", "Monitor", "#replay/overview", ChartNoAxesColumn, "analysis"],
 ] as const;
 async function checkOfflineCacheReady(): Promise<{
   status: OfflineCacheStatus;
@@ -179,19 +179,19 @@ export default function AppShell({
   const isAtlas = isAtlasHash(hash);
   const planner = !isAtlas && hash.startsWith("#map/") && hash.endsWith("/plan");
   const active =
-    page === "overview"
-      ? 0
-      : page === "map"
-        ? planner
-          ? 2
-          : 1
-        : page === "cards"
+    page === "map"
+      ? planner
+        ? 1
+        : 0
+      : page === "cards"
+        ? 2
+        : page === "ingest"
           ? 3
-          : page === "ingest"
-            ? 4
+          : page === "overview"
+            ? 6
             : section === "queue"
-              ? 5
-              : 6;
+              ? 4
+              : 5;
   const count = workspace.tasks.filter(
     (t) =>
       t.status === "open" &&
@@ -218,17 +218,19 @@ export default function AppShell({
           Aquifer
         </a>
         <div className="aqnav" role="navigation" aria-label="Workspace">
-          {navigation.map(([label, short, url, Icon], i) => (
+          {navigation.map(([label, short, url, Icon, group], i) => (
             <a
               key={label}
+              data-group={group}
+              data-group-start={i === 5 ? "true" : undefined}
               aria-label={label}
               aria-current={active === i ? "page" : undefined}
-              href={i === 2 ? planUrl : url}
+              href={i === 1 ? planUrl : url}
             >
               <Icon aria-hidden />
               <span className="navFull">{label}</span>
               <span className="navCompact">{short}</span>
-              {i === 5 && count > 0 && <b title="Open checks">{count}</b>}
+              {i === 4 && count > 0 && <b title="Open checks">{count}</b>}
             </a>
           ))}
         </div>
@@ -344,7 +346,7 @@ export default function AppShell({
         className={page === "map" ? "mapMain" : "wrap fieldMain"}
         data-page={page}
       >
-        {active === 6 && (
+        {active === 5 && (
           <div className="researchLinks">
             <a
               aria-current={section === "replay" ? "page" : undefined}

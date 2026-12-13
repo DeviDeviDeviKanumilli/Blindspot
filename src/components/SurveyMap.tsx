@@ -16,6 +16,8 @@ type Props = {
   all: Well[];
   mode: string;
   selected?: Well;
+  hoveredId?: string;
+  onHover?: (id: string) => void;
   pick: (id: string) => void;
   threshold: number;
   planning: boolean;
@@ -31,6 +33,8 @@ export function SurveyMap({
   rows,
   all,
   selected,
+  hoveredId,
+  onHover,
   pick,
   threshold,
   planning,
@@ -233,18 +237,20 @@ export function SurveyMap({
     const layer = L.layerGroup().addTo(map);
     if (planning)
       for (const r of rows)
-        if (r.rank)
+        if (r.rank) {
+          const active = r.id === hoveredId || r.id === selected?.id;
           L.circle([r.lat, r.lng], {
             radius,
-            weight: 1,
-            color: "#086660",
-            fillOpacity: 0.15,
+            weight: active ? 2 : 1,
+            color: active ? "#094d47" : "#0d6861",
+            fillOpacity: active ? 0.22 : 0.1,
             interactive: false,
           }).addTo(layer);
+        }
     return () => {
       layer.remove();
     };
-  }, [planning, rows, radius]);
+  }, [planning, rows, radius, hoveredId, selected?.id]);
   useEffect(() => {
     const map = mapRef.current!,
       canvas = document.createElement("canvas");
@@ -375,20 +381,35 @@ export function SurveyMap({
           hits.push({ x, y, r: 12, id: p.id, lat, lng });
         }
       }
-      if (planning)
-        for (const r of rows)
-          if (r.rank) {
-            const { x, y } = map.latLngToContainerPoint([r.lat, r.lng]);
-            if (size.x < 760 && map.getZoom() < 14) {
-              dot(x, y, 5, "#086660", "white", 1.5);
-              continue;
-            }
-            dot(x, y, 12, "#086660");
-            c.fillStyle = "white";
-            c.font = "bold 12px system-ui";
-            c.fillText(String(r.rank), x, y);
-            hits.push({ x, y, r: 14, id: r.id, lat: r.lat, lng: r.lng });
+      if (planning) {
+        const activeId = hoveredId || selected?.id;
+        const ranked = rows
+          .filter((r) => r.rank)
+          .sort((a, b) => Number(a.id === activeId) - Number(b.id === activeId));
+        for (const r of ranked) {
+          const { x, y } = map.latLngToContainerPoint([r.lat, r.lng]);
+          const isFocus = r.id === activeId;
+          if (size.x < 760 && map.getZoom() < 14 && !isFocus) {
+            dot(x, y, 5, "#0d6861", "white", 1.5);
+            continue;
           }
+          if (isFocus) {
+            c.beginPath();
+            c.arc(x, y, 18.5, 0, Math.PI * 2);
+            c.fillStyle = "rgba(13, 104, 97, 0.22)";
+            c.fill();
+            dot(x, y, 13.5, "#094742", "white", 2.5);
+            c.fillStyle = "white";
+            c.font = "700 12.5px system-ui, -apple-system, sans-serif";
+          } else {
+            dot(x, y, 11, "#0d6861", "white", 2);
+            c.fillStyle = "white";
+            c.font = "600 11px system-ui, -apple-system, sans-serif";
+          }
+          c.fillText(String(r.rank), x, y + 0.5);
+          hits.push({ x, y, r: isFocus ? 16 : 13, id: r.id, lat: r.lat, lng: r.lng });
+        }
+      }
       if (grouped && !planning && map.getZoom() < 17) {
         const taken: L.Point[] = [];
         for (const { pos, name } of places) {
@@ -477,8 +498,17 @@ export function SurveyMap({
         );
       else if (h.id) pick(h.id);
     };
+    let lastHover = "";
     const hover = (e: L.LeafletMouseEvent) => {
-      map.getContainer().style.cursor = find(e.containerPoint) ? "pointer" : "";
+      const hit = find(e.containerPoint);
+      map.getContainer().style.cursor = hit ? "pointer" : "";
+      if (planning && onHover) {
+        const nextId = hit?.id ?? "";
+        if (nextId !== lastHover) {
+          lastHover = nextId;
+          onHover(nextId);
+        }
+      }
     };
     draw();
     map.on("moveend resize", draw).on("click", click).on("mousemove", hover);
@@ -493,6 +523,8 @@ export function SurveyMap({
     points,
     places,
     selected,
+    hoveredId,
+    onHover,
     planning,
     grouped,
     rows,
