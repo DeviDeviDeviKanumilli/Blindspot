@@ -3,13 +3,53 @@ import assert from "node:assert/strict";
 import {
   classifyAtThreshold,
   evaluateEvidence,
+  isFutureDate,
   isLowerArsenicEvidence,
   latest,
+  parseExactCollectionTime,
   stale,
 } from "../src/engine/spatial.ts";
 
 const NOW = Date.parse("2026-12-12T12:00:00Z");
 const settings = { threshold: 10, radius: 100, freshness_days: 365 };
+
+test("ISO timestamps reject impossible calendar dates without changing valid date or zone parsing", () => {
+  assert.equal(parseExactCollectionTime("2026-02-28"), Date.parse("2026-02-28T00:00:00.000Z"));
+  assert.equal(parseExactCollectionTime("2026-02-30"), null);
+  assert.equal(parseExactCollectionTime("2026-02-30T00:00:00Z"), null);
+  assert.equal(parseExactCollectionTime("2026-02-29T00:00:00+05:30"), null);
+
+  for (const timestamp of [
+    "2024-02-29T12:34:56Z",
+    "2024-02-29T12:34:56+05:30",
+    "2024-02-29T12:34:56",
+    "0001-01-01T12:34:56Z",
+    "0099-12-31T23:59:59+05:30",
+  ]) {
+    assert.equal(parseExactCollectionTime(timestamp), Date.parse(timestamp));
+  }
+
+  const now = Date.parse("2026-03-01T12:00:00Z");
+  assert.equal(isFutureDate("2026-02-30T00:00:00Z", now), false);
+  const evidence = evaluateEvidence(
+    [
+      makeMeasurement({
+        measurement_id: "m-valid-date",
+        normalized_ug_l: 4,
+        collection_date: "2026-02-28T00:00:00Z",
+      }),
+      makeMeasurement({
+        measurement_id: "m-impossible-date",
+        normalized_ug_l: 5,
+        collection_date: "2026-02-30T00:00:00Z",
+      }),
+    ],
+    10,
+    now,
+  ).get("W1");
+  assert.equal(evidence.verified.measurement_id, "m-valid-date");
+  assert.deepEqual(evidence.quarantined, []);
+});
 
 function makeMeasurement(overrides = {}) {
   return {
