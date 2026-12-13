@@ -26,19 +26,16 @@ from __future__ import annotations
 
 import argparse
 import collections
-import csv
 import hashlib
 import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
 
+from fetch_wqp_national import API_QUERY, read_valid_snapshot
+
 STATUS_RANK = {"Accepted": 3, "Final": 3, "Validated": 3, "Historical": 2, "Provisional": 1}
-NATIONAL_QUERY = (
-    "https://www.waterqualitydata.us/wqx3/Result/search?countrycode=US"
-    "&characteristicName=Arsenic&siteType=Well&startDateLo=01-01-2018"
-    "&startDateHi=12-31-2025&providers=NWIS&mimeType=csv&dataProfile=basicPhysChem"
-)
+NATIONAL_QUERY = API_QUERY
 US_STATE_CODES = {
     "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
     "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
@@ -130,8 +127,10 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    with args.csv_path.open(encoding="utf-8-sig", newline="") as f:
-        raw_rows = list(csv.DictReader(f))
+    raw_rows = read_valid_snapshot(
+        args.csv_path,
+        enforce_national_date_range=args.api_query == NATIONAL_QUERY,
+    )
 
     excluded_non_groundwater = 0
     excluded_contaminated_qc = 0
@@ -357,6 +356,11 @@ def main() -> None:
                 latest_obs.original_unit,
                 orig_out,
             ]
+        )
+
+    if not records:
+        raise ValueError(
+            "The input snapshot produced no retained groundwater wells; refusing to write empty outputs"
         )
 
     nn_dists = (

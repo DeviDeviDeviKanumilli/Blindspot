@@ -8,11 +8,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FIXTURES = path.join(ROOT, "tests", "fixtures");
-const PYTHON = fs.existsSync(
-  "/Library/Frameworks/Python.framework/Versions/3.15/bin/python3",
-)
-  ? "/Library/Frameworks/Python.framework/Versions/3.15/bin/python3"
-  : "python3";
+const PYTHON =
+  process.env.PYTHON ??
+  (fs.existsSync("/Library/Frameworks/Python.framework/Versions/3.15/bin/python3")
+    ? "/Library/Frameworks/Python.framework/Versions/3.15/bin/python3"
+    : "python3");
 
 function withTmpDir(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aquifer-adapter-test-"));
@@ -80,6 +80,87 @@ test("USGS WQX 3.0 adapter: preserves detection limits, rejects blank units, ski
     assert.ok(w6, "Expected USGS-FIX-06");
     assert.equal(w6[3], 18);
     assert.equal(w6[10], "Provisional");
+  });
+});
+
+test("USGS WQX adapter: rejects empty, malformed, out-of-scope, and fully filtered snapshots without replacing outputs", () => {
+  const fixture = fs.readFileSync(path.join(FIXTURES, "usgs_wqx3_sample.csv"), "utf8");
+  const lines = fixture.trimEnd().split(/\r?\n/);
+  const noGroundwater = [
+    lines[0],
+    ...lines.slice(1).map((line) => line.replace(/^[^,]*/, "Surface water")),
+  ].join("\n");
+  const unmatchedQuote = `${lines[0]}\n${lines[1].replace("Sacramento", "\"Sacramento")}\n`;
+  const cases = [
+    ["header only", `${lines[0]}\n`],
+    ["truncated row", `${lines[0]}\n${lines[1].replace(/,Arsenic$/, "")}\n`],
+    ["unmatched quote", unmatchedQuote],
+    ["wrong analyte", fixture.replace("Arsenic", "Lead")],
+    ["invalid date", fixture.replace("2024-01-10", "not-a-date")],
+    ["no retained wells", noGroundwater],
+  ];
+
+  withTmpDir((tmpDir) => {
+    const inputPath = path.join(tmpDir, "snapshot.csv");
+    const outDir = path.join(tmpDir, "out");
+    fs.mkdirSync(outDir);
+    const rowsPath = path.join(outDir, "usgs_wqp.json");
+    const metaPath = path.join(outDir, "usgs_wqp_meta.json");
+
+    for (const [name, csv] of cases) {
+      fs.writeFileSync(inputPath, csv);
+      fs.writeFileSync(rowsPath, "existing rows\n");
+      fs.writeFileSync(metaPath, "existing metadata\n");
+
+      assert.throws(
+        () =>
+          execFileSync(
+            PYTHON,
+            [
+              path.join(ROOT, "scripts", "preprocess_usgs_wqp.py"),
+              inputPath,
+              "--output-dir",
+              outDir,
+            ],
+            { cwd: ROOT, stdio: "pipe" },
+          ),
+        undefined,
+        name,
+      );
+      assert.equal(fs.readFileSync(rowsPath, "utf8"), "existing rows\n", `${name}: rows unchanged`);
+      assert.equal(fs.readFileSync(metaPath, "utf8"), "existing metadata\n", `${name}: metadata unchanged`);
+    }
+  });
+});
+
+test("USGS WQX adapter: custom query accepts valid dates outside the national window and raw coordinate columns", () => {
+  withTmpDir((tmpDir) => {
+    const inputPath = path.join(tmpDir, "snapshot.csv");
+    const outDir = path.join(tmpDir, "out");
+    const csv = fs
+      .readFileSync(path.join(FIXTURES, "usgs_wqx3_sample.csv"), "utf8")
+      .replace("Location_LatitudeStandardized", "Location_Latitude")
+      .replace("Location_LongitudeStandardized", "Location_Longitude")
+      .replace("2024-01-10", "2026-01-10");
+    fs.writeFileSync(inputPath, csv);
+
+    execFileSync(
+      PYTHON,
+      [
+        path.join(ROOT, "scripts", "preprocess_usgs_wqp.py"),
+        inputPath,
+        "--output-dir",
+        outDir,
+        "--api-query",
+        "https://example.test/custom-query",
+      ],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+
+    const meta = JSON.parse(fs.readFileSync(path.join(outDir, "usgs_wqp_meta.json"), "utf8"));
+    assert.equal(meta.api_query, "https://example.test/custom-query");
+    assert.equal(meta.date_range[1], "2026-01-10");
+    assert.equal(meta.retained_wells, 3);
   });
 });
 
