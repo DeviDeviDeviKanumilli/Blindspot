@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { optimize } from "../src/engine/greedyCoverage.ts";
+import { optimize } from "../src/engine/screening.ts";
 import { matchIndia } from "../src/engine/replay.ts";
 import { validateBatch } from "../src/engine/validation.ts";
 import { accessible, distanceMeters } from "../src/engine/spatial.ts";

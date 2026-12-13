@@ -1,68 +1,132 @@
 import type { Batch, Settings, OptimizationResult } from "../types/aquifer";
-import { latest, distanceMeters } from "./spatial.ts";
+import {
+  canShare,
+  hasCoordinates,
+  hasRoutingCoordinates,
+  indexNearby,
+  isLowerArsenicEvidence,
+  latestArsenic,
+  pendingElevatedSources,
+} from "./spatial.ts";
+
 export function optimize(
   batch: Batch,
   budget: number,
-  { threshold, radius }: Settings,
-  demandThreshold = threshold,
+  settings: Settings,
 ): OptimizationResult {
-  const levels = latest(batch.measurements);
-  const high = batch.sources
-    .filter(
-      (s) => Number(levels.get(s.source_id)?.normalized_ug_l) > demandThreshold,
-    )
-    .sort((a, b) => a.latitude - b.latitude);
-  const candidates = batch.sources.filter(
-    (s) =>
-      Number(levels.get(s.source_id)?.normalized_ug_l) <= threshold &&
-      s.sharing_status !== "denied" &&
-      s.ownership !== "private_restricted" &&
-      s.operational_status !== "broken" &&
-      s.source_type === "drinking_well",
+  return compareCoverage(batch, budget, settings, false);
+}
+
+/** Geographic screening of the survey at the published >50 and ≤10 tiers. */
+export function optimizeHistoricalSurvey(
+  batch: Batch,
+  budget: number,
+  settings: Settings,
+): OptimizationResult {
+  return compareCoverage(batch, budget, settings, true);
+}
+
+function compareCoverage(
+  batch: Batch,
+  budget: number,
+  settings: Settings,
+  historical: boolean,
+): OptimizationResult {
+  const latest = latestArsenic(batch.measurements);
+  const underReview = pendingElevatedSources(
+    batch.measurements,
+    latest,
+    settings.threshold,
   );
-  const counts = new Map<string, number>();
-  const sets = candidates.map((s) => {
-    const ids: string[] = [];
-    for (const h of high) {
-      if (h.latitude > s.latitude + radius / 110000) break;
-      if (h.latitude < s.latitude - radius / 110000) continue;
-      if (distanceMeters(s, h) <= radius) {
-        ids.push(h.source_id);
-        counts.set(h.source_id, 1 + (counts.get(h.source_id) || 0));
-      }
-    }
-    return { id: s.source_id, ids };
+  const sources = [
+    ...new Map(
+      batch.sources.map((source) => [source.source_id, source]),
+    ).values(),
+  ];
+  const points = sources.filter(
+    (source) =>
+      source.source_type === "drinking_well" &&
+      (historical ? hasCoordinates(source) : hasRoutingCoordinates(source)),
+  );
+  const demand = points.filter(
+    (source) =>
+      (latest.get(source.source_id)?.normalized_ug_l ?? -Infinity) >
+      (historical ? 50 : settings.threshold),
+  );
+  const candidates = points.filter((source) => {
+    const measurement = latest.get(source.source_id);
+    if (!measurement) return false;
+    if (historical) return measurement.normalized_ug_l <= 10;
+    return (
+      canShare(source) &&
+      !underReview.has(source.source_id) &&
+      isLowerArsenicEvidence(measurement, settings.threshold)
+    );
   });
+  const cap = Number.isFinite(budget)
+    ? Math.min(candidates.length, Math.max(0, Math.floor(budget)))
+    : 0;
+  if (cap === 0 || !Number.isFinite(settings.radius) || settings.radius <= 0) {
+    return { source_ids: [], greedy: 0, density: 0, random_mean: 0 };
+  }
+
+  const nearby = indexNearby(demand, settings.radius);
+  const degree = new Map<string, number>();
+  const neighborhoods = candidates.map((source) => {
+    const ids = nearby(source)
+      .filter((point) => point.country === source.country)
+      .map((point) => point.source_id);
+    for (const id of ids) degree.set(id, (degree.get(id) ?? 0) + 1);
+    return { id: source.source_id, ids };
+  });
+  neighborhoods.sort((a, b) => b.ids.length - a.ids.length);
   const density = new Set(
-    [...sets]
-      .sort((a, b) => b.ids.length - a.ids.length)
-      .slice(0, budget)
-      .flatMap((x) => x.ids),
-  ).size;
-  const covered = new Set<string>(),
-    source_ids: string[] = [];
-  while (source_ids.length < budget) {
-    let best = 0,
-      winner;
-    for (const c of sets) {
-      if (c.ids.length <= best) continue;
-      const gain = c.ids.reduce((n, id) => n + Number(!covered.has(id)), 0);
-      if (gain > best) {
-        winner = c;
-        best = gain;
+    neighborhoods.slice(0, cap).flatMap((entry) => entry.ids),
+  );
+
+  const covered = new Set<string>();
+  const selected = new Set<string>();
+  while (selected.size < cap) {
+    let best: (typeof neighborhoods)[number] | undefined;
+    let bestGain = 0;
+    for (const candidate of neighborhoods) {
+      if (candidate.ids.length <= bestGain) break;
+      if (selected.has(candidate.id)) continue;
+      let gain = 0;
+      for (const id of candidate.ids) if (!covered.has(id)) gain++;
+      if (gain > bestGain) {
+        best = candidate;
+        bestGain = gain;
       }
     }
-    if (!winner) break;
-    source_ids.push(winner.id);
-    winner.ids.forEach((id) => covered.add(id));
+    if (!best) break;
+    selected.add(best.id);
+    for (const id of best.ids) covered.add(id);
   }
-  // Exact expectation for uniform sampling without replacement.
-  let random_mean = 0;
-  for (const n of counts.values()) {
-    let miss = 1;
-    for (let i = 0; i < Math.min(budget, sets.length) && miss; i++)
-      miss *= 1 - n / (sets.length - i);
-    random_mean += 1 - miss;
+
+  // For each demand location, subtract the probability a uniform sample
+  // without replacement misses every candidate in its neighborhood.
+  const probabilityByDegree = new Map<number, number>();
+  let randomMean = 0;
+  for (const count of degree.values()) {
+    let hit = probabilityByDegree.get(count);
+    if (hit === undefined) {
+      let miss = 1;
+      for (let i = 0; i < cap && miss > 0; i++) {
+        miss *= Math.max(
+          0,
+          (candidates.length - count - i) / (candidates.length - i),
+        );
+      }
+      hit = 1 - miss;
+      probabilityByDegree.set(count, hit);
+    }
+    randomMean += hit;
   }
-  return { source_ids, greedy: covered.size, density, random_mean };
+  return {
+    source_ids: [...selected],
+    greedy: covered.size,
+    density: density.size,
+    random_mean: randomMean,
+  };
 }

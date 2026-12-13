@@ -13,11 +13,11 @@ import {
 import type { Settings } from "../types/aquifer";
 import { historical } from "../data/workspace";
 import villages from "../data/villages.json";
-import { optimize } from "../engine/greedyCoverage";
+import { optimize } from "../engine/screening";
 import { distanceMeters } from "../engine/spatial";
 import { csv } from "../components/export";
 import { SurveyMap } from "../components/SurveyMap";
-import type { Well } from "./MapOptimizerView";
+import type { Well } from "./Register";
 
 const names: Record<string, string> = villages;
 const sources = new Map(historical.sources.map((s) => [s.source_id, s]));
@@ -305,7 +305,7 @@ export default function Overview({
               value={budget}
               onChange={(e) => change(+e.target.value)}
             >
-              {[5, 10, 20, 50, 100].map((n) => (
+              {Array.from(new Set([5, 10, 20, 50, 100,budget])).sort((a,b)=>a-b).map((n) => (
                 <option value={n} key={n}>
                   {n} inspections
                 </option>

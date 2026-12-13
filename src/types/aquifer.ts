@@ -39,6 +39,7 @@ export interface VerificationTask {
   source_id: string;
   reason:
     | "threshold_exceeded"
+    | "verify_alternative"
     | "stale_test"
     | "missing_permission"
     | "no_alternative";

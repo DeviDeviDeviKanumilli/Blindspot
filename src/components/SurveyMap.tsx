@@ -2,7 +2,7 @@ import { useRef, useEffect } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { LocateFixed } from "lucide-react";
-import type { Well } from "../views/MapOptimizerView";
+import type { Well } from "../views/Register";
 
 function labels(map: L.Map, rows: Well[]) {
   const groups = new Map<string, Well[]>();

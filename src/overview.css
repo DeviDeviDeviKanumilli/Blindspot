@@ -846,3 +846,8 @@
     border-radius: 12px;
   }
 }
+.modes{display:flex;gap:6px;margin:0 auto 12px;flex-wrap:wrap}
+.workspace .modes{width:min(94%,1512px)}
+.modes button{padding:8px 13px;font:650 13px Manrope;border-radius:9px;color:var(--quiet);background:#ffffff9c}
+.modes button[aria-pressed=true]{background:#116b64;color:white}
+@media print{.modes{display:none}}
