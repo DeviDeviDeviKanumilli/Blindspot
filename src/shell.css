@@ -264,9 +264,6 @@
   }
 }
 @media screen {
-  .aqnav a[href="#replay/overview"]:not([aria-current]) svg {
-    color: #996220;
-  }
   .aqnav a[aria-current] {
     background: #ebeff1;
     color: #17232b;
@@ -430,12 +427,6 @@
 }
 .aqnav .navCompact {
   display: none;
-}
-.aqnav a[href="#replay/queue"]:not([aria-current]) svg {
-  color: #ae5824;
-}
-.aqnav a[href="#replay/calibration"]:not([aria-current]) svg {
-  color: #087d89;
 }
 .rv-sectionHead h1 {
   font:

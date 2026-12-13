@@ -5,8 +5,6 @@ import {
   ChevronDown,
   Download,
   FileUp,
-  ListChecks,
-  Beaker,
   Play,
   Printer,
   RotateCcw,
@@ -390,7 +388,7 @@ export default function Replay({
           ? b.n - a.n
           : b.above - a.above,
     );
-  const visibleRegions = showAllRegions ? compared : compared.slice(0, 5);
+  const visibleRegions = showAllRegions ? compared : compared.slice(0, 7);
   const chosen = regions.find((r) => r.place === focus);
   const total = chosen?.n ?? wells.length,
     high = chosen?.above ?? exceeding,
@@ -477,18 +475,13 @@ export default function Replay({
               </ul>
             </div>
             <aside className="rv-ledger">
-              <p className="rv-ledgerLabel">Wells above {threshold} µg/L</p>
-              <p className="rv-hero">
-                {wells.length ? Math.round(share * 100) : "—"}
-                <em>%</em>
-              </p>
+              <div className="rv-ledgerContext">
+                <h2>{focus || "All villages"}</h2>
+                <span>{wells.length ? pct(share, 0) : "—"}</span>
+              </div>
               <p className="rv-ledgerSub">
                 {wells.length
-                  ? high.toLocaleString() +
-                    " of " +
-                    total.toLocaleString() +
-                    " · " +
-                    (focus || "All villages")
+                  ? `${high.toLocaleString()} of ${total.toLocaleString()} above ${threshold} µg/L`
                   : "Loading survey…"}
               </p>
               <div className="rv-dist" aria-hidden={!wells.length}>
@@ -774,13 +767,6 @@ export default function Replay({
           <div className="rv-panel">
             {!queue.length ? (
               <div className="rv-empty verifyEmpty">
-                <div className="verifyGlyph">
-                  {demoMode ? (
-                    <Beaker size={23} strokeWidth={1.6} aria-hidden />
-                  ) : (
-                    <ListChecks size={23} strokeWidth={1.6} aria-hidden />
-                  )}
-                </div>
                 <div className="rv-emptyCopy">
                   <h2>
                     {demoMode
@@ -790,7 +776,7 @@ export default function Replay({
                   <p>
                     {demoMode
                       ? "See how a new arsenic reading can suspend household plans and create follow-up tasks. The scenario stays separate from live checks."
-                      : "Checks appear when new readings or stale evidence affect a plan."}
+                      : "Checks appear here when evidence needs a follow-up."}
                   </p>
                   <div className="rv-emptyActions">
                     {demoMode ? (
@@ -804,8 +790,8 @@ export default function Replay({
                       </button>
                     ) : (
                       <>
-                        <a className="rv-btn primary" href="#ingest">
-                          <FileUp size={16} aria-hidden /> Import readings
+                        <a className="rv-btn secondary" href="#ingest">
+                          Import readings
                         </a>
                         <a
                           className="rv-btn secondary"

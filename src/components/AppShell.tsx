@@ -29,13 +29,13 @@ const Globe = lazy(() => import("../views/Globe"));
 type Review = "replay" | "queue" | "calibration";
 type Page = "map" | "ingest" | "replay" | "overview" | "cards";
 const navigation = [
-  ["Monitoring", "Monitor", "#replay/overview", ChartNoAxesColumn],
   ["Explore", "Explore", "#map", MapIcon],
-  ["Plan inspections", "Plan", "#map/bd-araihazar/plan", Route],
+  ["Planner", "Plan", "#map/plan", Route],
   ["Field cards", "Cards", "#cards", PanelsTopLeft],
   ["Import", "Import", "#ingest", FileUp],
   ["Verification", "Checks", "#replay/queue", ListChecks],
   ["Field review", "Review", "#replay", FlaskConical],
+  ["Monitoring", "Monitor", "#replay/overview", ChartNoAxesColumn],
 ] as const;
 async function checkOfflineCacheReady(): Promise<{
   status: OfflineCacheStatus;
@@ -177,18 +177,18 @@ export default function AppShell({
   const planner = hash.startsWith("#map/") && hash.endsWith("/plan");
   const active =
     page === "overview"
-      ? 0
+      ? "#replay/overview"
       : page === "map"
         ? planner
-          ? 2
-          : 1
+          ? "#map/plan"
+          : "#map"
         : page === "cards"
-          ? 3
+          ? "#cards"
           : page === "ingest"
-            ? 4
+            ? "#ingest"
             : section === "queue"
-              ? 5
-              : 6;
+              ? "#replay/queue"
+              : "#replay";
   const count = workspace.tasks.filter(
     (t) =>
       t.status === "open" &&
@@ -214,21 +214,23 @@ export default function AppShell({
           <AquiferMark />
           Aquifer
         </a>
-        <div className="aqnav" role="navigation" aria-label="Workspace">
-          {navigation.map(([label, short, url, Icon], i) => (
+        <nav className="aqnav" aria-label="Workspace">
+          {navigation.map(([label, short, url, Icon]) => (
             <a
               key={label}
               aria-label={label}
-              aria-current={active === i ? "page" : undefined}
-              href={i === 2 ? planUrl : url}
+              aria-current={active === url ? "page" : undefined}
+              href={url === "#map/plan" ? planUrl : url}
             >
               <Icon aria-hidden />
               <span className="navFull">{label}</span>
               <span className="navCompact">{short}</span>
-              {i === 5 && count > 0 && <b title="Open checks">{count}</b>}
+              {url === "#replay/queue" && count > 0 && (
+                <b title="Open checks">{count}</b>
+              )}
             </a>
           ))}
-        </div>
+        </nav>
         {!online && (
           <span className="offline">
             <CloudOff />
@@ -341,7 +343,7 @@ export default function AppShell({
         className={page === "map" ? "mapMain" : "wrap fieldMain"}
         data-page={page}
       >
-        {active === 6 && (
+        {active === "#replay" && (
           <div className="researchLinks">
             <a
               aria-current={section === "replay" ? "page" : undefined}

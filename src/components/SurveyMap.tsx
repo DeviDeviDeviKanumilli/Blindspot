@@ -379,15 +379,19 @@ export function SurveyMap({
         for (const r of rows)
           if (r.rank) {
             const { x, y } = map.latLngToContainerPoint([r.lat, r.lng]);
-            if (size.x < 760 && map.getZoom() < 14) {
-              dot(x, y, 5, "#086660", "white", 1.5);
-              continue;
-            }
-            dot(x, y, 12, "#086660");
+            const radius = size.x < 550 && map.getZoom() < 14 ? 8 : 11;
+            dot(x, y, radius, "#17656a", "white", 1.7);
             c.fillStyle = "white";
-            c.font = "bold 12px system-ui";
+            c.font = `650 ${radius + 1}px system-ui`;
             c.fillText(String(r.rank), x, y);
-            hits.push({ x, y, r: 14, id: r.id, lat: r.lat, lng: r.lng });
+            hits.push({
+              x,
+              y,
+              r: radius + 3,
+              id: r.id,
+              lat: r.lat,
+              lng: r.lng,
+            });
           }
       if (grouped && !planning && map.getZoom() < 17) {
         const taken: L.Point[] = [];

@@ -278,7 +278,8 @@ export default function Cards({ settings }: { settings: Settings }) {
   const [listMode, list] = useState<"selected" | "all" | null>(() =>
     selection.selected[dataset]?.length ? "selected" : "all",
   );
-  const [format, chooseFormat] = useState("pdf");
+  const [exportFormat, chooseFormat] = useState<string>();
+  const format = exportFormat ?? (selectedIds.length ? "pdf" : "one");
   const selectedOnly =
     (listMode ?? (selectedIds.length ? "selected" : "all")) === "selected";
   const filtered = useMemo(
@@ -431,6 +432,13 @@ export default function Cards({ settings }: { settings: Settings }) {
         </div>
         <div className="cardSplit" data-pane={pane}>
           <section className="cardTools" aria-label="Record selection">
+            <div className="cardBrowserHead">
+              <h2>Records</h2>
+              <span>
+                {filtered.length.toLocaleString()}{" "}
+                {filtered.length === cards.length ? "total" : "shown"}
+              </span>
+            </div>
             <div className="cardFilters">
               <label className="wide">
                 Dataset
@@ -619,53 +627,49 @@ export default function Cards({ settings }: { settings: Settings }) {
             {batchDataset === dataset && context && (
               <p className="evidenceNote">Inspection plan · {context}</p>
             )}
-            <div className="stage">
-              {(["selected", "all"] as const).map((m) => (
+            <div className="cardListControls">
+              <div className="stage" role="group" aria-label="Record view">
+                {(["selected", "all"] as const).map((m) => (
+                  <button
+                    key={m}
+                    aria-pressed={(m === "selected") === selectedOnly}
+                    onClick={() => {
+                      list(m);
+                      setPage(0);
+                      setFocusId("");
+                      setFilters(EMPTY_FILTERS);
+                    }}
+                  >
+                    {m === "selected"
+                      ? `Selected ${selectedCards.length.toLocaleString()}`
+                      : "All"}
+                  </button>
+                ))}
+              </div>
+              <div className="cardBar">
                 <button
-                  key={m}
-                  aria-pressed={(m === "selected") === selectedOnly}
+                  type="button"
+                  disabled={!filtered.length}
+                  onClick={() =>
+                    addToCards(
+                      dataset,
+                      filtered.map((card) => card.key),
+                    )
+                  }
+                >
+                  Select filtered
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedIds.length}
                   onClick={() => {
-                    list(m);
-                    setPage(0);
-                    setFocusId("");
-                    setFilters(EMPTY_FILTERS);
+                    clearCards(dataset);
+                    list("all");
                   }}
                 >
-                  {m === "selected"
-                    ? "Selected records · " + selectedCards.length
-                    : "All records · " + cards.length}
+                  Clear
                 </button>
-              ))}
-            </div>
-            <div className="cardBar">
-              <strong>
-                {selectedCards.length.toLocaleString()} selected
-                {filtered.length !== cards.length
-                  ? ` · ${filtered.length.toLocaleString()} match`
-                  : ` · ${cards.length.toLocaleString()} records`}
-              </strong>
-              <button
-                type="button"
-                disabled={!filtered.length}
-                onClick={() =>
-                  addToCards(
-                    dataset,
-                    filtered.map((card) => card.key),
-                  )
-                }
-              >
-                Select all filtered
-              </button>
-              <button
-                type="button"
-                disabled={!selectedIds.length}
-                onClick={() => {
-                  clearCards(dataset);
-                  list("all");
-                }}
-              >
-                Clear
-              </button>
+              </div>
             </div>
             {loading && <p className="cardNote">Loading records…</p>}
             {error && <p role="alert">{error}</p>}
@@ -729,6 +733,7 @@ export default function Cards({ settings }: { settings: Settings }) {
           </section>
           <section className="cardPreview" aria-label="Document preview">
             <div className="cardPreviewHead">
+              <h2>Preview</h2>
               <label>
                 Language
                 <select
@@ -827,9 +832,9 @@ export default function Cards({ settings }: { settings: Settings }) {
             )}
             <div className="cardFoot">
               <p>
-                {selectedCards.length} cards ·{" "}
-                {Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))}{" "}
-                estimated pages · {paper}
+                {selectedCards.length
+                  ? `${selectedCards.length} selected · ~${Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))} pages`
+                  : `Single-card preview · ${paper}`}
               </p>
               <a href="#ingest">
                 Import retest readings <span aria-hidden>↗</span>

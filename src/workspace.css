@@ -1070,20 +1070,6 @@
   }
 }
 
-@media screen {
-  .aqnav a:not([aria-current])[href="#map"] svg {
-    color: #19765d;
-  }
-  .aqnav a:not([aria-current])[href="#ingest"] svg {
-    color: #346ac3;
-  }
-  .aqnav a:not([aria-current])[href="#replay"] svg {
-    color: #ac611e;
-  }
-  .aqnav a:not([aria-current])[href="#cards"] svg {
-    color: #7952ab;
-  }
-}
 @media screen and (min-width: 760px) {
   #root:has(.aqbar) {
     --rail: 176px;

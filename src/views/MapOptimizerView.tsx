@@ -567,94 +567,72 @@ export default function MapView({
     <>
       {planning && (
         <header className="planControls">
-          <div>
-            <h1>Inspection planner</h1>
-            <select
-              aria-label="Planning survey"
-              value={mode}
-              onChange={(e) =>
-                (location.hash = "map/" + e.target.value + "/plan")
-              }
-            >
-              {MAP_DATASETS.filter((d) =>
-                d.supportedModes.includes("spatial_optimization"),
-              ).map((d) => (
-                <option value={d.id} key={d.id}>
-                  {d.shortName}
-                </option>
-              ))}
-              <option value="local">Local imports</option>
-            </select>
-          </div>{" "}
-          {threshold}
-          <label>
-            Search radius
-            <select
-              value={settings.radius}
-              onChange={(e) =>
-                update({
-                  ...settings,
-                  radius: +e.target.value as Settings["radius"],
-                })
-              }
-            >
-              {[50, 100, 200].map((v) => (
-                <option key={v} value={v}>
-                  {v} m
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Inspection budget
-            <select
-              aria-label="Budget"
-              value={budget}
-              onChange={(e) => set(+e.target.value)}
-            >
-              {[5, 10, 20, 50, 100].map((n) => (
-                <option key={n} value={n}>
-                  {n} sites
-                </option>
-              ))}
-            </select>
-          </label>
-          {settings.threshold === 10 && (
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={priorityOnly}
-                onChange={(e) => restrict(e.target.checked)}
-              />
-              Prioritize readings above 50 µg/L
+          <h1>Inspection planner</h1>
+          <div className="planParameters" aria-label="Planning parameters">
+            <label className="planDataset">
+              <span>Survey</span>
+              <select
+                aria-label="Planning survey"
+                value={mode}
+                onChange={(e) =>
+                  (location.hash = "map/" + e.target.value + "/plan")
+                }
+              >
+                {MAP_DATASETS.filter((d) =>
+                  d.supportedModes.includes("spatial_optimization"),
+                ).map((d) => (
+                  <option value={d.id} key={d.id}>
+                    {d.shortName}
+                  </option>
+                ))}
+                <option value="local">Local imports</option>
+              </select>
             </label>
-          )}
-          {!pixel && (
-            <button
-              className="export"
-              disabled={!plan.length}
-              onClick={() => {
-                openCards(
-                  mode,
-                  plan.map((r) => r.id),
-                  true,
-                );
-                remember(
-                  "aqBatch",
-                  mode +
-                    "|" +
-                    plan.length +
-                    " ranked sites · " +
-                    settings.radius +
-                    " m · " +
-                    settings.threshold +
-                    " µg/L",
-                );
-              }}
-            >
-              Create {plan.length} cards
-            </button>
-          )}
+            {threshold}
+            <label>
+              Radius
+              <select
+                value={settings.radius}
+                onChange={(e) =>
+                  update({
+                    ...settings,
+                    radius: +e.target.value as Settings["radius"],
+                  })
+                }
+              >
+                {[50, 100, 200].map((v) => (
+                  <option key={v} value={v}>
+                    {v} m
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Budget
+              <select
+                aria-label="Budget"
+                value={budget}
+                onChange={(e) => set(+e.target.value)}
+              >
+                {[5, 10, 20, 50, 100].map((n) => (
+                  <option key={n} value={n}>
+                    {n} sites
+                  </option>
+                ))}
+              </select>
+            </label>
+            {settings.threshold === 10 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={priorityOnly}
+                  aria-label="Prioritize readings above 50 µg/L"
+                  onChange={(e) => restrict(e.target.checked)}
+                />
+                Prioritize &gt;50 µg/L
+              </label>
+            )}
+          </div>
         </header>
       )}
       <div
@@ -806,7 +784,10 @@ export default function MapView({
                   <ArrowLeft />
                 </button>
               )}
-              <h2>{titles[panel]}</h2>
+              {planning && panel === "record" && chosen?.rank && (
+                <span className="planRank">{chosen.rank}</span>
+              )}
+              <h2>{panel === "plan" ? "Inspection results" : titles[panel]}</h2>
               <button
                 className="expandBtn"
                 aria-label={expanded ? "Collapse" : "Expand"}
@@ -1138,11 +1119,8 @@ export default function MapView({
                       className="notice"
                       style={{ fontSize: 12, marginBottom: 8 }}
                     >
-                      <strong>
-                        Pending screening ≠ operational eligibility:
-                      </strong>{" "}
-                      Local imports remain <code>pending_review</code> with
-                      unverified access. Operationally eligible wells right now:{" "}
+                      Local readings are pending verification. Confirmed sites
+                      eligible for operational use:{" "}
                       <strong>{operationalEligibleCount}</strong> of{" "}
                       {rows.length}.
                     </p>
@@ -1164,123 +1142,175 @@ export default function MapView({
                       Import readings on this device to start planning
                     </a>
                   )}
-                  <section className="coverage">
-                    <h3>
-                      {isLocal ? "Local screening" : "Historical survey"} ·
-                      Inspection coverage
-                    </h3>
-                    <strong>{fmt(result.greedy)}</strong> well records
-                    <p>
-                      Distinct records above {demand} µg/L within{" "}
-                      {settings.radius} m straight-line of a candidate retest
-                      site (≤ {settings.threshold} µg/L).
-                    </p>
-                    {Object.entries({
-                      "Greedy coverage": result.greedy,
-                      "Highest density": result.density,
-                      "Random mean": +result.random_mean.toFixed(1),
-                    }).map(([k, n]) => (
-                      <div key={k}>
-                        {k}
-                        <b>{n}</b>
-                        <div>
-                          <div
-                            style={{
-                              width:
-                                (n /
-                                  Math.max(1, result.greedy, result.density)) *
-                                  100 +
-                                "%",
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </section>
-                  {result.greedy > 0 && (
-                    <p>
-                      {result.density > 0 &&
-                        (result.greedy / result.density).toFixed(2) +
-                          "× highest density"}{" "}
-                      ·{" "}
-                      {result.random_mean > 0 &&
-                        (result.greedy / result.random_mean).toFixed(2) +
-                          "× random mean"}
-                    </p>
-                  )}
-                  <button
-                    className="export"
-                    disabled={!plan.length}
-                    onClick={() =>
-                      csv(
-                        `inspections-${mode}`,
-                        plan.map((r) => {
-                          const src = sourceMap.get(r.id);
-                          const m = levels.get(r.id);
-                          return {
-                            data_scope: isLocal
-                              ? "operational_pending"
-                              : "historical",
-                            dataset_id: mode,
-                            method: m?.method ?? "unknown",
-                            rank: r.rank,
-                            id: r.id,
-                            external_id: src?.external_id ?? r.id,
-                            locality: r.place,
-                            latitude: r.lat,
-                            longitude: r.lng,
-                            arsenic_ug_l: r.value,
-                            threshold_ug_l: settings.threshold,
-                            demand_cutoff_ug_l: demand,
-                            straight_line_radius_m: settings.radius,
-                            verification_status: isLocal
-                              ? (m?.verification_status ?? "pending_review")
-                              : "historical_unverified",
-                            access_status: src?.sharing_status ?? "unknown",
-                            action:
-                              "Verify access and retest before operational use",
-                            provenance:
-                              descriptor?.citation ??
-                              src?.provenance ??
-                              "Local browser import",
-                            license: descriptor?.license ?? "Local user data",
-                          };
-                        }),
-                      )
-                    }
+                  <section
+                    className="planCoverage"
+                    aria-label="Inspection coverage"
                   >
-                    <Download size={16} />
-                    Export plan CSV
-                  </button>
-                  <p>
-                    Coverage measures records within range. Access and current
-                    water quality require field checks.
-                  </p>
-                  <details>
-                    <summary>How coverage is calculated</summary>
-                    <p>
-                      Verify access and retest before use. Straight-line
-                      proximity does not measure walking distance or establish
-                      drinking-water safety.
+                    <div className="planCoverageTop">
+                      <h3>Coverage</h3>
+                      <span>
+                        {isLocal ? "Local screening" : "Historical survey"}
+                      </span>
+                    </div>
+                    <p className="planCoverageTotal">
+                      <strong>{fmt(result.greedy)}</strong> records reached
                     </p>
-                    <p>
-                      Greedy selection adds the site covering the most new
-                      records. Random mean is the expected count for the same
-                      budget.
+                    <p className="planCoverageNote">
+                      Readings above {demand} µg/L within {settings.radius} m of
+                      a candidate retest site.
                     </p>
-                  </details>
-                  <h3>Ranked sites · {plan.length}</h3>
-                  <div className="hitList">
-                    {plan.map((r) => (
-                      <button key={r.id} onClick={() => inspect(r.id)}>
-                        <span>
-                          {r.rank}. {r.id}
-                          <small>{r.place}</small>
-                        </span>
-                        {r.displayValue ?? `${r.value} µg/L`}
-                      </button>
-                    ))}
-                  </div>
+                    <dl
+                      className="planComparison"
+                      aria-label="Records reached by selection method"
+                    >
+                      {Object.entries({
+                        "Greedy coverage": result.greedy,
+                        "Highest density": result.density,
+                        "Random mean": +result.random_mean.toFixed(1),
+                      }).map(([name, value]) => (
+                        <div key={name}>
+                          <dt>{name}</dt>
+                          <dd className="planTrack" aria-hidden>
+                            <span
+                              style={{
+                                width: `${(100 * value) / Math.max(1, result.greedy, result.density, result.random_mean)}%`,
+                              }}
+                            />
+                          </dd>
+                          <dd className="planCount">{fmt(value)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <details className="planMethods">
+                      <summary>Coverage and limits</summary>
+                      {result.greedy > 0 && (
+                        <p>
+                          {result.density > 0 &&
+                            `${(result.greedy / result.density).toFixed(2)}× highest density`}
+                          {result.density > 0 &&
+                            result.random_mean > 0 &&
+                            " · "}
+                          {result.random_mean > 0 &&
+                            `${(result.greedy / result.random_mean).toFixed(2)}× random mean`}
+                        </p>
+                      )}
+                      <p>
+                        Each greedy step reaches the most new records. The
+                        random mean is for the same budget. Candidate readings
+                        are at or below {settings.threshold} µg/L.
+                      </p>
+                      <p>
+                        Distances are straight-line. Confirm access and retest
+                        before using a site.
+                      </p>
+                    </details>
+                  </section>
+                  <section
+                    className="planRanks"
+                    aria-label="Ranked inspection sites"
+                  >
+                    <div className="planRankHead">
+                      <h3>
+                        Ranked sites <small>{plan.length}</small>
+                      </h3>
+                      <div className="planActions">
+                        <button
+                          className="planCsv"
+                          aria-label="Export plan CSV"
+                          disabled={!plan.length}
+                          onClick={() =>
+                            csv(
+                              `inspections-${mode}`,
+                              plan.map((r) => {
+                                const src = sourceMap.get(r.id);
+                                const m = levels.get(r.id);
+                                return {
+                                  data_scope: isLocal
+                                    ? "operational_pending"
+                                    : "historical",
+                                  dataset_id: mode,
+                                  method: m?.method ?? "unknown",
+                                  rank: r.rank,
+                                  id: r.id,
+                                  external_id: src?.external_id ?? r.id,
+                                  locality: r.place,
+                                  latitude: r.lat,
+                                  longitude: r.lng,
+                                  arsenic_ug_l: r.value,
+                                  threshold_ug_l: settings.threshold,
+                                  demand_cutoff_ug_l: demand,
+                                  straight_line_radius_m: settings.radius,
+                                  verification_status: isLocal
+                                    ? (m?.verification_status ??
+                                      "pending_review")
+                                    : "historical_unverified",
+                                  access_status:
+                                    src?.sharing_status ?? "unknown",
+                                  action:
+                                    "Verify access and retest before operational use",
+                                  provenance:
+                                    descriptor?.citation ??
+                                    src?.provenance ??
+                                    "Local browser import",
+                                  license:
+                                    descriptor?.license ?? "Local user data",
+                                };
+                              }),
+                            )
+                          }
+                        >
+                          <Download size={16} />
+                          CSV
+                        </button>{" "}
+                        {!pixel && (
+                          <button
+                            className="planCreate"
+                            disabled={!plan.length}
+                            onClick={() => {
+                              openCards(
+                                mode,
+                                plan.map((r) => r.id),
+                                true,
+                              );
+                              remember(
+                                "aqBatch",
+                                mode +
+                                  "|" +
+                                  plan.length +
+                                  " ranked sites · " +
+                                  settings.radius +
+                                  " m · " +
+                                  settings.threshold +
+                                  " µg/L",
+                              );
+                            }}
+                          >
+                            Create cards
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <ol className="planSites">
+                      {plan.map((r) => (
+                        <li key={r.id}>
+                          <button onClick={() => inspect(r.id)}>
+                            <span className="planRank">{r.rank}</span>
+                            <span className="planSiteName">
+                              {r.id}
+                              <small>{r.place}</small>
+                            </span>
+                            <span className="planReading">
+                              {r.displayValue ?? `${r.value} µg/L`}
+                            </span>
+                            <ChevronRight size={14} aria-hidden />
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                    {!plan.length && !loading && (
+                      <p>No candidate sites match these settings.</p>
+                    )}
+                  </section>
                 </>
               )}
               {panel === "info" && (
