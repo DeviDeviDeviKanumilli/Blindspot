@@ -44,6 +44,11 @@ import {
 import { optimize } from "../engine/greedyCoverage";
 import { csv } from "../components/export";
 import { SurveyMap } from "../components/SurveyMap";
+import {
+  openCards,
+  toggleCardId,
+  useCardSelection,
+} from "../cards/selection.ts";
 
 export type Well = {
   id: string;
@@ -66,9 +71,18 @@ function parseInitialMode(): { mode: ExplorerMode; wellId: string } {
     ? location.hash.split("/")
     : [];
   const second = parts[1] === "us" ? "us-usgs-wqp" : parts[1] || "";
-  if (second === "local") return { mode: "local", wellId: "" };
+  let wellId = parts[2] || "";
+  try {
+    wellId = decodeURIComponent(wellId);
+  } catch {
+    /* malformed incoming ID */
+  }
+  if (second === "local") return { mode: "local", wellId };
   if (MAP_DATASETS.some((d) => d.id === second)) {
-    return { mode: second as MapDatasetId, wellId: parts[2] || "" };
+    return {
+      mode: second as MapDatasetId,
+      wellId,
+    };
   }
   return { mode: "bd-araihazar", wellId: second };
 }
@@ -139,12 +153,19 @@ export default function MapView({
   }, [panel]);
   const [order, sort] = useState("rank");
   const [page, go] = useState(0);
+  const [cardSelect, setCardSelect] = useState(false);
+  const cardState = useCardSelection();
+  const cardIds = useMemo(
+    () => new Set(cardState.selected[mode]),
+    [cardState, mode],
+  );
 
   const [loaded, setLoaded] = useState<LoadedDataset | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
   function switchTo(next: ExplorerMode, id = "") {
+    setCardSelect(false);
     choose(next);
     pick(id);
     search("");
@@ -157,7 +178,7 @@ export default function MapView({
     window.history.replaceState(
       null,
       "",
-      "#map/" + next + (id ? "/" + id : ""),
+      "#map/" + next + (id ? "/" + encodeURIComponent(id) : ""),
     );
   }
   useEffect(() => {
@@ -538,8 +559,12 @@ export default function MapView({
           mode={mode}
           rows={visible}
           all={rows}
+          cardIds={cardIds}
           selected={chosen}
-          pick={inspect}
+          pick={(id) => {
+            if (cardSelect && !pixel) toggleCardId(mode, id);
+            else inspect(id);
+          }}
           threshold={settings.threshold}
           grouped={grouped}
           planning={planning}
@@ -613,6 +638,16 @@ export default function MapView({
           <ChevronDown />
         </button>
       </div>
+      {!pixel && (
+        <button
+          className="cardMode"
+          title="Toggle records by clicking individual wells"
+          aria-pressed={cardSelect}
+          onClick={() => setCardSelect((on) => !on)}
+        >
+          {cardSelect ? "Done selecting" : "Select for cards"}
+        </button>
+      )}
       {supportsOptimization && rows.length > 0 && (
         <button
           aria-expanded={panel === "plan"}
@@ -623,6 +658,11 @@ export default function MapView({
           <span>
             Plan<span> inspections</span>
           </span>
+        </button>
+      )}
+      {!pixel && (cardState.selected[mode]?.length ?? 0) > 0 && (
+        <button className="cardChip" onClick={() => openCards(mode)}>
+          {cardState.selected[mode]!.length} field cards
         </button>
       )}
       {!!panel && (
@@ -767,26 +807,41 @@ export default function MapView({
                     const el = e.target as HTMLElement;
                     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                       e.preventDefault();
+                      const row = el.closest(".cardHit") ?? el;
                       const next =
                         e.key === "ArrowDown"
-                          ? el.nextElementSibling
-                          : el.previousElementSibling;
-                      ((next as HTMLElement) || input.current)?.focus();
+                          ? row.nextElementSibling
+                          : row.previousElementSibling;
+                      (
+                        next?.querySelector("button") ||
+                        (next as HTMLElement) ||
+                        input.current
+                      )?.focus();
                     }
                   }}
                 >
                   {matches.slice(offset, offset + pageSize).map((r) => (
-                    <button
-                      key={r.id}
-                      aria-pressed={selected === r.id}
-                      onClick={() => inspect(r.id)}
-                    >
-                      <span>
-                        {r.id}
-                        <small>{r.place}</small>
-                      </span>
-                      <b>{r.displayValue ?? `${r.value} µg/L`}</b>
-                    </button>
+                    <div className="cardHit" key={r.id}>
+                      {!pixel && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${r.id} for field cards`}
+                          checked={cardIds.has(r.id)}
+                          onChange={() => toggleCardId(mode, r.id)}
+                        />
+                      )}
+                      <button
+                        className="dataRow"
+                        aria-pressed={selected === r.id}
+                        onClick={() => inspect(r.id)}
+                      >
+                        <span>
+                          {r.id}
+                          <small>{r.place}</small>
+                        </span>
+                        <b>{r.displayValue ?? `${r.value} µg/L`}</b>
+                      </button>
+                    </div>
                   ))}
                 </div>
                 {!matches.length ? (
@@ -827,6 +882,14 @@ export default function MapView({
                   <MapPin />
                   Zoom to record
                 </button>
+                {!pixel && (
+                  <button
+                    className="export"
+                    onClick={() => openCards(mode, [chosen.id])}
+                  >
+                    Create field card
+                  </button>
+                )}
                 <p>
                   {chosen.place} {chosenMeta?.sampleName}
                 </p>
@@ -1087,6 +1150,21 @@ export default function MapView({
                   <Download size={16} />
                   Export plan CSV
                 </button>
+                {!pixel && (
+                  <button
+                    className="export"
+                    disabled={!plan.length}
+                    onClick={() =>
+                      openCards(
+                        mode,
+                        plan.map((r) => r.id),
+                        true,
+                      )
+                    }
+                  >
+                    Field cards for these sites
+                  </button>
+                )}
                 <p>
                   Verify access and retest before use. Straight-line proximity
                   does not measure walking distance or establish drinking-water

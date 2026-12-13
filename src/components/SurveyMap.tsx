@@ -10,6 +10,7 @@ type Camera = { center: L.LatLng; zoom: number };
 const cameras = new Map<string, Camera>();
 type Style = "Terrain" | "Streets" | "Coordinates";
 type Props = {
+  cardIds: ReadonlySet<string>;
   zoomRequest: number;
   rows: Well[];
   all: Well[];
@@ -24,6 +25,7 @@ type Props = {
   expanded: boolean;
 };
 export function SurveyMap({
+  cardIds,
   zoomRequest,
   mode,
   rows,
@@ -316,7 +318,13 @@ export function SurveyMap({
           }
           if (p.indet > 0) {
             c.beginPath();
-            c.arc(x, y, r + 0.5, aboveEnd, aboveEnd + (Math.PI * 2 * p.indet) / n);
+            c.arc(
+              x,
+              y,
+              r + 0.5,
+              aboveEnd,
+              aboveEnd + (Math.PI * 2 * p.indet) / n,
+            );
             c.strokeStyle = "#8251b9";
             c.stroke();
           }
@@ -345,6 +353,13 @@ export function SurveyMap({
             c.strokeStyle = "white";
             c.stroke();
           } else dot(x, y, r, "#168bd2", "white", 1);
+          if (cardIds.has(p.id)) {
+            c.beginPath();
+            c.arc(x, y, r + 3, 0, Math.PI * 2);
+            c.lineWidth = 2;
+            c.strokeStyle = "#172633";
+            c.stroke();
+          }
           hits.push({ x, y, r: 12, id: p.id, lat, lng });
         }
       }
@@ -462,7 +477,17 @@ export function SurveyMap({
         .off("click", click)
         .off("mousemove", hover);
     };
-  }, [points, places, selected, planning, grouped, rows, pick, threshold]);
+  }, [
+    points,
+    places,
+    selected,
+    planning,
+    grouped,
+    rows,
+    pick,
+    threshold,
+    cardIds,
+  ]);
   useEffect(() => {
     if (zoomRequest && selected)
       mapRef.current?.setView([selected.lat, selected.lng], 18, {

@@ -5,6 +5,7 @@ import Ingest from "./views/IngestView";
 import MapView from "./views/MapOptimizerView";
 import Replay from "./views/InvalidationReplayView";
 import Cards from "./views/CardStudioView";
+import Overview from "./views/review/Overview";
 import type { Settings } from "./types/aquifer";
 import {
   applyBatch,
@@ -199,6 +200,14 @@ export default function App() {
           />
         ),
         cards: <Cards settings={settings} />,
+        overview: (
+          <Overview
+            settings={settings}
+            update={(next) => {
+              void updateSettings(next);
+            }}
+          />
+        ),
       }}
     />
   );

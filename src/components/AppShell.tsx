@@ -27,7 +27,7 @@ const labels = {
   cards: "Field cards",
 };
 const icons = [MapIcon, FileUp, History, PanelsTopLeft];
-type Page = keyof typeof labels | "stations";
+type Page = keyof typeof labels | "stations" | "overview";
 
 async function checkOfflineCacheReady(): Promise<{
   status: OfflineCacheStatus;
@@ -133,7 +133,9 @@ export default function AppShell({
   }, [policy]);
   useEffect(() => {
     showPolicy(false);
-    const section = hash.match(/^#replay\/(queue|calibration|top-villages|trends)$/)?.[1];
+    const section = hash.match(
+      /^#replay\/(queue|calibration|top-villages)$/,
+    )?.[1];
     if (section)
       requestAnimationFrame(() =>
         document.getElementById(section)?.scrollIntoView(),
@@ -145,9 +147,11 @@ export default function AppShell({
   const page: Page =
     hash === "#replay/india"
       ? "stations"
-      : Object.hasOwn(labels, route)
-        ? (route as Page)
-        : "map";
+      : hash === "#replay/overview" || hash === "#replay/trends"
+        ? "overview"
+        : Object.hasOwn(labels, route)
+          ? (route as Page)
+          : "map";
   const count = workspace.plans.filter((p) => p.status === "suspended").length;
 
   const missingCount =
@@ -176,7 +180,9 @@ export default function AppShell({
               <a
                 key={k}
                 aria-current={
-                  (page === "stations" ? "replay" : page) === k
+                  (page === "stations" || page === "overview"
+                    ? "replay"
+                    : page) === k
                     ? "page"
                     : undefined
                 }
@@ -299,10 +305,13 @@ export default function AppShell({
         className={page === "map" ? "mapMain" : "wrap fieldMain"}
         data-page={page}
       >
-        {(page === "replay" || page === "stations") && (
+        {(page === "replay" || page === "stations" || page === "overview") && (
           <div className="reviewTabs">
             <a href="#replay" aria-current={page === "replay"}>
               Field review
+            </a>
+            <a href="#replay/overview" aria-current={page === "overview"}>
+              Dashboard
             </a>
             <a href="#replay/india" aria-current={page === "stations"}>
               India station history

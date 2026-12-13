@@ -15,17 +15,11 @@ import hsPaired from "../data/hs_paired_validation.json";
 import caGamaMeta from "../data/ca_gama_meta.json";
 import usgsMeta from "../data/usgs_wqp_meta.json";
 import gemstatMeta from "../data/gemstat_gw_meta.json";
-import bdMeta from "../data/bd_meta.json";
 import { useEffect, useMemo, useState } from "react";
-import { matchIndia } from "../engine/replay";
-import type {
-  Settings,
-  InvalidationReport,
-  VerificationTask,
-} from "../types/aquifer";
-import { clearDemoWorkspace, useWorkspace } from "../data/workspace";
+import type { Settings, VerificationTask } from "../types/aquifer";
+import { useWorkspace } from "../data/workspace";
 import { applyBatch } from "../engine/invalidation";
-import { csv, exportJsonBackup } from "../components/export";
+import { csv } from "../components/export";
 import { db } from "../db/aquiferDb";
 import RiskMap from "./review/RiskMap";
 import CalibrationChart from "./review/CalibrationChart";
@@ -34,7 +28,7 @@ import "./review/review.css";
 
 const demo = "DEMO-COMMUNITY";
 
-async function seed() {
+export async function seedDemoHouseholds() {
   await db.transaction("rw", db.tables, async () => {
     if (await db.waterSources.get(demo)) return;
     const yesterday = new Date(Date.now() - 86400000)
@@ -158,11 +152,7 @@ export default function Replay({
 }) {
   const local = useWorkspace();
   const threshold = settings.threshold;
-  const [pairs, set] = useState<ReturnType<typeof matchIndia>>([]),
-    [run, start] = useState(false),
-    [error, say] = useState("");
-  const [report, show] = useState<InvalidationReport>(),
-    [level, edit] = useState("85");
+  const [error, say] = useState("");
   const [scope, filter] = useState<"all" | "open" | "completed">("open"),
     [term, search] = useState("");
   const [wells, setWells] = useState<RiskWell[]>([]);
@@ -241,21 +231,6 @@ export default function Replay({
     );
 
   const summary = threshold === 50 ? transitions["50"] : transitions["10"];
-  const meta = transitions.meta;
-  const changes = pairs.filter(
-    (p) => p.before > threshold !== p.after > threshold,
-  );
-  const upward = changes.filter((p) => p.after > threshold);
-  const ready = local.sources.some((s) => s.source_id === demo);
-  const history = local.measurements
-    .filter((m) => m.source_id === demo)
-    .sort((a, b) => a.collection_date.localeCompare(b.collection_date));
-  const demoPlans = local.plans.filter(
-    (p) => p.data_scope === "demo" || p.demand_location_id.startsWith("DEMO-"),
-  );
-  const suspendedDemo = demoPlans.filter(
-    (p) => p.status === "suspended",
-  ).length;
 
   const strict =
     threshold === 50 ? hsPaired.thresholds["50"] : hsPaired.thresholds["10"];
@@ -305,50 +280,40 @@ export default function Replay({
     {
       name: "India CGWB 2024",
       kind: "Monitoring stations · pre → post monsoon",
-      crossed: pairs.length ? changes.length : summary.up + summary.down,
-      of: pairs.length || summary.total,
+      crossed: summary.up + summary.down,
+      of: summary.total,
       href: "#replay/india",
     },
   ];
-  const maxShare = Math.max(...crossings.map((c) => c.crossed / c.of));
-
   async function recordDemoReading(value: number) {
     const m = (
       await db.measurements.where("source_id").equals(demo).toArray()
     ).sort((a, b) => a.collection_date.localeCompare(b.collection_date))[0];
     if (!m) return;
-    show(
-      await applyBatch(
-        {
-          sources: [],
-          measurements: [
-            {
-              ...m,
-              value,
-              normalized_ug_l: value,
-              collection_date: new Date().toISOString().slice(0, 10),
-              measurement_id: `demo-${Date.now()}-${value}`,
-              provenance: "Fictional demonstration test entry",
-              data_scope: "demo",
-            },
-          ],
-        },
-        settings,
-      ),
+    await applyBatch(
+      {
+        sources: [],
+        measurements: [
+          {
+            ...m,
+            value,
+            normalized_ug_l: value,
+            collection_date: new Date().toISOString().slice(0, 10),
+            measurement_id: `demo-${Date.now()}-${value}`,
+            provenance: "Fictional demonstration test entry",
+            data_scope: "demo",
+          },
+        ],
+      },
+      settings,
     );
-  }
-
-  async function submit() {
-    const num = Number(level);
-    if (!Number.isFinite(num) || num < 0) return;
-    await recordDemoReading(num);
   }
 
   // Empty-state shortcut: seed the fictional scenario and record an elevated test.
   async function runDemo() {
     setBusy(true);
     try {
-      await seed();
+      await seedDemoHouseholds();
       await recordDemoReading(85);
       filter("open");
     } catch (e) {
@@ -356,12 +321,6 @@ export default function Replay({
     } finally {
       setBusy(false);
     }
-  }
-
-  async function resetDemo() {
-    await clearDemoWorkspace();
-    show(undefined);
-    say("");
   }
 
   const visibleRegions = showAllRegions ? regions : regions.slice(0, 5);
@@ -570,7 +529,7 @@ export default function Replay({
             villages with over half of wells above {threshold} µg/L
           </span>
         </a>
-        <a className="rv-read" href="#replay/trends">
+        <a className="rv-read" href="#replay/overview">
           <span className="rv-readLabel">Threshold crossings</span>
           <strong>{totalCrossings.toLocaleString()}</strong>
           <span className="rv-readSub">
@@ -666,6 +625,7 @@ export default function Replay({
                   The demo records an 85 µg/L test on a fictional DEMO- well,
                   kept apart from real imports.
                 </small>
+                {error && <p role="alert">{error}</p>}
               </div>
               <ol className="rv-emptySteps" aria-label="How checks are created">
                 <li>
@@ -925,367 +885,6 @@ export default function Replay({
         </Disclosure>
       </section>
 
-      <section className="rv-split" id="trends">
-        <div className="rv-section">
-          <div className="rv-sectionHead">
-            <div>
-              <h2>Changes over time</h2>
-              <p>
-                Repeat-tested sites whose consecutive results crossed{" "}
-                {threshold} µg/L
-              </p>
-            </div>
-          </div>
-          <ul className="rv-crossings">
-            {crossings.map((c) => (
-              <li key={c.name}>
-                <a href={c.href}>{c.name}</a>
-                <span className="rv-crossKind">{c.kind}</span>
-                <span className="rv-crossBar" aria-hidden>
-                  <span
-                    style={{ width: `${(c.crossed / c.of / maxShare) * 100}%` }}
-                  />
-                </span>
-                <span className="rv-crossNum">
-                  <b>{pct(c.crossed / c.of)}</b>
-                  {c.crossed.toLocaleString()} of {c.of.toLocaleString()}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <Disclosure
-            title="India monsoon replay"
-            hint={
-              pairs.length
-                ? "Station rows from your CSV"
-                : "Aggregate bundled · open the CSV for station rows"
-            }
-          >
-            <div className="rv-replayBody">
-              <dl className="rv-mini">
-                <div>
-                  <dt>Matched stations</dt>
-                  <dd>{(pairs.length || summary.total).toLocaleString()}</dd>
-                </div>
-                <div>
-                  <dt>Above {threshold} pre-monsoon</dt>
-                  <dd>
-                    {pairs.length
-                      ? pairs.filter((p) => p.before > threshold).length
-                      : summary.before}
-                  </dd>
-                </div>
-                {run && (
-                  <div>
-                    <dt>Up · down</dt>
-                    <dd>
-                      {pairs.length ? upward.length : summary.up} ·{" "}
-                      {pairs.length
-                        ? changes.length - upward.length
-                        : summary.down}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-              <label className="rv-file">
-                <span>Complete 2024 CSV (stays on this device)</span>
-                <input
-                  type="file"
-                  accept=".csv"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    try {
-                      set(matchIndia(await f.text()));
-                      start(false);
-                      say("");
-                    } catch (err) {
-                      set([]);
-                      say(String(err instanceof Error ? err.message : err));
-                    }
-                  }}
-                />
-              </label>
-              {error && (
-                <p role="alert" className="rv-error">
-                  {error}
-                </p>
-              )}
-              <div className="rv-row">
-                <button
-                  className="rv-btn secondary"
-                  disabled={run}
-                  onClick={() => start(true)}
-                >
-                  {pairs.length
-                    ? "Replay station transitions"
-                    : "Show seasonal transitions"}
-                </button>
-                {run && (
-                  <button
-                    className="rv-btn secondary"
-                    disabled={!changes.length}
-                    title={
-                      changes.length
-                        ? undefined
-                        : "Open the CSV to export station rows"
-                    }
-                    onClick={() =>
-                      csv(
-                        "india-cgwb-station-review",
-                        changes.map((p) => ({
-                          data_scope: "historical_monitoring_stations",
-                          source_type: "monitoring_well",
-                          ...p,
-                          threshold_ug_l: threshold,
-                          action:
-                            p.after > threshold
-                              ? "Priority monitoring review"
-                              : "Verify seasonal decrease",
-                          provenance:
-                            "CGWB 2024 processed CSV (monitoring stations only, not household wells)",
-                        })),
-                      )
-                    }
-                  >
-                    <Download size={16} aria-hidden />
-                    Station review CSV
-                  </button>
-                )}
-              </div>
-              <p className="rv-footnote">
-                <a
-                  href={meta.processed_csv_url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Processed 2024 CSV
-                </a>{" "}
-                ·{" "}
-                <a href={meta.official_url} target="_blank" rel="noreferrer">
-                  CGWB source
-                </a>
-              </p>
-            </div>
-          </Disclosure>
-        </div>
-
-        <div className="rv-section">
-          <div className="rv-sectionHead">
-            <div>
-              <h2>Threshold crossings</h2>
-              <p>Fictional households in an isolated DEMO- namespace</p>
-            </div>
-            {ready && (
-              <div className="rv-tools">
-                <button
-                  className="rv-btn ghost sm"
-                  onClick={() => resetDemo().catch((e) => say(String(e)))}
-                >
-                  <RotateCcw size={14} aria-hidden />
-                  Reset
-                </button>
-              </div>
-            )}
-          </div>
-          <p className="rv-sentence">
-            <b>3</b> households depend on one community well.{" "}
-            {suspendedDemo ? (
-              <>
-                <b className="hot">{suspendedDemo}</b> plans suspended,{" "}
-                <b>{demoPlans.filter((p) => p.status === "pending").length}</b>{" "}
-                replacements waiting for an access check.
-              </>
-            ) : (
-              "No plans suspended yet."
-            )}
-          </p>
-          {!ready ? (
-            <div className="rv-demoIntro">
-              <p>
-                Record a high reading on a community well and watch the
-                households that depend on it lose their plan, with replacements
-                held until someone verifies access.
-              </p>
-              <button
-                className="rv-btn secondary"
-                onClick={() => seed().catch((e) => say(String(e)))}
-              >
-                Load demo households
-              </button>
-            </div>
-          ) : (
-            <div className="rv-demo">
-              <div className="rv-history">
-                <span>Community well history</span>
-                {history.map((m) => (
-                  <span
-                    key={m.measurement_id}
-                    className={
-                      m.normalized_ug_l > threshold ? "hot" : undefined
-                    }
-                  >
-                    {m.collection_date}
-                    <b>{m.normalized_ug_l} µg/L</b>
-                    <em>{m.method}</em>
-                  </span>
-                ))}
-              </div>
-              <div className="rv-row">
-                <label className="rv-numField">
-                  <span>New demo reading</span>
-                  <span className="rv-numInput">
-                    <input
-                      type="number"
-                      min="0"
-                      value={level}
-                      onChange={(e) => edit(e.target.value)}
-                    />
-                    <em>µg/L</em>
-                  </span>
-                </label>
-                <button
-                  className="rv-btn primary"
-                  disabled={!level || !Number.isFinite(+level) || +level < 0}
-                  onClick={() => submit().catch((e) => say(String(e)))}
-                >
-                  Record test
-                </button>
-              </div>
-              {report && (
-                <p role="status" className="rv-statusLine">
-                  {report.suspended_plan_ids.length} newly suspended ·{" "}
-                  {report.replacements.length} replacement
-                  {report.replacements.length === 1 ? "" : "s"} pending
-                </p>
-              )}
-              <ul className="rv-plans">
-                {demoPlans.map((p) => (
-                  <li key={p.plan_id}>
-                    <span className="rv-well">
-                      {p.demand_location_id}{" "}
-                      <ArrowRight size={12} aria-hidden />{" "}
-                      {p.candidate_source_id}
-                    </span>
-                    <span className={`rv-status plan-${p.status}`}>
-                      {p.status}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="rv-section rv-evidence">
-        <div className="rv-sectionHead">
-          <div>
-            <h2>Evidence and limits</h2>
-            <p>What each source measures and how the figures were computed</p>
-          </div>
-        </div>
-        <p className="rv-safety">
-          <AlertTriangle size={18} aria-hidden />
-          <span>
-            <b>
-              Historical and screening data cannot establish that water is safe
-              to drink today.
-            </b>{" "}
-            Aquifer ranks wells for re-testing; it does not issue drinking-water
-            recommendations.
-          </span>
-        </p>
-        <div className="rv-discGroup">
-          <Disclosure
-            title="Source distinctions"
-            hint="What each dataset actually measures"
-          >
-            <ul className="rv-list">
-              <li>
-                <b>Araihazar lab survey.</b> {bdMeta.date_note}
-              </li>
-              <li>
-                <b>California GAMA/DDW.</b> Untreated ambient groundwater;
-                utilities may treat or blend water before it reaches a tap.
-              </li>
-              <li>
-                <b>USGS WQX 3.0 (NWIS).</b> Monitoring and observation wells,
-                not household drinking wells.
-              </li>
-              <li>
-                <b>India CGWB 2024.</b> Monitoring stations only, not verified
-                household wells.
-              </li>
-              <li>
-                <b>Demo households.</b> Fictional DEMO- records kept apart from
-                real imports. Replacement wells are never auto-approved.
-              </li>
-            </ul>
-          </Disclosure>
-          <Disclosure
-            title="Confidence intervals and validation"
-            hint="Wilson 95% intervals and threshold rules"
-          >
-            <ul className="rv-list">
-              <li>
-                Kit reliability uses the strict rule kit &gt; {threshold} vs lab
-                &gt; {threshold} µg/L (TP {strict.tp}, FN {strict.fn}, TN{" "}
-                {strict.tn}, FP {strict.fp}). Every rate carries a Wilson score
-                95% interval.
-              </li>
-              <li>
-                Inclusive boundary rule (kit ≥ {threshold}): sensitivity{" "}
-                {pct(inclusive.sensitivity)}, specificity{" "}
-                {pct(inclusive.specificity)} (FN {inclusive.fn}, FP{" "}
-                {inclusive.fp}).
-              </li>
-              <li>
-                Crossings count sites whose consecutive determinate results fall
-                on opposite sides of the threshold; indeterminate non-detects
-                are excluded.
-              </li>
-              <li>
-                {hsPaired.citation} ({hsPaired.license}).
-              </li>
-            </ul>
-          </Disclosure>
-          <Disclosure
-            title="Dataset limitations"
-            hint="Detection limits, transferability, storage"
-          >
-            <ul className="rv-list">
-              <li>{hsPaired.transferability_warning}</li>
-              <li>{hsPaired.lab_detection_note}</li>
-              <li>
-                India CGWB: {meta.pre_monsoon_zero_count} pre-monsoon and{" "}
-                {meta.post_monsoon_zero_count} post-monsoon values are reported
-                as 0.0 ppb, likely below the detection limit.
-              </li>
-              <li>
-                Workspace data lives in this browser only, with no cross-device
-                sync or shared audit log.{" "}
-                <button
-                  className="rv-textBtn inline"
-                  onClick={() =>
-                    exportJsonBackup("aquifer-local-backup", {
-                      exported_at: new Date().toISOString(),
-                      storage_note:
-                        "Local browser IndexedDB snapshot only — no server sync or shared institutional audit log.",
-                      sources: local.sources,
-                      measurements: local.measurements,
-                      plans: local.plans,
-                      tasks: local.tasks,
-                    })
-                  }
-                >
-                  Download a JSON backup
-                </button>
-              </li>
-            </ul>
-          </Disclosure>
-        </div>
-      </section>
     </div>
   );
 }
