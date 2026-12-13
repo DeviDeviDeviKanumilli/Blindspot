@@ -191,8 +191,26 @@ export default function MapView({
     input.current?.blur();
   }
   useEffect(() => {
-    if (!panel) return;
-    const esc = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.key === "/" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.defaultPrevented &&
+        !e.isComposing &&
+        !(
+          e.target instanceof Element &&
+          e.target.closest("input, select, textarea, [contenteditable]")
+        ) &&
+        !document.querySelector(".aqpolicy,.baseMenu") &&
+        input.current?.offsetWidth
+      ) {
+        e.preventDefault();
+        input.current.focus();
+        input.current.select();
+      }
+      if (!panel) return;
       if (
         e.key === "Escape" &&
         !document.querySelector(".aqpolicy,.baseMenu") &&
@@ -200,8 +218,8 @@ export default function MapView({
       )
         close();
     };
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [panel]);
   const planning =
     panel === "plan" || (panel === "record" && back.current === "plan");
@@ -299,7 +317,15 @@ export default function MapView({
       mode: isLocal ? "pending_screening" : "historical",
     });
     return { result: res, optMs: performance.now() - t0 };
-  }, [planning, supportsOptimization, batch, budget, settings, demand, isLocal]);
+  }, [
+    planning,
+    supportsOptimization,
+    batch,
+    budget,
+    settings,
+    demand,
+    isLocal,
+  ]);
 
   const sourceMap = useMemo(
     () => new Map(batch.sources.map((s) => [s.source_id, s])),
@@ -400,7 +426,8 @@ export default function MapView({
       if (scope === "all") return true;
       if (scope === "plan") return !!r.rank;
       if (scope === "above") return r.classification === "exceeds";
-      if (scope === "indeterminate") return r.classification === "indeterminate";
+      if (scope === "indeterminate")
+        return r.classification === "indeterminate";
       return r.classification === "at_or_below";
     });
     if (order !== "rank") {
@@ -527,6 +554,7 @@ export default function MapView({
           <input
             ref={input}
             aria-label="Search records"
+            aria-keyshortcuts="/"
             placeholder={
               pixel ? "Search pixel ID or region" : "Search well ID or place"
             }
@@ -550,6 +578,7 @@ export default function MapView({
               }
             }}
           />
+          {!query && <kbd aria-hidden="true">/</kbd>}
           {query && (
             <button
               aria-label="Clear search"
@@ -585,7 +614,11 @@ export default function MapView({
         </button>
       </div>
       {supportsOptimization && rows.length > 0 && (
-        <button className="planBtn" onClick={() => open("plan")}>
+        <button
+          aria-expanded={panel === "plan"}
+          className="planBtn"
+          onClick={() => open("plan")}
+        >
           <ClipboardList />
           <span>
             Plan<span> inspections</span>
@@ -891,7 +924,9 @@ export default function MapView({
                             ? `< ${m.detection_limit_ug_l} µg/L`
                             : `${m.qualifier || "ND"} (no DL)`
                           : `${m.normalized_ug_l} µg/L`}
-                        {m.sample_event_id ? ` · Event ${m.sample_event_id}` : ""}
+                        {m.sample_event_id
+                          ? ` · Event ${m.sample_event_id}`
+                          : ""}
                         {isLocal &&
                         stale(m.collection_date, Date.now(), freshnessDays)
                           ? " · Retest needed"
@@ -932,11 +967,17 @@ export default function MapView({
                   </select>
                 </label>
                 {isLocal && (
-                  <p className="notice" style={{ fontSize: 12, marginBottom: 8 }}>
-                    <strong>Pending screening ≠ operational eligibility:</strong>{" "}
+                  <p
+                    className="notice"
+                    style={{ fontSize: 12, marginBottom: 8 }}
+                  >
+                    <strong>
+                      Pending screening ≠ operational eligibility:
+                    </strong>{" "}
                     Local imports remain <code>pending_review</code> with
                     unverified access. Operationally eligible wells right now:{" "}
-                    <strong>{operationalEligibleCount}</strong> of {rows.length}.
+                    <strong>{operationalEligibleCount}</strong> of {rows.length}
+                    .
                   </p>
                 )}
                 {descriptor?.method === "field_kit" && (
@@ -1075,11 +1116,17 @@ export default function MapView({
                   <p>{descriptor.disabledOptimizationReason}</p>
                 )}
                 {isLocal && (
-                  <p className="notice" style={{ fontSize: 12, marginBottom: 8 }}>
-                    <strong>Pending screening ≠ operational eligibility:</strong>{" "}
+                  <p
+                    className="notice"
+                    style={{ fontSize: 12, marginBottom: 8 }}
+                  >
+                    <strong>
+                      Pending screening ≠ operational eligibility:
+                    </strong>{" "}
                     Local imports remain <code>pending_review</code> with
                     unverified access. Operationally eligible wells right now:{" "}
-                    <strong>{operationalEligibleCount}</strong> of {rows.length}.
+                    <strong>{operationalEligibleCount}</strong> of {rows.length}
+                    .
                   </p>
                 )}
                 <p>
@@ -1379,12 +1426,12 @@ export default function MapView({
           {"≤ " + settings.threshold}
         </span>
         <span>
-          <i />
+          <i className="aboveKey" />
           {"> " + settings.threshold}
         </span>
         {indeterminateCount > 0 && (
           <span>
-            <i style={{ background: "#64748b" }} />
+            <i className="indeterminateKey" style={{ background: "#64748b" }} />
             Indeterminate ({fmt(indeterminateCount)})
           </span>
         )}

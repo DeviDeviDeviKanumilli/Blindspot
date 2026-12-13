@@ -1,15 +1,16 @@
 @media screen {
   :root {
-    --bar: 60px;
+    --bar: 52px;
     --green: #076e6a;
     --ink: #192d35;
     --quiet: #56676e;
     --line: #dce3e5;
     --paper: #f5f7f8;
-    --lift: 0 1px 3px #172c3e24, 0 4px 15px #162c3c14;
-    --surface: 12px;
-    --edge: 20px;
-    --drawer: 352px;
+    --lift: 0 0 0 1px #162d3517, 0 2px 4px #162d350c, 0 6px 20px #162d3512;
+    --glass: white;
+    --surface: 10px;
+    --edge: 16px;
+    --drawer: 334px;
   }
   body:has(.mapMain) {
     overflow: hidden;
@@ -39,38 +40,44 @@
     border-bottom: 1px solid var(--line);
     position: relative;
     z-index: 10;
-    padding: 0 22px;
-    gap: 44px;
+    padding: 0 16px;
+    gap: 20px;
   }
   .aqlogo {
-    font: 800 22px Manrope;
+    font: 800 20px Manrope;
     letter-spacing: -1px;
     color: var(--ink);
   }
+  .aqlogo svg {
+    width: 26px;
+    height: 28px;
+  }
   .aqnav {
-    height: 100%;
-    gap: 24px;
+    gap: 3px;
   }
   .aqnav a {
-    height: 100%;
-    font-size: 14px;
+    height: 34px;
+    gap: 7px;
+    font-size: 13px;
     color: var(--quiet);
     font-weight: 650;
-    border-bottom: 3px solid transparent;
-    padding: 3px 4px 0;
+    border-radius: 7px;
+    padding: 0 12px;
   }
-  .aqnav a[aria-current],
   .aqnav a:hover {
+    background: #f3f6f6;
+  }
+  .aqnav a[aria-current] {
     color: var(--green);
-    border-color: currentColor;
+    background: #e2f2ef;
   }
   .aqnav svg,
   .spatial svg,
   .aqpolicy svg,
   .policyButton svg,
   .offline svg {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
     stroke-width: 1.8;
     flex-shrink: 0;
   }
@@ -92,6 +99,13 @@
     border-radius: 8px;
   }
   .policyButton {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    padding: 0 10px;
+    color: var(--quiet);
+    font: 650 13px Manrope;
     margin-left: auto;
   }
   .offline + .policyButton {
@@ -135,6 +149,96 @@
       sans-serif;
     overflow: hidden;
     font-variant-numeric: tabular-nums;
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    @media (prefers-reduced-transparency: no-preference) {
+      :root {
+        --glass: rgb(255 255 255 / 75%);
+      }
+      .findBar,
+      .sourceBtn,
+      .mapDrawer,
+      .mapTools > *,
+      .mapKey,
+      .mapNotice,
+      .aqpolicy {
+        backdrop-filter: blur(18px) saturate(135%);
+      }
+      .spatial .mapDrawer,
+      .mapTools .baseMenu,
+      .aqpolicy {
+        background: rgb(255 255 255 / 88%);
+      }
+    }
+  }
+  .findBar kbd {
+    font: 12px/19px monospace;
+    color: var(--quiet);
+    text-align: center;
+    width: 20px;
+    border: 1px solid #ccd6d6;
+    border-radius: 5px;
+  }
+  .findBar:focus-within kbd {
+    visibility: hidden;
+  }
+  .mapRail button[aria-expanded="true"],
+  .policyButton[aria-expanded="true"],
+  .sourceBtn[aria-expanded="true"] {
+    background: #e2f2ef;
+    color: #055952;
+  }
+  .mapRail button:focus-visible {
+    outline-offset: -3px;
+  }
+  @media (min-width: 760px) {
+    .aqnav:before {
+      content: "";
+      height: 22px;
+      border-left: 1px solid var(--line);
+      margin-right: 14px;
+    }
+    .drawerContent label,
+    .aqpolicy label {
+      min-height: 42px;
+    }
+    .drawerContent select,
+    .aqpolicy select {
+      padding: 5px 7px;
+    }
+    .sourceBtn span {
+      max-width: min(260px, calc(100vw - 555px));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  @media (pointer: fine) and (min-width: 760px) {
+    .mapTools .mapRail button,
+    .mapTools > div:not(.baseMenu) button {
+      min-width: 38px;
+      min-height: 38px;
+    }
+  }
+  @media (max-width: 759px), (pointer: coarse) {
+    .findBar kbd {
+      display: none;
+    }
+  }
+  @media (max-width: 759px) {
+    .policyButton span {
+      display: none;
+    }
+    .aqnav svg,
+    .policyButton svg {
+      width: 19px;
+      height: 19px;
+    }
+    .spatial .mapKey:has(.indeterminateKey) {
+      flex-wrap: wrap;
+      max-width: calc(100vw - 80px);
+      gap: 6px 10px;
+    }
   }
   .surveyBase {
     position: absolute;
@@ -185,7 +289,7 @@
   .floatTools {
     left: var(--edge);
     top: var(--edge);
-    gap: 12px;
+    gap: 9px;
     align-items: start;
   }
   .findBar,
@@ -196,19 +300,19 @@
   .mapKey,
   .mapNotice {
     box-shadow: var(--lift);
-    background: white;
+    background: var(--glass);
     border-radius: var(--surface);
   }
   .findBar,
   .sourceBtn {
-    height: 54px;
-    padding: 0 14px;
-    gap: 12px;
+    height: 46px;
+    padding: 0 12px;
+    gap: 9px;
   }
   .findBar {
     width: var(--drawer);
-    padding-right: 9px;
-    padding-left: 18px;
+    padding-right: 5px;
+    padding-left: 14px;
   }
   .findBar input {
     flex: 1;
@@ -216,7 +320,7 @@
     padding: 0;
     background: transparent;
     border: none;
-    font: 550 15px Manrope;
+    font: 550 14px Manrope;
     outline: none;
     color: var(--ink);
   }
@@ -229,11 +333,12 @@
   .findBar .sliders {
     border-left: 1px solid var(--line);
     border-radius: 0;
-    padding-left: 8px;
+    padding-left: 4px;
+    height: 26px;
   }
   .sourceBtn {
     text-align: left;
-    font: 700 14px Manrope;
+    font: 750 13px Manrope;
   }
   .sourceBtn > svg:first-child {
     color: var(--green);
@@ -245,6 +350,8 @@
     margin-top: 2px;
   }
   .sourceBtn small {
+    font-size: 11px;
+    margin-top: 0;
     max-width: 240px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -267,7 +374,8 @@
   .spatial .planBtn {
     top: var(--edge);
     right: var(--edge);
-    height: 48px;
+    height: 46px;
+    font-size: 13px;
   }
   .spatial :is(.planBtn, .primaryMap, .export):hover:not(:disabled) {
     background: #075452;
@@ -287,7 +395,7 @@
     min-width: 44px;
     min-height: 44px;
   }
-  .mapTools > div > button + button {
+  .mapTools > :is(.mapRail, div:not(.baseMenu)) > button + button {
     border-top: 1px solid var(--line);
   }
   .mapTools .baseMenu {
@@ -309,8 +417,8 @@
   .mapKey {
     bottom: var(--edge);
     left: var(--edge);
-    padding: 12px 16px;
-    font-size: 13px;
+    padding: 10px 14px;
+    font-size: 12px;
   }
   .spatial .mapKey {
     gap: 16px;
@@ -324,7 +432,7 @@
     background: #087bc2;
     border-radius: 50%;
   }
-  .mapKey span:last-of-type i {
+  .mapKey .aboveKey {
     background: #de5c2a;
     transform: rotate(45deg);
     border-radius: 1px;
@@ -359,22 +467,22 @@
     text-decoration: underline;
   }
   .mapDrawer {
-    top: calc(var(--edge) + 65px);
+    top: calc(var(--edge) + 55px);
     left: var(--edge);
     width: var(--drawer);
-    max-height: calc(100% - 166px);
+    max-height: calc(100% - 144px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
   .drawerTitle {
-    padding: 10px 12px 10px 18px;
+    padding: 6px 9px 6px 15px;
     flex-shrink: 0;
     border-bottom: 1px solid var(--line);
   }
   .drawerTitle h2 {
     margin-right: auto;
-    font: 750 16px Manrope;
+    font: 750 15px Manrope;
     letter-spacing: -0.35px;
   }
   .spatial .expandBtn {
@@ -382,7 +490,7 @@
   }
   .drawerContent {
     overflow: auto;
-    padding: 0 18px 14px;
+    padding: 0 15px 12px;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     overflow-wrap: anywhere;
@@ -446,9 +554,9 @@
     width: 100%;
     gap: 12px;
     justify-content: space-between;
-    min-height: 54px;
+    min-height: 47px;
     text-align: left;
-    padding: 10px 8px;
+    padding: 7px 6px;
     font-weight: 650;
     border-bottom: 1px solid #e9eeee;
   }
@@ -519,8 +627,8 @@
       gap: 18px;
       padding: 0 14px;
     }
-    .aqnav {
-      gap: 14px;
+    .aqnav a {
+      padding-inline: 8px;
     }
     .planBtn span span {
       display: none;
@@ -558,6 +666,7 @@
       border-top: 1px solid var(--line);
     }
     .aqnav a {
+      height: 50px;
       flex-direction: column;
       justify-content: center;
       gap: 3px;
@@ -669,6 +778,7 @@
     .drawerTitle {
       padding: 4px 12px 4px 16px;
     }
+    .findBar .sliders,
     .findBar button,
     .drawerTitle button,
     .policyButton,

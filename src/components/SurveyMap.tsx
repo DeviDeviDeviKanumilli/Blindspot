@@ -412,7 +412,8 @@ export function SurveyMap({
           7,
           selected.classification === "indeterminate"
             ? "#64748b"
-            : selected.classification === "exceeds" || selected.value > threshold
+            : selected.classification === "exceeds" ||
+                selected.value > threshold
               ? "#de5c2a"
               : "#087bc2",
         );
@@ -580,34 +581,37 @@ export function SurveyMap({
             <p>Online maps share the visible area with the tile provider.</p>
           </div>
         )}
-        <button
-          aria-label="Base map"
-          title="Base map"
-          onClick={() => toggle(!layers)}
-        >
-          <Layers />
-        </button>
-        <button
-          title="Show my location"
-          aria-label="Show my location"
-          onClick={() => {
-            if (
-              confirm(
-                "Center on your location? Online maps request tiles for that area.",
+        <section aria-label="Map controls" className="mapRail">
+          <button
+            aria-expanded={layers}
+            aria-label="Base map"
+            title="Base map"
+            onClick={() => toggle(!layers)}
+          >
+            <Layers />
+          </button>
+          <button
+            title="Show my location"
+            aria-label="Show my location"
+            onClick={() => {
+              if (
+                confirm(
+                  "Center on your location? Online maps request tiles for that area.",
+                )
               )
-            )
-              location();
-          }}
-        >
-          <LocateFixed />
-        </button>
-        <button
-          aria-label="Fit to data"
-          title="Fit to data"
-          onClick={() => fit.current()}
-        >
-          <Scan />
-        </button>
+                location();
+            }}
+          >
+            <LocateFixed />
+          </button>
+          <button
+            aria-label="Fit to data"
+            title="Fit to data"
+            onClick={() => fit.current()}
+          >
+            <Scan />
+          </button>
+        </section>
         <div>
           <button aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>
             <Plus />

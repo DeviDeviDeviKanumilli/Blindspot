@@ -168,7 +168,7 @@ export default function AppShell({
           <AquiferMark />
           Aquifer
         </a>
-        <div className="aqnav">
+        <div className="aqnav" role="navigation" aria-label="Workspace">
           {(Object.keys(labels) as (keyof typeof labels)[]).map((k, i) => {
             const Icon = icons[i];
             return (
@@ -204,6 +204,7 @@ export default function AppShell({
           onClick={() => showPolicy(!policy)}
         >
           <SlidersHorizontal />
+          <span>Settings</span>
         </button>
       </div>
       {policy && (
