@@ -73,11 +73,11 @@
   border: 1px solid #fffb;
   border-radius: 40px;
   padding: 12px 21px;
-  background: #1f1f1f47;
+  background: rgb(78 78 78 / 85%);
   backdrop-filter: blur(10px);
 }
 .riverHome .riverLaunch:hover {
-  background: white;
+  background: var(--button-soft, #dedede);
   color: #232323;
 }
 .riverHome .riverMenu {
@@ -117,14 +117,14 @@
   width: fit-content;
   padding: 17px 26px;
   border-radius: 45px;
-  background: #ffffff;
+  background: var(--button-soft, #dedede);
   color: #111111;
   gap: 28px;
   font-size: 16px;
   font-weight: 800;
 }
 .riverHome .riverExplore:hover {
-  background: #dedede;
+  background: #c5c5c5;
 }
 .riverHome .riverFoot {
   gap: 48px;

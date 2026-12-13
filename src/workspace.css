@@ -2,6 +2,9 @@
   :root {
     --bar: 52px;
     --green: #111111;
+    --button-fill: #606060;
+    --button-hover: #444;
+    --button-soft: #dedede;
     --ink: #171717;
     --quiet: #555555;
     --line: #dedede;
@@ -69,7 +72,7 @@
   }
   .aqnav a[aria-current] {
     color: white;
-    background: #151515;
+    background: var(--button-fill);
   }
   .aqnav svg,
   .spatial svg,
@@ -306,6 +309,13 @@
     background: var(--glass);
     border-radius: var(--surface);
   }
+  .spatial :is(.sourceBtn, .mapKey, .mapRail, .mapTools > div:not(.baseMenu)) {
+    background: color-mix(in srgb, var(--glass) 60%, #cecece);
+  }
+  .spatial .sourceBtn[aria-expanded="true"],
+  .spatial :is(.mapKey, .sourceBtn, .mapTools button):hover:not(:disabled) {
+    background: #d2d2d2;
+  }
   .findBar,
   .sourceBtn {
     height: 46px;
@@ -367,7 +377,7 @@
   .spatial .planBtn,
   .spatial .primaryMap,
   .spatial .export {
-    background: var(--green);
+    background: var(--button-fill);
     color: white;
     font: 650 14px Manrope;
     border-radius: 9px;
@@ -381,7 +391,7 @@
     font-size: 13px;
   }
   .spatial :is(.planBtn, .primaryMap, .export):hover:not(:disabled) {
-    background: #333333;
+    background: var(--button-hover);
   }
   .mapTools {
     right: var(--edge);
@@ -999,7 +1009,7 @@
     border-radius: 7px;
   }
   .fieldMain .intake button:not(.plain):enabled:hover {
-    background: #333333;
+    background: var(--button-hover);
   }
   .fieldMain .readout {
     background: #f5f5f5;

@@ -121,7 +121,7 @@ main.wrap {
 }
 .intake button:not(.plain),
 .intro a {
-  background: var(--green);
+  background: var(--button-fill, #606060);
   padding: 10px 15px;
 }
 .intake button:not(.plain):enabled:hover,
