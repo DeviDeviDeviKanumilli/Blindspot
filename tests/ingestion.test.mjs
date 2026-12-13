@@ -33,6 +33,12 @@ test("validation rejects invalid coordinates, missing/ambiguous units, negative/
     { source_id: "" },
     { source_id: "DEMO-H1" },
     { source_id: "BD-1234" },
+    { source_id: "PK-R00001" },
+    { source_id: "CA-001" },
+    { source_id: "USGS-001" },
+    { source_id: "MND-001" },
+    { source_id: "BGS-001" },
+    { source_id: "EAWAG-001" },
     { collection_date: "" },
     { collection_date: "2024-02-30" },
     { collection_date: "2026-12-25" }, // future relative to NOW
@@ -49,6 +55,31 @@ test("validation rejects invalid coordinates, missing/ambiguous units, negative/
   assert.throws(() => validateBatch([validRow, validRow], { now: NOW }));
   assert.throws(() =>
     validateBatch([validRow], { now: NOW, source_type: "invalid_type" }),
+  );
+  // P1 #6: requireNamespace rejects empty/symbol-only namespaces
+  assert.throws(() =>
+    validateBatch([validRow], { now: NOW, requireNamespace: true, namespace: "" }),
+  );
+  assert.throws(() =>
+    validateBatch([validRow], { now: NOW, requireNamespace: true, namespace: "   ---  " }),
+  );
+});
+
+test("P1 #6: independent same-day replicate rows with distinct sample_event_id are accepted in one batch", () => {
+  const batch = validateBatch(
+    [
+      { ...validRow, sample_event_id: "REP-1" },
+      { ...validRow, sample_event_id: "REP-2" },
+    ],
+    { namespace: "field-team-a", requireNamespace: true, now: NOW },
+  );
+  assert.equal(batch.sources.length, 1);
+  assert.equal(batch.measurements.length, 2);
+  assert.equal(batch.measurements[0].sample_event_id, "REP-1");
+  assert.equal(batch.measurements[1].sample_event_id, "REP-2");
+  assert.notEqual(
+    batch.measurements[0].measurement_id,
+    batch.measurements[1].measurement_id,
   );
 });
 

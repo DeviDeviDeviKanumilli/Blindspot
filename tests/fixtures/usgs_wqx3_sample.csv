@@ -1,0 +1,10 @@
+Activity_MediaSubdivision,Result_ResultDetectionCondition,Location_Identifier,Activity_StartDate,Location_LatitudeStandardized,Location_LongitudeStandardized,Location_StateName,Location_CountyName,Result_MeasureStatusIdentifier,Result_Measure,Result_MeasureUnit,Result_MeasureQualifierCode,DetectionLimit_MeasureA,DetectionLimit_MeasureUnitA,DetectionLimit_MeasureB,DetectionLimit_MeasureUnitB
+Groundwater,,USGS-FIX-01,2024-01-10,38.50,-121.40,California,Sacramento,Accepted,18.0,ug/L,,0.5,ug/L,,
+Groundwater,Not Detected,USGS-FIX-01,2024-06-10,38.50,-121.40,California,Sacramento,Accepted,,,,0.5,ug/L,,
+Groundwater,Not Detected,USGS-FIX-02,2024-02-01,39.52,-119.81,Nevada,Washoe,Accepted,,,,15.0,ug/L,,
+Groundwater,,USGS-FIX-02,2024-08-01,39.52,-119.81,Nevada,Washoe,Accepted,0.025,mg/L,,0.001,mg/L,,
+Groundwater,,USGS-FIX-06,2024-09-01,38.51,-121.41,California,Sacramento,Accepted,2.0,ug/L,,0.5,ug/L,,
+Groundwater,,USGS-FIX-06,2024-09-01,38.51,-121.41,California,Sacramento,Provisional,18.0,ug/L,,0.5,ug/L,,
+Groundwater,,USGS-FIX-03,2024-03-01,38.55,-121.45,California,Sacramento,Accepted,12.0,,,,,,
+Produced water,,USGS-FIX-04,2024-03-01,35.37,-119.01,California,Kern,Accepted,50.0,ug/L,,,,
+Groundwater,Systematic Contamination,USGS-FIX-05,2024-03-01,38.60,-121.50,California,Sacramento,Accepted,40.0,ug/L,,,,

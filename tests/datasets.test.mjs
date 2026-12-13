@@ -187,23 +187,32 @@ test("USGS Water Quality Portal WQX 3.0 excludes non-groundwater/contaminated ro
   assert.equal(meta.excluded_systematic_contamination, 6);
   assert.equal(meta.multi_date_wells, 396);
   assert.equal(meta.temporal_crossings["10"].any_consecutive, 6);
+  assert.equal(meta.indeterminate_observations["10"], 0);
+  assert.equal(meta.excluded_blank_or_unknown_unit, 0);
+  assert.match(meta.censoring_policy, /without zero substitution/i);
   assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, false);
   assert.match(meta.license, /Public Domain/i);
 });
 
-test("California GAMA & DDW distinguishes Municipal/Domestic/Monitoring wells, tracks 10-year trends, and disables handpump switching", () => {
+test("California GAMA & DDW preserves non-detect limits, classifies indeterminates, tracks 10-year trends, and disables handpump switching", () => {
   const rows = readJson("src/data/ca_gama.json");
   const meta = readJson("src/data/ca_gama_meta.json");
 
-  assert.equal(rows.length, 16567);
-  assert.equal(meta.retained_measurements, 108916);
-  assert.equal(meta.wells_by_category.Municipal, 14126);
-  assert.equal(meta.wells_by_category.Domestic, 2031);
-  assert.equal(meta.wells_by_category.Monitoring, 217);
-  assert.equal(meta.multi_date_municipal_wells, 10936);
+  assert.equal(rows.length, 16669);
+  assert.equal(meta.retained_measurements, 109103);
+  assert.equal(meta.excluded_blank_or_unknown_unit, 0);
+  assert.equal(meta.wells_by_category.Municipal, 14175);
+  assert.equal(meta.wells_by_category.Domestic, 2073);
+  assert.equal(meta.wells_by_category.Monitoring, 222);
+  assert.equal(meta.multi_date_municipal_wells, 10956);
+  assert.equal(meta.indeterminate_observations["10"], 131);
+  assert.equal(meta.indeterminate_observations["50"], 128);
+  assert.equal(meta.latest_well_thresholds_ug_l.indeterminate_10, 92);
+  assert.equal(meta.latest_well_thresholds_ug_l.determinate_pct_above_10, 7.3);
   assert.equal(meta.temporal_crossings_municipal["10"].any_consecutive, 895);
   assert.equal(meta.annual_municipal_trends_2010_2019.length, 10);
   assert.equal(meta.supports_neighborhood_optimization, false);
+  assert.match(meta.censoring_policy, /indeterminate/i);
   assert.match(meta.untreated_water_note, /UNTREATED/i);
 });
 

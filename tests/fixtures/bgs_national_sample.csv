@@ -1,0 +1,9 @@
+BGS/DPHE National Hydrochemical Survey fixture
+Header line 2
+Header line 3
+Header line 4
+SAMPLE_ID,LAT_DEG,LONG_DEG,As,DISTRICT,WELL_TYPE,WELL_DEPTH,SAMPLE_DATE,Fe,Mn
+id,deg,deg,ug/L,text,text,m,dd/mm/yyyy,mg/L,mg/L
+BGS-01,23.80000,90.40000,<0.5,Dhaka,STW,45,15/03/1999,1.2,0.4
+BGS-02,24.20000,90.80000,62.5,Mymensingh,DTW,110,20/04/1999,3.5,0.8
+BGS-03,23.10000,89.50000,18.0,Jessore,STW,38,01/05/1999,<0.05,0.2

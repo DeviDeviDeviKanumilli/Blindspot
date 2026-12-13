@@ -1,0 +1,287 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const FIXTURES = path.join(ROOT, "tests", "fixtures");
+const PYTHON = fs.existsSync(
+  "/Library/Frameworks/Python.framework/Versions/3.15/bin/python3",
+)
+  ? "/Library/Frameworks/Python.framework/Versions/3.15/bin/python3"
+  : "python3";
+
+function withTmpDir(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aquifer-adapter-test-"));
+  try {
+    fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("USGS WQX 3.0 adapter: preserves detection limits, rejects blank units, skips indeterminate crossings, and attributes same-day status to winning observation", () => {
+  withTmpDir((outDir) => {
+    execFileSync(
+      PYTHON,
+      [
+        path.join(ROOT, "scripts", "preprocess_usgs_wqp.py"),
+        path.join(FIXTURES, "usgs_wqx3_sample.csv"),
+        "--output-dir",
+        outDir,
+      ],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+
+    const rows = JSON.parse(fs.readFileSync(path.join(outDir, "usgs_wqp.json"), "utf8"));
+    const meta = JSON.parse(fs.readFileSync(path.join(outDir, "usgs_wqp_meta.json"), "utf8"));
+
+    assert.equal(meta.raw_rows, 9);
+    assert.equal(meta.retained_wells, 3);
+    assert.equal(meta.retained_measurements, 6);
+    assert.equal(meta.excluded_non_groundwater, 1);
+    assert.equal(meta.excluded_systematic_contamination, 1);
+    assert.equal(meta.excluded_blank_or_unknown_unit, 1);
+    assert.equal(meta.non_detect_measurements, 2);
+    // USGS-FIX-02 has < 15.0 ug/L -> indeterminate at 10 ug/L, determinate at 50 ug/L
+    assert.equal(meta.indeterminate_observations["10"], 1);
+    assert.equal(meta.indeterminate_observations["50"], 0);
+
+    // Only USGS-FIX-01 (18.0 -> <0.5) produces a determinate downward crossing at 10 ug/L.
+    // USGS-FIX-02 (<15.0 -> 25.0) MUST NOT produce a crossing at 10 ug/L because <15.0 is indeterminate!
+    assert.equal(meta.temporal_crossings["10"].first_to_last_down, 1);
+    assert.equal(meta.temporal_crossings["10"].first_to_last_up, 0);
+    assert.equal(meta.temporal_crossings["10"].any_consecutive, 1);
+
+    // Compact tuple: [wid, lat, lon, val_or_dl, censored(0/1), county_state, latest_date, dates_n, first_val, crossed_10, status, qual, unit]
+    // Latest reading on W1 is non-detect < 0.5 (preserves DL=0.5 & censored=1, NOT 0!)
+    const w1 = rows.find((r) => r[0] === "USGS-FIX-01");
+    assert.ok(w1, "Expected USGS-FIX-01");
+    assert.equal(w1[3], 0.5);
+    assert.equal(w1[4], 1);
+    assert.equal(w1[9], 1);
+    assert.equal(w1[11], "<");
+    assert.equal(w1[12], "ug/L");
+
+    // W2 converts 0.025 mg/L -> 25.0 ug/L while preserving original unit "mg/L" and crossed_10 = 0
+    const w2 = rows.find((r) => r[0] === "USGS-FIX-02");
+    assert.equal(w2[3], 25);
+    assert.equal(w2[4], 0);
+    assert.equal(w2[9], 0);
+    assert.equal(w2[12], "mg/L");
+
+    // P1 #7: Same-day winning observation on USGS-FIX-06 (18.0 Provisional vs 2.0 Accepted on 2024-09-01)
+    // MUST preserve "Provisional" status on the selected observation, NOT "Accepted".
+    const w6 = rows.find((r) => r[0] === "USGS-FIX-06");
+    assert.ok(w6, "Expected USGS-FIX-06");
+    assert.equal(w6[3], 18);
+    assert.equal(w6[10], "Provisional");
+  });
+});
+
+test("California GAMA adapter: recovers NaN-result '<' rows with RL, preserves indeterminate '< 12' / 'ND', rejects blank units, and ignores indeterminate crossings", () => {
+  withTmpDir((outDir) => {
+    execFileSync(
+      PYTHON,
+      [
+        path.join(ROOT, "scripts", "preprocess_ca_gama.py"),
+        path.join(FIXTURES, "ca_gama_ddw_sample.csv"),
+        path.join(FIXTURES, "ca_gama_prog_sample.csv"),
+        "--output-dir",
+        outDir,
+      ],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+
+    const rows = JSON.parse(fs.readFileSync(path.join(outDir, "ca_gama.json"), "utf8"));
+    const meta = JSON.parse(fs.readFileSync(path.join(outDir, "ca_gama_meta.json"), "utf8"));
+
+    assert.equal(meta.raw_rows, 9);
+    assert.equal(meta.retained_measurements, 8);
+    assert.equal(meta.excluded_blank_or_unknown_unit, 1);
+    assert.equal(meta.retained_wells, 5);
+    assert.equal(meta.wells_by_category.Municipal, 3);
+    assert.equal(meta.wells_by_category.Domestic, 2);
+
+    // Indeterminate observations at 10 ug/L: CA-M1 (<12), CA-M3 (<0, rl=0), CA-D2 (ND, rl=NaN) => 3
+    // At 50 ug/L: CA-M1 (<12) becomes determinate at_or_below, leaving CA-M3 + CA-D2 => 2
+    assert.equal(meta.indeterminate_observations["10"], 3);
+    assert.equal(meta.indeterminate_observations["50"], 2);
+
+    // Latest well classifications:
+    // Determinate at 10: CA-M1 (=6), CA-M2 (=18), CA-D1 (<0.1) => 2 <=10, 1 >10; Indeterminate: CA-M3, CA-D2 => 2
+    assert.equal(meta.latest_well_thresholds_ug_l.at_or_below_10, 2);
+    assert.equal(meta.latest_well_thresholds_ug_l.above_10, 1);
+    assert.equal(meta.latest_well_thresholds_ug_l.indeterminate_10, 2);
+    // Determinate % >10 = 1 / 3 = 33.3% (NOT 1/5 = 20.0%)
+    assert.equal(meta.latest_well_thresholds_ug_l.determinate_pct_above_10, 33.3);
+
+    // Temporal crossings at 10 ug/L:
+    // CA-M1 (4 -> <12 indeterminate -> 6): 0 crossings!
+    // CA-M2 (<2 -> 18): 1 upward crossing!
+    assert.equal(meta.temporal_crossings_municipal["10"].first_to_last_up, 1);
+    assert.equal(meta.temporal_crossings_municipal["10"].first_to_last_down, 0);
+    assert.equal(meta.temporal_crossings_municipal["10"].any_consecutive, 1);
+
+    // Compact tuple: [wid, lat, lon, val_or_dl, censored(0/1), county, category, latest_date, dates_n, first_val, crossed_10, qualifier, orig_unit]
+    // CA-D1 recovered with dl=0.1, censored=1, qualifier="<"
+    const d1 = rows.find((r) => r[0] === "CA-D1");
+    assert.ok(d1, "Expected CA-D1 recovered from NaN result + valid RL");
+    assert.equal(d1[3], 0.1);
+    assert.equal(d1[4], 1);
+    assert.equal(d1[11], "<");
+    assert.equal(d1[12], "UG/L");
+
+    // CA-D2 retained as ND with val_or_dl=null, censored=1, qualifier="ND" (NOT 0!)
+    const d2 = rows.find((r) => r[0] === "CA-D2");
+    assert.equal(d2[3], null);
+    assert.equal(d2[4], 1);
+    assert.equal(d2[11], "ND");
+  });
+});
+
+test("BGS National & Mandari adapters parse 4-line BGS headers, dd/mm/yyyy dates, and '<0.5' censored readings", () => {
+  withTmpDir((outDir) => {
+    execFileSync(
+      PYTHON,
+      [
+        path.join(ROOT, "scripts", "preprocess_bgs.py"),
+        path.join(FIXTURES, "bgs_national_sample.csv"),
+        path.join(FIXTURES, "bgs_mandari_sample.csv"),
+        "--output-dir",
+        outDir,
+        "--no-assert-full",
+      ],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+
+    const natRows = JSON.parse(fs.readFileSync(path.join(outDir, "bgs_national.json"), "utf8"));
+    const natMeta = JSON.parse(fs.readFileSync(path.join(outDir, "bgs_national_meta.json"), "utf8"));
+    const mndRows = JSON.parse(fs.readFileSync(path.join(outDir, "bgs_mandari.json"), "utf8"));
+    const mndMeta = JSON.parse(fs.readFileSync(path.join(outDir, "bgs_mandari_meta.json"), "utf8"));
+
+    assert.equal(natRows.length, 3);
+    assert.equal(natMeta.censored_below_dl_count, 1);
+    assert.equal(natMeta.threshold_counts_ug_l.above_10, 2);
+    assert.equal(natMeta.threshold_counts_ug_l.above_50, 1);
+    assert.equal(natRows[0][8], "1999-03-15");
+    assert.equal(natRows[0][4], 1); // censored flag
+
+    assert.equal(mndRows.length, 3);
+    assert.equal(mndMeta.censored_lab_below_dl_count, 1);
+    assert.equal(mndMeta.threshold_counts_ug_l.above_10, 1);
+    assert.equal(mndMeta.threshold_counts_ug_l.above_50, 1);
+  });
+});
+
+test("HydroShare Dataset 1 paired adapter computes exact confusion matrices and excludes invalid rows", () => {
+  withTmpDir((outDir) => {
+    execFileSync(
+      PYTHON,
+      [
+        path.join(ROOT, "scripts", "preprocess_hydroshare_paired.py"),
+        path.join(FIXTURES, "hs_paired_sample.csv"),
+        "--output-dir",
+        outDir,
+        "--no-assert-full",
+      ],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+
+    const out = JSON.parse(
+      fs.readFileSync(path.join(outDir, "hs_paired_validation.json"), "utf8"),
+    );
+    assert.equal(out.raw_rows, 7);
+    assert.equal(out.valid_pairs, 6);
+    assert.equal(out.excluded_missing_or_invalid, 1);
+
+    // At 10 ug/L (strict kit > 10 vs lab > 10):
+    // (0,3.2)->TN, (0,14.5)->FN, (10,8)->TN, (25,65)->TP, (100,45)->TP, (100,120)->TP => TP=3, FN=1, FP=0, TN=2
+    assert.deepEqual(
+      [out.thresholds["10"].tp, out.thresholds["10"].fn, out.thresholds["10"].fp, out.thresholds["10"].tn],
+      [3, 1, 0, 2],
+    );
+    // At 50 ug/L (strict kit > 50 vs lab > 50):
+    // (0,3.2)->TN, (0,14.5)->TN, (10,8)->TN, (25,65)->FN, (100,45)->FP, (100,120)->TP => TP=1, FN=1, FP=1, TN=3
+    assert.deepEqual(
+      [out.thresholds["50"].tp, out.thresholds["50"].fn, out.thresholds["50"].fp, out.thresholds["50"].tn],
+      [1, 1, 1, 3],
+    );
+  });
+});
+
+test("Pakistan EarthChem 2724 XLSX adapter joins positionally without many-to-many inflation on repeated sample names", () => {
+  withTmpDir((outDir) => {
+    // Build a minimal valid XLSX workbook matching the 3-sheet EarthChem 2724 layout:
+    // sheet2 ('2 Sampling Features', data rows >= 8), sheet3 ('Data ', data rows >= 10),
+    // with repeated sample name "DUP-01" at two distinct coordinates plus 1 missing-coord row.
+    const xlsxPath = path.join(outDir, "pk_sample.xlsx");
+    execFileSync(
+      PYTHON,
+      [
+        "-c",
+        `
+import sys, zipfile
+xlsx_path = sys.argv[1]
+ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+shared = f'''<?xml version="1.0" encoding="UTF-8"?>
+<sst xmlns="{ns}"><si><t>DUP-01</t></si><si><t>UNIQ-02</t></si><si><t>BAD-03</t></si></sst>'''
+sheet2 = f'''<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="{ns}"><sheetData>
+  <row r="8"><c r="A8" t="s"><v>0</v></c><c r="C8"><v>31.51234567</v></c><c r="D8"><v>74.31234567</v></c></row>
+  <row r="9"><c r="A9" t="s"><v>0</v></c><c r="C9"><v>31.61234567</v></c><c r="D9"><v>74.41234567</v></c></row>
+  <row r="10"><c r="A10" t="s"><v>1</v></c><c r="C10"><v>31.7</v></c><c r="D10"><v>74.5</v></c></row>
+  <row r="11"><c r="A11" t="s"><v>2</v></c><c r="C11"><v></v></c><c r="D11"><v></v></c></row>
+</sheetData></worksheet>'''
+sheet3 = f'''<?xml version="1.0" encoding="UTF-8"?>
+<worksheet xmlns="{ns}"><sheetData>
+  <row r="10"><c r="A10" t="s"><v>0</v></c><c r="J10"><v>0</v></c></row>
+  <row r="11"><c r="A11" t="s"><v>0</v></c><c r="J11"><v>100</v></c></row>
+  <row r="12"><c r="A12" t="s"><v>1</v></c><c r="J12"><v>50</v></c></row>
+  <row r="13"><c r="A13" t="s"><v>2</v></c><c r="J13"><v>25</v></c></row>
+</sheetData></worksheet>'''
+with zipfile.ZipFile(xlsx_path, 'w') as zf:
+    zf.writestr('xl/sharedStrings.xml', shared)
+    zf.writestr('xl/worksheets/sheet2.xml', sheet2)
+    zf.writestr('xl/worksheets/sheet3.xml', sheet3)
+`,
+        xlsxPath,
+      ],
+      { stdio: "pipe" },
+    );
+
+    execFileSync(
+      PYTHON,
+      [
+        path.join(ROOT, "scripts", "preprocess_pakistan.py"),
+        xlsxPath,
+        "--output-dir",
+        outDir,
+        "--no-assert-full",
+      ],
+      { cwd: ROOT, stdio: "pipe" },
+    );
+
+    const rows = JSON.parse(fs.readFileSync(path.join(outDir, "pk_2724.json"), "utf8"));
+    const meta = JSON.parse(fs.readFileSync(path.join(outDir, "pk_2724_meta.json"), "utf8"));
+
+    assert.equal(meta.raw_rows, 4);
+    assert.equal(meta.retained_records, 3);
+    assert.equal(meta.excluded_invalid_coords, 1);
+    assert.equal(meta.positional_mismatches, 0);
+    assert.equal(meta.repeated_sample_names_with_differing_coords, 1);
+    // Repeated sample name DUP-01 preserves exact positional rows 1 (0 ug/L) and 2 (100 ug/L)
+    // and exact unrounded coordinate floats
+    assert.equal(rows[0][0], 1);
+    assert.equal(rows[0][1], "DUP-01");
+    assert.equal(rows[0][2], 31.51234567);
+    assert.equal(rows[0][4], 0);
+    assert.equal(rows[1][0], 2);
+    assert.equal(rows[1][1], "DUP-01");
+    assert.equal(rows[1][2], 31.61234567);
+    assert.equal(rows[1][4], 100);
+  });
+});

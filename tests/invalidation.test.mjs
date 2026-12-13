@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planBatch, planReevaluation } from "../src/engine/invalidation.ts";
+import {
+  needsFreshnessReassessment,
+  planBatch,
+  planReevaluation,
+} from "../src/engine/invalidation.ts";
+import { optimize } from "../src/engine/greedyCoverage.ts";
 
 const NOW = Date.parse("2026-12-12T12:00:00Z");
 const REVIEWED_AT = "2026-12-12T12:00:00.000Z";
@@ -372,4 +377,117 @@ test("idempotence, metadata preservation, coordinate conflict rejection, and dem
       ),
     /Coordinates differ/,
   );
+});
+
+test("P0 #4 & P1 #6: freshness lifecycle triggers and independent same-day sample_event_id preservation", () => {
+  // Startup (null), UTC day rollover, and >=1h elapsed all trigger reassessment
+  const t0 = Date.parse("2026-12-12T23:30:00Z");
+  assert.equal(needsFreshnessReassessment(null, t0), true);
+  assert.equal(needsFreshnessReassessment(t0, t0 + 10 * 60_000), false);
+  assert.equal(needsFreshnessReassessment(t0, t0 + 61 * 60_000), true);
+  // 40 minutes later crosses UTC midnight into 2026-12-13
+  assert.equal(needsFreshnessReassessment(t0, Date.parse("2026-12-13T00:10:00Z")), true);
+
+  // Independent replicate samples on the same date with distinct sample_event_id
+  // MUST both be preserved even when concentration and method are identical.
+  const snap = {
+    sources: [source("survey-a:W1")],
+    measurements: [
+      meas("m-rep-1", "survey-a:W1", 4, {
+        collection_date: "2026-11-01",
+        sample_event_id: "BOTTLE-A",
+      }),
+    ],
+    plans: [],
+    tasks: [],
+  };
+  const dup = planBatch(
+    {
+      sources: [],
+      measurements: [
+        meas("m-rep-1-reimport", "survey-a:W1", 4, {
+          collection_date: "2026-11-01",
+          sample_event_id: "BOTTLE-A",
+        }),
+      ],
+    },
+    baseSettings,
+    snap,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  assert.equal(dup.measurements.length, 0);
+
+  const independentReplicate = planBatch(
+    {
+      sources: [],
+      measurements: [
+        meas("m-rep-2", "survey-a:W1", 4, {
+          collection_date: "2026-11-01",
+          sample_event_id: "BOTTLE-B",
+        }),
+      ],
+    },
+    baseSettings,
+    snap,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  assert.equal(independentReplicate.measurements.length, 1);
+});
+
+test("P0 #5: optimize strictly separates pending_screening from operational eligibility and isolates historical/demo/indeterminate records", () => {
+  const batch = {
+    sources: [
+      source("local:DEMAND", { latitude: 23.78, longitude: 90.62 }),
+      source("local:PEND-CAND", {
+        latitude: 23.7801,
+        longitude: 90.62,
+        sharing_status: "unknown",
+        operational_status: "unknown",
+      }),
+      source("local:INDET-CAND", {
+        latitude: 23.78012,
+        longitude: 90.62,
+        sharing_status: "confirmed",
+        operational_status: "functional",
+      }),
+      source("DEMO-CAND", {
+        latitude: 23.78015,
+        longitude: 90.62,
+        data_scope: "demo",
+      }),
+      source("PK-R00001", {
+        latitude: 23.78018,
+        longitude: 90.62,
+        data_scope: "historical",
+      }),
+    ],
+    measurements: [
+      meas("m-d", "local:DEMAND", 80, { verification_status: "pending_review" }),
+      meas("m-p", "local:PEND-CAND", 3, { verification_status: "pending_review" }),
+      meas("m-ind", "local:INDET-CAND", 12, {
+        verification_status: "verified",
+        censored: true,
+        qualifier: "<",
+        detection_limit_ug_l: 12,
+      }),
+      meas("m-demo", "DEMO-CAND", 2, { data_scope: "demo" }),
+      meas("m-pk", "PK-R00001", 2, { data_scope: "historical" }),
+    ],
+  };
+
+  // Pending screening mode finds local:PEND-CAND, ignores DEMO-CAND, PK-R00001, and indeterminate <12
+  const screening = optimize(batch, 5, baseSettings, {
+    mode: "pending_screening",
+    now: NOW,
+  });
+  assert.deepEqual(screening.source_ids, ["local:PEND-CAND"]);
+  assert.equal(screening.greedy, 1);
+
+  // Operational mode MUST return 0 candidates (pending is NOT operationally eligible; <12 is indeterminate at 10)
+  const operational = optimize(batch, 5, baseSettings, {
+    mode: "operational",
+    now: NOW,
+  });
+  assert.deepEqual(operational.source_ids, []);
+  assert.equal(operational.greedy, 0);
 });
