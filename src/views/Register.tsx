@@ -1,3 +1,4 @@
+import { california, californiaRecords, counties } from "../data/california";
 import { useMemo, useState } from "react";
 import {
   ArrowUpDown,
@@ -36,24 +37,29 @@ export default function MapView({
   set: (n: number) => void;
 }) {
   const local = useWorkspace();
-  const [mode, choose] = useState("Araihazar"),
+  const [mode, choose] = useState(
+      location.hash === "#map/us" ? "California" : "Araihazar",
+    ),
     [selected, pick] = useState(location.hash.split("/")[1] || ""),
     [priorityOnly, restrict] = useState(false);
   const [query, search] = useState(""),
     [scope, filter] = useState("all"),
     [order, sort] = useState("rank"),
     [page, go] = useState(0);
+  const us = mode === "California";
   const history = mode === "Araihazar";
   const demand = priorityOnly ? 50 : settings.threshold;
   const batch = useMemo(
     () =>
       history
         ? historical
-        : {
-            sources: local.sources.filter((s) => s.country !== "Demo"),
-            measurements: local.measurements,
-          },
-    [history, local],
+        : us
+          ? california
+          : {
+              sources: local.sources.filter((s) => s.country !== "Demo"),
+              measurements: local.measurements,
+            },
+    [history, us, local],
   );
   const levels = useMemo(() => latest(batch.measurements), [batch]);
   const result = useMemo(
@@ -67,7 +73,11 @@ export default function MapView({
           const i = result.source_ids.indexOf(s.source_id);
           return {
             id: s.source_id,
-            place: history ? names[s.source_id] : "",
+            place: history
+              ? names[s.source_id]
+              : us
+                ? counties.get(s.source_id) || "California"
+                : "",
             lat: s.latitude,
             lng: s.longitude,
             value: levels.get(s.source_id)!.normalized_ug_l,
@@ -78,7 +88,7 @@ export default function MapView({
           (a, b) =>
             (a.rank ?? Infinity) - (b.rank ?? Infinity) || b.value - a.value,
         ),
-    [batch, history, levels, result],
+    [batch, history, us, levels, result],
   );
   const chosen = rows.find((r) => r.id === selected);
   const above = rows.filter((r) => r.value > settings.threshold).length;
@@ -107,7 +117,7 @@ export default function MapView({
   const offset = current * pageSize;
   const plan = rows.filter((r) => r.rank);
   return (
-    <div className="explorer">
+    <div className="explorer" data-us={us}>
       <section className="register">
         <div className="regHead">
           <h1>Well register</h1>
@@ -116,8 +126,12 @@ export default function MapView({
         <label className="lookup">
           <Search size={16} />
           <input
-            placeholder="Search well ID or village"
-            aria-label="Search well ID or village"
+            placeholder={
+              us ? "Search station or county" : "Search well ID or village"
+            }
+            aria-label={
+              us ? "Search station or county" : "Search well ID or village"
+            }
             value={query}
             onChange={(e) => {
               search(e.target.value);
@@ -135,7 +149,7 @@ export default function MapView({
             ["all", "All wells"],
             ["above", "Above"],
             ["below", "At or below"],
-            ["plan", "Planned"],
+            ...(us ? [] : [["plan", "Planned"]]),
           ].map(([key, label]) => (
             <button
               key={key}
@@ -150,7 +164,7 @@ export default function MapView({
           ))}
         </div>
         <div className="columns">
-          <span>Well / village</span>
+          <span>{us ? "Station / county" : "Well / village"}</span>
           <button
             onClick={() => {
               sort(
@@ -223,6 +237,11 @@ export default function MapView({
             value={mode}
             onChange={(e) => {
               choose(e.target.value);
+              window.history.replaceState(
+                null,
+                "",
+                e.target.value === "California" ? "#map/us" : "#map",
+              );
               pick("");
               search("");
               filter("all");
@@ -230,9 +249,16 @@ export default function MapView({
             }}
           >
             <option value="Araihazar">Araihazar, Bangladesh</option>
+            <option value="California">California, US</option>
             <option>Local imports</option>
           </select>
-          <span>{history ? "Historical survey" : "Pending verification"}</span>
+          <span>
+            {history
+              ? "Historical survey"
+              : us
+                ? "USGS 2022–23"
+                : "Pending verification"}
+          </span>
         </div>
         <SurveyMap
           rows={rows}
@@ -249,10 +275,12 @@ export default function MapView({
           <span>
             <i />≤ {settings.threshold} µg/L <b>{fmt(rows.length - above)}</b>
           </span>
-          <span>
-            <i className="planned" />
-            Planned <b>{plan.length}</b>
-          </span>
+          {!us && (
+            <span>
+              <i className="planned" />
+              Planned <b>{plan.length}</b>
+            </span>
+          )}
         </div>
       </section>
       <aside className="planner">
@@ -292,86 +320,131 @@ export default function MapView({
             )}
           </section>
         )}
-        <h2>Inspection plan</h2>
-        <label>
-          Inspection budget
-          <select
-            aria-label="Budget"
-            value={budget}
-            onChange={(e) => set(+e.target.value)}
-          >
-            {Array.from(new Set([5, 10, 20, 50, 100,budget])).sort((a,b)=>a-b).map((n) => (
-              <option key={n} value={n}>
-                {n} sites
-              </option>
-            ))}
-          </select>
-        </label>
-        {settings.threshold === 10 && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={priorityOnly}
-              onChange={(e) => restrict(e.target.checked)}
-            />
-            Prioritize readings above 50 µg/L
-          </label>
-        )}
-        <section className="coverage">
-          <h3>Estimated coverage</h3>
-          <strong>{fmt(result.greedy)}</strong> wells
-          <p>
-            Readings above {demand} µg/L within {settings.radius} m of a planned
-            test site.
-          </p>
-          {Object.entries({
-            "Greedy coverage": result.greedy,
-            "Highest density": result.density,
-            "Random mean": +result.random_mean.toFixed(1),
-          }).map(([k, n]) => (
-            <div key={k}>
-              {k}
-              <b>{n}</b>
-              <div>
-                <div
-                  style={{
-                    width:
-                      (n / Math.max(1, result.greedy, result.density)) * 100 +
-                      "%",
-                  }}
+        {us ? (
+          <section className="usInfo">
+            <h2>California groundwater</h2>
+            <p>
+              USGS measured filtered arsenic at {rows.length} monitoring wells
+              in 2022–23. The map shows the latest included reading per well.
+            </p>
+            <p>
+              Only accepted, unqualified numeric results are included.
+              Non-detects and provisional results are excluded. Counts do not
+              represent statewide prevalence.
+            </p>
+            <p>
+              Select a station to see its history. Monitoring sites are excluded
+              from household plans.
+            </p>
+            <a href={californiaRecords.url}>Water Quality Portal source CSV</a>
+            <button
+              className="export"
+              disabled={!matches.length}
+              onClick={() => {
+                const ids = new Set(matches.map((m) => m.id));
+                csv(
+                  "California-USGS",
+                  californiaRecords.rows
+                    .filter((r) => ids.has(r.id))
+                    .map((r) => ({
+                      ...r,
+                      analyte: "Filtered arsenic",
+                      provider: "USGS",
+                    })),
+                );
+              }}
+            >
+              <Download size={16} />
+              Export matching histories
+            </button>
+          </section>
+        ) : (
+          <>
+            <h2>Inspection plan</h2>
+            <label>
+              Inspection budget
+              <select
+                aria-label="Budget"
+                value={budget}
+                onChange={(e) => set(+e.target.value)}
+              >
+                {Array.from(new Set([5, 10, 20, 50, 100, budget]))
+                  .sort((a, b) => a - b)
+                  .map((n) => (
+                    <option key={n} value={n}>
+                      {n} sites
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {settings.threshold === 10 && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={priorityOnly}
+                  onChange={(e) => restrict(e.target.checked)}
                 />
-              </div>
-            </div>
-          ))}
-        </section>
-        <button
-          className="export"
-          disabled={!plan.length}
-          onClick={() =>
-            csv(
-              "inspections",
-              plan.map((r) => ({
-                dataset: mode,
-                rank: r.rank,
-                id: r.id,
-                village: r.place,
-                latitude: r.lat,
-                longitude: r.lng,
-                arsenic_ug_l: r.value,
-                threshold: settings.threshold,
-                radius_m: settings.radius,
-                action: "Verify access and retest",
-              })),
-            )
-          }
-        >
-          <Download size={16} />
-          Export plan CSV
-        </button>
-        <p>
-          Verify access and retest before use. A reading alone cannot establish
-          drinking-water safety.
-        </p>
+                Prioritize readings above 50 µg/L
+              </label>
+            )}
+            <section className="coverage">
+              <h3>Estimated coverage</h3>
+              <strong>{fmt(result.greedy)}</strong> wells
+              <p>
+                Readings above {demand} µg/L within {settings.radius} m of a
+                planned test site.
+              </p>
+              {Object.entries({
+                "Greedy coverage": result.greedy,
+                "Highest density": result.density,
+                "Random mean": +result.random_mean.toFixed(1),
+              }).map(([k, n]) => (
+                <div key={k}>
+                  {k}
+                  <b>{n}</b>
+                  <div>
+                    <div
+                      style={{
+                        width:
+                          (n / Math.max(1, result.greedy, result.density)) *
+                            100 +
+                          "%",
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </section>
+            <button
+              className="export"
+              disabled={!plan.length}
+              onClick={() =>
+                csv(
+                  "inspections",
+                  plan.map((r) => ({
+                    dataset: mode,
+                    rank: r.rank,
+                    id: r.id,
+                    village: r.place,
+                    latitude: r.lat,
+                    longitude: r.lng,
+                    arsenic_ug_l: r.value,
+                    threshold: settings.threshold,
+                    radius_m: settings.radius,
+                    action: "Verify access and retest",
+                  })),
+                )
+              }
+            >
+              <Download size={16} />
+              Export plan CSV
+            </button>
+            <p>
+              Verify access and retest before use. A reading alone cannot
+              establish drinking-water safety.
+            </p>
+          </>
+        )}
       </aside>
     </div>
   );

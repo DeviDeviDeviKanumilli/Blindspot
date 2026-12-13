@@ -216,9 +216,7 @@ export default function Ingest({
       say("Saved locally for verification. See Replay for the review queue.");
     } catch (e) {
       say(
-        String(e).includes("Not implemented")
-          ? "Saving is unavailable until the data engine is connected. Your edits are still here."
-          : String(e),
+        `Could not save readings. ${e instanceof Error ? e.message : String(e)} Your edits are still here.`,
       );
     } finally {
       lock(false);

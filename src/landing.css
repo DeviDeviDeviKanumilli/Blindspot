@@ -1,0 +1,239 @@
+@media screen {
+  :root {
+    --paper: #f5f9fd;
+    --ink: #102b50;
+    --green: #124fbd;
+    --line: #d2deef;
+    --quiet: #475e78;
+    --accent: #2868a1;
+  }
+  .topNav {
+    background: #102b50;
+  }
+  .strip .locationHeading p {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 14px;
+  }
+  .strip .locationHeading h1,
+  main.wrap :is(h1, .intro h1, .copy h1),
+  .aq-map-heading h1 {
+    font: 650 clamp(30px, 3vw, 42px)/1.12 Manrope;
+    letter-spacing: -0.045em;
+  }
+  .mainMap .geo {
+    background-color: #e6eef6;
+  }
+  .explorer[data-us="true"] :is(.records b, .detail h2) {
+    font: 650 12px Manrope;
+    overflow-wrap: anywhere;
+  }
+  .usInfo p {
+    margin: 12px 0;
+    color: var(--quiet);
+    line-height: 1.55;
+  }
+  .usInfo a {
+    color: var(--green);
+    text-decoration: underline;
+  }
+  .usInfo .export {
+    margin-top: 18px;
+  }
+  .landing {
+    background: #f5f9fd;
+    color: #102b50;
+    min-height: max(100svh, 59.72vw, 660px);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .landNav,
+  .landIntro {
+    width: 86%;
+    max-width: 1560px;
+    margin-inline: auto;
+  }
+  .landNav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: clamp(84px, 8vw, 130px);
+    position: relative;
+    z-index: 1;
+  }
+  .landNav strong {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 600 36px/1 Newsreader;
+    letter-spacing: -1.6px;
+  }
+  .landNav strong svg {
+    color: #124fbd;
+    margin-top: -6px;
+    width: 38px;
+  }
+  .landNav button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 650 15px Manrope;
+    padding: 12px 0;
+  }
+  .landNav button:hover {
+    color: #124fbd;
+  }
+  #surveys {
+    position: absolute;
+    right: 0;
+    top: 80%;
+    width: min(330px, 100%);
+    padding: 10px;
+    background: white;
+    box-shadow: 0 12px 44px #102b5024;
+    border-radius: 12px;
+  }
+  #surveys a {
+    display: block;
+    padding: 13px;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 6px;
+  }
+  #surveys a:hover {
+    background: var(--paper);
+  }
+  #surveys span {
+    display: block;
+    font-size: 13px;
+    color: var(--quiet);
+    font-weight: 500;
+  }
+  .landIntro {
+    position: absolute;
+    top: 36%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .landIntro h1 {
+    font: 650 clamp(60px, 6.15vw, 116px)/1.02 Manrope;
+    letter-spacing: -0.047em;
+    color: #102b50;
+  }
+  .landIntro p {
+    font: 500 clamp(17px, 1.38vw, 22px)/1.58 Manrope;
+    letter-spacing: -0.015em;
+    max-width: 40ch;
+    color: #384f70;
+    margin: 1.35em 0 1.65em;
+  }
+  .landIntro a {
+    display: inline-block;
+    background: #124fbd;
+    color: white;
+    padding: 16px 28px;
+    border-radius: 8px;
+    font: 650 16px Manrope;
+  }
+  .landIntro a:hover {
+    background: #102b50;
+  }
+  .cutaway {
+    position: absolute;
+    width: 100%;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  @media (max-aspect-ratio: 7/5) {
+    .cutaway {
+      width: max(100%, min(145svh, 115vw));
+      max-width: none;
+      left: 74%;
+      transform: translateX(-74%);
+    }
+    .landIntro h1 {
+      font-size: 6.15vw;
+    }
+    .landIntro p {
+      max-width: 41vw;
+    }
+  }
+  @media (max-width: 850px), (max-aspect-ratio: 11/10) {
+    .landing {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+    }
+    .landNav,
+    .landIntro {
+      width: 88%;
+    }
+    .landNav {
+      height: 80px;
+    }
+    .landNav strong {
+      font-size: 28px;
+    }
+    .landNav strong svg {
+      width: 28px;
+    }
+    .landNav button {
+      font-size: 14px;
+    }
+    .landIntro {
+      position: static;
+      transform: none;
+      padding: clamp(24px, 5vh, 64px) 0 0;
+    }
+    .landIntro h1 {
+      font-size: clamp(37px, 11vw, 78px);
+    }
+    .landIntro p {
+      max-width: 38ch;
+      font-size: 16px;
+      margin: 20px 0 24px;
+    }
+    .landIntro a {
+      padding: 14px 20px;
+      font-size: 15px;
+    }
+    .cutaway {
+      position: relative;
+      bottom: auto;
+      left: 0;
+      width: 192%;
+      max-width: none;
+      transform: translateX(-47%);
+      border-bottom: 55svh solid #124fbd;
+      box-sizing: content-box;
+      margin-bottom: -55svh;
+      margin-block-start: -20%;
+    }
+    .landing {
+      background: #f5f9fd;
+    }
+  }
+}
+@media screen and (min-width: 761px) and (max-width: 1000px) {
+  .topNav .network {
+    display: block;
+    font-size: 11px;
+  }
+  .topNav .primary {
+    gap: 15px;
+  }
+  .topNav .primary a {
+    font-size: 12px;
+  }
+  .topNav .bar {
+    gap: 18px;
+  }
+}
+@media screen {
+  #root:has(.explorer[data-us="true"]) .strip .bar label:last-child {
+    display: none;
+  }
+}

@@ -12,6 +12,8 @@ Run `node --test tests/*.mjs` for import, distance, coverage and pairing checks.
 
 ## Walkthrough
 
+Open dashboard starts the Araihazar survey. Survey data links directly to Bangladesh (`#overview`), California (`#map/us`) and India (`#replay/india`). The Aquifer wordmark returns home. Open the dashboard and wait for Cached before disconnecting.
+
 1. Import data accepts CSV, GeoJSON points, manual entry, English PNG/JPEG lab sheets or a single-page PDF. Check the extracted fields and units. Approval commits readings to IndexedDB for review. It does not verify a lab result. One source per batch. Reuse an ID in later batches for history. DEMO- is reserved.
 2. Well explorer offers historical and imported points on an offline coordinate grid. Click points to inspect them. Black outlines mark verification priorities. The CSV ranks inspections. Coverage counts distinct locations, not people. Unknown permission is never treated as confirmed access.
 3. Replay compares the bundled aggregate India transitions or reads the full linked CSV locally. Load demo plans and record 85 µg/L to see three suspensions and proposed replacements. These fictional records persist locally. The simulator uses a one-year freshness assumption for proposals. The approval workflow for real household access and plan creation is outside this prototype.
@@ -41,3 +43,9 @@ OpenAI Codex assisted with design, implementation, test execution, draft languag
 Rebuild the split batches with `python3 scripts/preprocess_data.py --bangladesh-csv Dataset2.csv --india-csv path/to/india.csv`. The street map historical screen requires a year marker (6,593 wells) and compares >50 against ≤10 µg/L. The overview includes all 6,595 geolocated wells and uses the selected threshold. Neither screen establishes current access or water quality.
 
 The coordinate grid works offline. Enabling street tiles sends map area requests to OpenStreetMap. Device location requires permission. Station replay compares seasonal readings without changing local field records.
+
+### California monitoring records
+
+[USGS via the Water Quality Portal](https://www.waterqualitydata.us/beta/) supplies 486 observations at 423 California monitoring wells. Download the WQX 3.0 fullPhysChem CSV from the query URL in `src/data/california.json`, then run `python3 scripts/california.py path/to/results.csv`. Upstream records may be revised.
+
+The selection includes routine groundwater samples from 2022–23 with accepted, numeric, unqualified filtered arsenic concentrations in µg/L. Censored and provisional results are excluded. The register uses the latest included result per station, with the higher value on a tie. Export matching histories includes all retained observations for the filtered stations. The subset cannot establish statewide prevalence or household access.

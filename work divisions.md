@@ -1,6 +1,6 @@
 # Aquifer work divisions
 
-Start the UI now. Clone the repo, switch to your branch below, then run `npm ci` and `npm run dev` using Node 22.12+ or 24. Append the view hash to the URL Vite prints. Each screen has its own default export and receives the same threshold and radius settings.
+The integrated website is on `main`. The original branch assignments follow. Clone the repo, switch to your branch below, then run `npm ci` and `npm run dev` using Node 22.12+ or 24. Append the view hash to the URL Vite prints. Each screen has its own default export and receives the same threshold and radius settings.
 
 ## Dev B · Website shell, intake and print
 
@@ -22,10 +22,13 @@ Start the UI now. Clone the repo, switch to your branch below, then run `npm ci`
 
 Keep fixtures and tests beside each view with its own filename prefix. Use scoped styles. Leave `src/types/aquifer.ts`, `src/db/aquiferDb.ts`, build config and dependency files shared. Coordinate changes through a separate main PR.
 
-For intake tests pass an async spy as `onApprove` and assert it receives a Batch only after review. Test rejection too. The actual engine stub throws until A merges. Keep synthetic data out of IndexedDB and label previews. For cards mock suspended and pending plans without waiting for replay.
+For intake tests pass an async spy as `onApprove` and assert it receives a Batch only after review. Test rejection too. The integrated engine now saves approved batches. Keep fictional plans explicitly labelled and separate from live data. For cards mock suspended and pending plans without waiting for replay.
 
 Run `npm run build` on each branch and open separate PRs to main. At integration, test approval through applyBatch into Dexie, then confirm replay updates the shell counter and card queue. Check mobile layout and reload the production preview offline. Never treat the starter views as field recommendations.
 
 ## Final integration checklist
 
-- [ ] Dev A and Dev B — Integrate and verify US groundwater data after the other work is complete. Start with the USGS/EPA Water Quality Portal (WQX 3.0). Preserve station IDs, dates, units and source attribution. Check that the US dataset can be selected and viewed offline without mixing it into Bangladesh survey totals or India replay. The plan also lists California GAMA and USGS Public-Supply Well Trends as possible additional sources.
+- [x] Open the dashboard from the illustrated landing page. Use Survey data for direct access to any of the three regions.
+- [x] Integrate the USGS California monitoring subset from the Water Quality Portal WQX 3.0 profile. Check station IDs, units, dates, exports and offline selection separately from the Bangladesh survey and India replay.
+
+California GAMA and USGS Public-Supply Well Trends remain possible additional sources. The California extract does not represent the entire United States.

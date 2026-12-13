@@ -1,0 +1,4865 @@
+{
+  "url": "https://www.waterqualitydata.us/wqx3/Result/search?statecode=US%3A06&characteristicName=Arsenic&siteType=Well&startDateLo=01-01-2022&startDateHi=12-31-2023&mimeType=csv&zip=no&dataProfile=fullPhysChem",
+  "rows": [
+    {
+      "id": "USGS-324222115130201",
+      "county": "Imperial County",
+      "lat": 32.7066074845138,
+      "lon": -115.218154081021,
+      "date": "2023-10-26",
+      "value": 1.7,
+      "result": "3d512b68-503b-4874-a72e-bbd7521a9a6e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324239114563601",
+      "county": "Imperial County",
+      "lat": 32.7107707513967,
+      "lon": -114.943969038293,
+      "date": "2022-05-02",
+      "value": 1.6,
+      "result": "47a6da51-17c2-4228-8c87-b98898307af5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324243114562102",
+      "county": "Imperial County",
+      "lat": 32.7119651441228,
+      "lon": -114.939160466217,
+      "date": "2022-03-16",
+      "value": 1.3,
+      "result": "e11d940b-dee4-4139-ad1a-0b12dd4c2890",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324248114500601",
+      "county": "Imperial County",
+      "lat": 32.7134786893777,
+      "lon": -114.834863508235,
+      "date": "2022-05-03",
+      "value": 0.55,
+      "result": "e24d31fd-3e0d-4716-ba95-757e3cc11f20",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324304114480402",
+      "county": "Imperial County",
+      "lat": 32.7177173503219,
+      "lon": -114.801917403969,
+      "date": "2022-05-03",
+      "value": 1.1,
+      "result": "cc30c1a4-c4f7-4753-a2c6-aa28787b91ea",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324325114461001",
+      "county": "Imperial County",
+      "lat": 32.7235087438397,
+      "lon": -114.770324148327,
+      "date": "2022-05-06",
+      "value": 4.2,
+      "result": "1ed5ed9b-cad2-4c50-9055-4021ed333ada",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324420114590601",
+      "county": "Imperial County",
+      "lat": 32.7381505386709,
+      "lon": -114.981329403189,
+      "date": "2022-05-05",
+      "value": 2.7,
+      "result": "3dda9669-1696-4e98-8809-b4f55daf4cce",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324421114482101",
+      "county": "Imperial County",
+      "lat": 32.7392611238604,
+      "lon": -114.806701051607,
+      "date": "2022-05-04",
+      "value": 3.3,
+      "result": "8c39662c-5664-40ca-8ded-d60f69693bde",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324423114530301",
+      "county": "Imperial County",
+      "lat": 32.739730771382305,
+      "lon": -114.88433001548867,
+      "date": "2023-06-01",
+      "value": 1.8,
+      "result": "20ff1218-6812-486a-a23e-de6864436ee8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324423114530302",
+      "county": "Imperial County",
+      "lat": 32.739730771382305,
+      "lon": -114.88433001548867,
+      "date": "2023-06-01",
+      "value": 3.5,
+      "result": "daeafe38-3799-4d7f-89d0-80602cc09c9a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324423114530303",
+      "county": "Imperial County",
+      "lat": 32.739730771382305,
+      "lon": -114.88433001548867,
+      "date": "2023-06-01",
+      "value": 0.85,
+      "result": "5a8a15a7-043c-4e1c-97c7-070966e8195e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324426114530901",
+      "county": "Imperial County",
+      "lat": 32.7407029694487,
+      "lon": -114.886752365278,
+      "date": "2022-03-14",
+      "value": 0.76,
+      "result": "028bc082-9038-4f40-ac39-533f3707911f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324450114454601",
+      "county": "Imperial County",
+      "lat": 32.7474385207509,
+      "lon": -114.763471091199,
+      "date": "2022-05-06",
+      "value": 2.7,
+      "result": "e74c9b4d-160b-48df-810a-e37acac16505",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324450114515001",
+      "county": "Imperial County",
+      "lat": 32.7472693629515,
+      "lon": -114.863879000501,
+      "date": "2022-03-15",
+      "value": 1.1,
+      "result": "4957649e-8c5b-4688-a877-0bc018867127",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324525114500701",
+      "county": "Imperial County",
+      "lat": 32.7569218113261,
+      "lon": -114.835952635245,
+      "date": "2022-05-04",
+      "value": 6.2,
+      "result": "96104d10-60db-41e9-a734-a38fe3805db8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324540114444001",
+      "county": "Imperial County",
+      "lat": 32.76115439708492,
+      "lon": -114.74514055911409,
+      "date": "2022-05-05",
+      "value": 7.0,
+      "result": "4a3e1170-da50-4332-a838-3c2e9511dd1b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324544114472901",
+      "county": "Imperial County",
+      "lat": 32.7621576699872,
+      "lon": -114.792056014454,
+      "date": "2022-03-15",
+      "value": 5.9,
+      "result": "957872f3-b2f5-484d-8d20-8ef202456518",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324605114480501",
+      "county": "Imperial County",
+      "lat": 32.7681853323053,
+      "lon": -114.802126024025,
+      "date": "2022-03-15",
+      "value": 5.1,
+      "result": "8930d057-b579-40ad-8fd1-cd63d15b263e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324636114501501",
+      "county": "Imperial County",
+      "lat": 32.77666301567182,
+      "lon": -114.83768064876223,
+      "date": "2023-06-02",
+      "value": 14.5,
+      "result": "b8dc27e2-69dc-4569-886a-8628b1ae0f13",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324636114501502",
+      "county": "Imperial County",
+      "lat": 32.77666301567182,
+      "lon": -114.83768064876223,
+      "date": "2023-06-02",
+      "value": 15.2,
+      "result": "e562bf08-a086-4149-a89f-340763ae7089",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324636114501503",
+      "county": "Imperial County",
+      "lat": 32.77666301567182,
+      "lon": -114.83768064876223,
+      "date": "2023-06-02",
+      "value": 6.8,
+      "result": "5b10bc90-9908-40f6-9f75-649573ef9cc4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-324656114451501",
+      "county": "Imperial County",
+      "lat": 32.7821820697446,
+      "lon": -114.7548321526,
+      "date": "2022-05-03",
+      "value": 8.6,
+      "result": "83ed5c1f-f32f-4d70-b681-0ca904869bbf",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-325107114534701",
+      "county": "Imperial County",
+      "lat": 32.8518531318589,
+      "lon": -114.897025588165,
+      "date": "2022-05-05",
+      "value": 3.2,
+      "result": "5be12fca-b6c6-4e70-8f50-e352b3ef629a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-325914114584101",
+      "county": "Imperial County",
+      "lat": 32.98730555555556,
+      "lon": -114.97816666666667,
+      "date": "2023-07-25",
+      "value": 3.4,
+      "result": "a1b65eaa-7eba-43f3-9add-9a0ddfd13b92",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-330550115160201",
+      "county": "Imperial County",
+      "lat": 33.09736111111111,
+      "lon": -115.26719444444444,
+      "date": "2023-07-25",
+      "value": 7.5,
+      "result": "20a8eb30-c0fe-4f61-bee2-273420bf5d5f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-333300116020001",
+      "county": "Riverside County",
+      "lat": 33.5509166666667,
+      "lon": -116.04075,
+      "date": "2022-03-02",
+      "value": 28.5,
+      "result": "352dd170-99b8-473e-91b3-29aef84d73e7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-334400116160001",
+      "county": "Riverside County",
+      "lat": 33.749,
+      "lon": -116.281916666667,
+      "date": "2022-03-01",
+      "value": 0.64,
+      "result": "f148214b-6c0f-4c56-b50d-0dcab39f2eaa",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-334459117283201",
+      "county": "Riverside County",
+      "lat": 33.7497,
+      "lon": -117.475425,
+      "date": "2022-05-24",
+      "value": 0.5,
+      "result": "974d9d80-2167-43b2-b5d2-a61ff916bf28",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-334700116100001",
+      "county": "Riverside County",
+      "lat": 33.7863888888889,
+      "lon": -116.179472222222,
+      "date": "2022-03-01",
+      "value": 0.79,
+      "result": "fb18b4ab-1b42-4473-933c-61b3a6d7edd4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335224117332101",
+      "county": "Riverside County",
+      "lat": 33.8734055555556,
+      "lon": -117.557277777778,
+      "date": "2022-05-18",
+      "value": 1.9,
+      "result": "29411330-f4fe-458e-9339-2b08632e73e1",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335231116345401",
+      "county": "Riverside County",
+      "lat": 33.875294284398,
+      "lon": -116.582514253197,
+      "date": "2022-04-04",
+      "value": 0.19,
+      "result": "342d552b-0857-4024-9d4d-8ad709b6ed30",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335231116345401",
+      "county": "Riverside County",
+      "lat": 33.875294284398,
+      "lon": -116.582514253197,
+      "date": "2023-03-20",
+      "value": 0.21,
+      "result": "dbc200d2-2768-4c72-b314-d0802dd84e81",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335259117360501",
+      "county": "Riverside County",
+      "lat": 33.88291666666667,
+      "lon": -117.60161111111111,
+      "date": "2022-05-18",
+      "value": 2.5,
+      "result": "1d34763f-8ccf-4db6-82ce-1aff665540ca",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335304116353001",
+      "county": "Riverside County",
+      "lat": 33.8844606018738,
+      "lon": -116.592514266228,
+      "date": "2022-04-05",
+      "value": 0.12,
+      "result": "fde510b8-d038-4e8d-9d20-d07852282e0b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335304116353001",
+      "county": "Riverside County",
+      "lat": 33.8844606018738,
+      "lon": -116.592514266228,
+      "date": "2023-03-21",
+      "value": 0.19,
+      "result": "e00bd043-2cb5-4c15-949e-2e1712e12d79",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335318116363301",
+      "county": "Riverside County",
+      "lat": 33.8883493520617,
+      "lon": -116.610014473568,
+      "date": "2022-04-05",
+      "value": 0.18,
+      "result": "cb25cabd-b166-45a7-bf3d-8d9f678b6220",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335318116363301",
+      "county": "Riverside County",
+      "lat": 33.8883493520617,
+      "lon": -116.610014473568,
+      "date": "2023-03-21",
+      "value": 0.18,
+      "result": "ee3887f7-c63f-4c8b-99f8-6f9fdb523193",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335339116345301",
+      "county": "Riverside County",
+      "lat": 33.8941824468423,
+      "lon": -116.58223618223,
+      "date": "2022-04-05",
+      "value": 0.38,
+      "result": "e6e708e0-6947-418a-9fee-abaf032ee382",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335339116345301",
+      "county": "Riverside County",
+      "lat": 33.8941824468423,
+      "lon": -116.58223618223,
+      "date": "2023-04-14",
+      "value": 0.43,
+      "result": "d6040d11-21a8-42d8-84f6-a65291aecf0c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335339116345302",
+      "county": "Riverside County",
+      "lat": 33.8941824468423,
+      "lon": -116.58223618223,
+      "date": "2022-04-05",
+      "value": 0.29,
+      "result": "e067f3c8-8a20-4ec8-ad02-63edf8b846a4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335339116345302",
+      "county": "Riverside County",
+      "lat": 33.8941824468423,
+      "lon": -116.58223618223,
+      "date": "2023-03-21",
+      "value": 0.32,
+      "result": "c130755f-b166-44c2-ba7c-4945f6b33557",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335339116345303",
+      "county": "Riverside County",
+      "lat": 33.8941824468423,
+      "lon": -116.58223618223,
+      "date": "2022-04-05",
+      "value": 0.42,
+      "result": "1922b1ce-a438-4ccb-a706-a2478f2a23da",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335339116345303",
+      "county": "Riverside County",
+      "lat": 33.8941824468423,
+      "lon": -116.58223618223,
+      "date": "2023-03-21",
+      "value": 0.42,
+      "result": "f6cee7ed-98e9-4ead-a653-91376b63024e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335348116352701",
+      "county": "Riverside County",
+      "lat": 33.8966823593035,
+      "lon": -116.591680731699,
+      "date": "2022-04-05",
+      "value": 0.38,
+      "result": "5220c37f-ac12-4032-931e-e868c32fced1",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335348116352701",
+      "county": "Riverside County",
+      "lat": 33.8966823593035,
+      "lon": -116.591680731699,
+      "date": "2023-04-13",
+      "value": 0.41,
+      "result": "4afcfba3-fce5-4bfa-9f4b-c5c889113cb6",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335348116352702",
+      "county": "Riverside County",
+      "lat": 33.8966823593035,
+      "lon": -116.591680731699,
+      "date": "2022-04-06",
+      "value": 0.39,
+      "result": "8f6e5d52-1154-49a9-8080-edd88a161c16",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335348116352702",
+      "county": "Riverside County",
+      "lat": 33.8966823593035,
+      "lon": -116.591680731699,
+      "date": "2023-04-13",
+      "value": 0.47,
+      "result": "cb931de7-9013-4fa9-81c1-c2da62fddf45",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335348116352703",
+      "county": "Riverside County",
+      "lat": 33.8966823593035,
+      "lon": -116.591680731699,
+      "date": "2022-04-06",
+      "value": 2.0,
+      "result": "a80f40be-cbe3-4345-85dc-5fdc20743962",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335348116352703",
+      "county": "Riverside County",
+      "lat": 33.8966823593035,
+      "lon": -116.591680731699,
+      "date": "2023-04-13",
+      "value": 1.9,
+      "result": "3aaf0876-7d2b-4a62-b3b5-fa85736ec41d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335504116554101",
+      "county": "Riverside County",
+      "lat": 33.9176888888889,
+      "lon": -116.928925,
+      "date": "2022-06-28",
+      "value": 0.84,
+      "result": "140bbf48-2bd8-44c5-87e5-bf978d8ad19d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335522116430701",
+      "county": "Riverside County",
+      "lat": 33.9230705245276,
+      "lon": -116.719737779271,
+      "date": "2022-04-19",
+      "value": 0.31,
+      "result": "a5ed73d2-7aa4-4ee2-b7cd-176980ac8066",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335523116484601",
+      "county": "Riverside County",
+      "lat": 33.9231111111111,
+      "lon": -116.8135,
+      "date": "2022-02-28",
+      "value": 0.15,
+      "result": "216efc8f-105b-4f63-9d90-b08d26d48f1b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335525116410201",
+      "county": "Riverside County",
+      "lat": 33.9236083333333,
+      "lon": -116.684008333333,
+      "date": "2023-04-18",
+      "value": 0.87,
+      "result": "646fb9ad-9232-4d3a-b395-571cf4f81684",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335525116410202",
+      "county": "Riverside County",
+      "lat": 33.9236083333333,
+      "lon": -116.684008333333,
+      "date": "2023-04-19",
+      "value": 0.69,
+      "result": "6f38f819-b020-4b58-a7ab-75195066a840",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335525116410203",
+      "county": "Riverside County",
+      "lat": 33.9236083333333,
+      "lon": -116.684008333333,
+      "date": "2023-04-19",
+      "value": 0.44,
+      "result": "74073ff0-295e-4601-b2cf-4e9967157358",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335525116410204",
+      "county": "Riverside County",
+      "lat": 33.9236083333333,
+      "lon": -116.684008333333,
+      "date": "2023-04-17",
+      "value": 0.56,
+      "result": "8ecb352f-575b-4cc1-9bb9-5742a38c7280",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335530116413701",
+      "county": "Riverside County",
+      "lat": 33.9251638888889,
+      "lon": -116.693638888889,
+      "date": "2023-04-23",
+      "value": 0.41,
+      "result": "a8c98b0a-6fa0-45c8-98a1-72695a2fa8f6",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335530116413702",
+      "county": "Riverside County",
+      "lat": 33.9251638888889,
+      "lon": -116.693638888889,
+      "date": "2023-04-23",
+      "value": 1.3,
+      "result": "69667574-218e-4fef-8ae8-846382157787",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335530116413704",
+      "county": "Riverside County",
+      "lat": 33.9251638888889,
+      "lon": -116.693638888889,
+      "date": "2023-04-22",
+      "value": 0.28,
+      "result": "ba4b2c98-ddb1-42da-a9c0-07c7e2b1e7dc",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335532116471701",
+      "county": "Riverside County",
+      "lat": 33.9256944444444,
+      "lon": -116.78875,
+      "date": "2023-04-20",
+      "value": 0.43,
+      "result": "0cf2ec3a-0579-425e-889c-f028f7089367",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335534116441502",
+      "county": "Riverside County",
+      "lat": 33.92615,
+      "lon": -116.737719444444,
+      "date": "2023-04-21",
+      "value": 0.4,
+      "result": "e89e6142-8f25-427c-95b6-1134912e872d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335534116441503",
+      "county": "Riverside County",
+      "lat": 33.92615,
+      "lon": -116.737719444444,
+      "date": "2023-04-21",
+      "value": 0.65,
+      "result": "62274952-d00a-42a5-9f47-d2e6208571e2",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335618116513401",
+      "county": "Riverside County",
+      "lat": 33.9383583333333,
+      "lon": -116.859472222222,
+      "date": "2023-04-20",
+      "value": 0.25,
+      "result": "ae73f95d-fa28-48df-aba0-7aae6eec7b29",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335630118040301",
+      "county": "Los Angeles County",
+      "lat": 33.94188888888888,
+      "lon": -118.0676111111111,
+      "date": "2022-02-27",
+      "value": 2.1,
+      "result": "36c7fd9e-d5c9-4bca-8723-ac3fdfb58380",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335630118040301",
+      "county": "Los Angeles County",
+      "lat": 33.94188888888888,
+      "lon": -118.0676111111111,
+      "date": "2022-11-13",
+      "value": 2.0,
+      "result": "55903586-cfc1-4c5e-a3a9-a53208962154",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335649118035001",
+      "county": "Los Angeles County",
+      "lat": 33.946999999999996,
+      "lon": -118.06391666666666,
+      "date": "2022-02-28",
+      "value": 3.2,
+      "result": "6df4cc3b-d748-4ad7-aa7f-d73c7e92b766",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335649118035001",
+      "county": "Los Angeles County",
+      "lat": 33.946999999999996,
+      "lon": -118.06391666666666,
+      "date": "2022-11-14",
+      "value": 2.9,
+      "result": "686a34cc-e4b8-4c8f-90f0-3efa26319f10",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335714116565001",
+      "county": "Riverside County",
+      "lat": 33.9541333333333,
+      "lon": -116.947152777778,
+      "date": "2022-04-12",
+      "value": 0.2,
+      "result": "0aee3331-88b9-428a-a4b4-5af629ea080d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335714116565002",
+      "county": "Riverside County",
+      "lat": 33.9541333333333,
+      "lon": -116.947152777778,
+      "date": "2022-04-12",
+      "value": 0.2,
+      "result": "904c409c-c04f-4e19-a0a5-5160e25197a4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335714116565003",
+      "county": "Riverside County",
+      "lat": 33.9541333333333,
+      "lon": -116.947152777778,
+      "date": "2022-04-14",
+      "value": 0.5,
+      "result": "3094ddee-7317-4bab-b1ba-e308b0ae54d9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335741116595201",
+      "county": "Riverside County",
+      "lat": 33.9611666666667,
+      "lon": -116.998638888889,
+      "date": "2022-04-19",
+      "value": 0.18,
+      "result": "061b1cac-a98c-45cb-b4eb-62c2bc5329e8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335800117310001",
+      "county": "Riverside County",
+      "lat": 33.9707777777778,
+      "lon": -117.523,
+      "date": "2022-05-17",
+      "value": 0.74,
+      "result": "9bf0637c-a5d7-453e-99ae-421ee0912a09",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335810117224701",
+      "county": "Riverside County",
+      "lat": 33.9696111111111,
+      "lon": -117.380527777778,
+      "date": "2022-05-11",
+      "value": 0.54,
+      "result": "18437fd2-49e0-4212-ba90-ef54ea7698cc",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335848117024301",
+      "county": "Riverside County",
+      "lat": 33.9799416666667,
+      "lon": -117.045188888889,
+      "date": "2022-06-28",
+      "value": 0.96,
+      "result": "5b2e160b-3169-4e62-88ef-904f0fc2d8e1",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-335924117412201",
+      "county": "San Bernardino County",
+      "lat": 33.9898888888889,
+      "lon": -117.689472222222,
+      "date": "2022-05-16",
+      "value": 1.8,
+      "result": "ef48c63e-74b0-4851-99b0-ffa9a854d1f7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340033117204001",
+      "county": "Riverside County",
+      "lat": 34.0116388888889,
+      "lon": -117.342888888889,
+      "date": "2022-05-11",
+      "value": 1.1,
+      "result": "80f97a54-1491-4983-a270-7f746947d9ad",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340054117002901",
+      "county": "San Bernardino County",
+      "lat": 34.0148333333333,
+      "lon": -117.011,
+      "date": "2022-05-10",
+      "value": 0.16,
+      "result": "87ece597-629d-4002-8aee-5146880642b4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340103117312601",
+      "county": "Riverside County",
+      "lat": 34.0174444444444,
+      "lon": -117.523861111111,
+      "date": "2022-05-17",
+      "value": 1.2,
+      "result": "3017a5fa-9de8-4505-8920-272d77d12846",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340233116594401",
+      "county": "San Bernardino County",
+      "lat": 34.0425134752737,
+      "lon": -116.996417893885,
+      "date": "2022-05-09",
+      "value": 0.69,
+      "result": "75f347ab-7fe8-4f53-9221-950bc3d82491",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340300117270001",
+      "county": "San Bernardino County",
+      "lat": 34.0645833333333,
+      "lon": -117.455444444444,
+      "date": "2022-05-02",
+      "value": 0.84,
+      "result": "71ba2570-d24b-4f24-abef-ab2307ecfba7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340300117280002",
+      "county": "San Bernardino County",
+      "lat": 34.06194444444444,
+      "lon": -117.48055555555555,
+      "date": "2022-05-02",
+      "value": 0.81,
+      "result": "1c8a44a8-7b82-41d8-8514-7302c5807f25",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340300117320001",
+      "county": "San Bernardino County",
+      "lat": 34.0605277777778,
+      "lon": -117.541138888889,
+      "date": "2022-05-04",
+      "value": 0.48,
+      "result": "1fccfb7c-5aa1-45af-8718-560e1ea8ec78",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340320117313801",
+      "county": "San Bernardino County",
+      "lat": 34.0555555555556,
+      "lon": -117.527333333333,
+      "date": "2022-05-04",
+      "value": 0.55,
+      "result": "35a48434-6a8f-4784-a211-986871598452",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340333117431001",
+      "county": "Los Angeles County",
+      "lat": 34.0594138888889,
+      "lon": -117.719816666667,
+      "date": "2022-05-03",
+      "value": 0.55,
+      "result": "5ad596c7-f3c1-4568-921c-e632b92d94f8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340423117155201",
+      "county": "San Bernardino County",
+      "lat": 34.0732222222222,
+      "lon": -117.265291666667,
+      "date": "2022-05-25",
+      "value": 0.7,
+      "result": "ad4eacbd-5e58-4eea-81d9-7bb0227e0293",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340444117205401",
+      "county": "San Bernardino County",
+      "lat": 34.0787222222222,
+      "lon": -117.348361111111,
+      "date": "2022-05-23",
+      "value": 1.0,
+      "result": "1a972e74-3d07-4e45-9488-91bcb8ef48da",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340524117445001",
+      "county": "Los Angeles County",
+      "lat": 34.07563888888889,
+      "lon": -117.71325,
+      "date": "2022-05-03",
+      "value": 1.6,
+      "result": "620551bf-3cf4-4138-bda0-881cf8e02498",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340747117170501",
+      "county": "San Bernardino County",
+      "lat": 34.1297329790692,
+      "lon": -117.285598534654,
+      "date": "2022-05-24",
+      "value": 1.4,
+      "result": "87bae624-4c24-4820-9b7c-3d49420b3cec",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-340830117400401",
+      "county": "San Bernardino County",
+      "lat": 34.14163888888889,
+      "lon": -117.66802777777778,
+      "date": "2022-05-05",
+      "value": 0.56,
+      "result": "3ba3d233-9d49-42fd-9fe3-c8a08289f6d2",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-341018117253201",
+      "county": "San Bernardino County",
+      "lat": 34.1720277777778,
+      "lon": -117.426605555556,
+      "date": "2022-05-25",
+      "value": 1.5,
+      "result": "d884beb2-38a8-46f0-af91-ed4e7a94bda6",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-341300119040001",
+      "county": "Ventura County",
+      "lat": 34.2197222222222,
+      "lon": -119.073888888889,
+      "date": "2022-03-14",
+      "value": 0.63,
+      "result": "475074c1-fa22-4dfa-ac9e-fd1a203d80c5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-341400118590001",
+      "county": "Ventura County",
+      "lat": 34.2333055555556,
+      "lon": -118.998888888889,
+      "date": "2022-03-28",
+      "value": 4.5,
+      "result": "fa8e2745-e62b-4b13-9194-77ba05c20a8c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-341445116242301",
+      "county": "San Bernardino County",
+      "lat": 34.2457444444444,
+      "lon": -116.406313888889,
+      "date": "2022-05-26",
+      "value": 3.5,
+      "result": "881cc72c-4169-43e2-86a6-00a144b7ea14",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-341500118510001",
+      "county": "Ventura County",
+      "lat": 34.2534444444444,
+      "lon": -118.865388888889,
+      "date": "2022-03-29",
+      "value": 5.1,
+      "result": "5d467542-c004-4b2c-b789-99a3d94a9e76",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-341710119085701",
+      "county": "Ventura County",
+      "lat": 34.286,
+      "lon": -119.149111111111,
+      "date": "2022-03-15",
+      "value": 0.57,
+      "result": "0802e1a7-45a0-46c1-89b6-5e0f41710ef7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-341800118550001",
+      "county": "Ventura County",
+      "lat": 34.3012222222222,
+      "lon": -118.927055555556,
+      "date": "2022-03-29",
+      "value": 0.41,
+      "result": "b5be1c94-75f2-4661-ab7d-cfce3e1c9509",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-342123119024201",
+      "county": "Ventura County",
+      "lat": 34.3561388888889,
+      "lon": -119.046305555556,
+      "date": "2022-03-16",
+      "value": 0.56,
+      "result": "5d636bbb-d366-4603-ab53-b48f4b5b5369",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-342136119184501",
+      "county": "Ventura County",
+      "lat": 34.3599166666667,
+      "lon": -119.312305555556,
+      "date": "2022-03-15",
+      "value": 0.22,
+      "result": "b3f0eb8c-dca1-4d3f-be68-f178a1a5cf02",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-342200118520001",
+      "county": "Ventura County",
+      "lat": 34.3846666666667,
+      "lon": -118.882166666667,
+      "date": "2022-03-16",
+      "value": 0.67,
+      "result": "8d91e087-ad7e-4d3f-bd54-139535a8f4c7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-342700118370001",
+      "county": "Los Angeles County",
+      "lat": 34.4515,
+      "lon": -118.616972222222,
+      "date": "2022-03-17",
+      "value": 0.59,
+      "result": "9e9cf01d-dd87-40cd-8c9e-f125d6243a62",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-342959117283101",
+      "county": "San Bernardino County",
+      "lat": 34.4997611111111,
+      "lon": -117.475055555556,
+      "date": "2023-05-01",
+      "value": 4.4,
+      "result": "ae93835d-c5af-49e2-b94e-fb252ea070b4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-343949120265201",
+      "county": "Santa Barbara County",
+      "lat": 34.66375,
+      "lon": -120.449055555556,
+      "date": "2023-06-14",
+      "value": 9.8,
+      "result": "7d44009d-fe19-4f51-a864-50e92478cadb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344104118053101",
+      "county": "Los Angeles County",
+      "lat": 34.684430160284,
+      "lon": -118.092849293435,
+      "date": "2023-08-18",
+      "value": 1.8,
+      "result": "c4951a81-5489-46e6-a211-8040ee32b478",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344333117225901",
+      "county": "San Bernardino County",
+      "lat": 34.7259277777778,
+      "lon": -117.383341666667,
+      "date": "2022-05-23",
+      "value": 121.0,
+      "result": "87434426-9f72-4b28-878f-d4462b6add43",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344333117225902",
+      "county": "San Bernardino County",
+      "lat": 34.7259277777778,
+      "lon": -117.383341666667,
+      "date": "2022-05-23",
+      "value": 54.3,
+      "result": "e13d2966-55c9-42b5-bb50-8689d844b181",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344333117225903",
+      "county": "San Bernardino County",
+      "lat": 34.7259277777778,
+      "lon": -117.383341666667,
+      "date": "2022-05-23",
+      "value": 15.4,
+      "result": "4f915df3-44b0-494a-afe7-75815c0be27b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344547120153801",
+      "county": "Santa Barbara County",
+      "lat": 34.762972222222224,
+      "lon": -120.26047222222222,
+      "date": "2022-02-15",
+      "value": 7.2,
+      "result": "56288b91-cc95-44cc-ac99-e7c7c74338ff",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344700120190001",
+      "county": "Santa Barbara County",
+      "lat": 34.7990555555556,
+      "lon": -120.330388888889,
+      "date": "2023-05-25",
+      "value": 11.0,
+      "result": "cfccf45e-86bf-47ad-9487-9e09dc9092ac",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344728117145601",
+      "county": "San Bernardino County",
+      "lat": 34.7910962677267,
+      "lon": -117.249768013548,
+      "date": "2022-05-24",
+      "value": 2.2,
+      "result": "6ff2b874-36c1-48ac-97a2-ff345d132350",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344818117151501",
+      "county": "San Bernardino County",
+      "lat": 34.8051388888889,
+      "lon": -117.254555555556,
+      "date": "2023-05-04",
+      "value": 6.2,
+      "result": "bd359289-09ea-4124-a0bc-c278cdce7228",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344860120171401",
+      "county": "Santa Barbara County",
+      "lat": 34.816744444444446,
+      "lon": -120.28701666666666,
+      "date": "2022-12-12",
+      "value": 3.0,
+      "result": "5f061700-2fb4-4321-9b0c-bbc32a290418",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-344934118255201",
+      "county": "Kern County",
+      "lat": 34.82613888888889,
+      "lon": -118.43130000000001,
+      "date": "2022-08-23",
+      "value": 0.83,
+      "result": "2d122a3b-c0f4-4705-9139-141cd8cd6650",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345004117112001",
+      "county": "San Bernardino County",
+      "lat": 34.8344722222222,
+      "lon": -117.189055555556,
+      "date": "2022-05-24",
+      "value": 2.3,
+      "result": "c563db9e-34e9-4ac9-8be2-0411b24a9953",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345006118153601",
+      "county": "Kern County",
+      "lat": 34.835,
+      "lon": -118.26,
+      "date": "2022-08-26",
+      "value": 8.5,
+      "result": "1e20cb36-65a2-437f-8a98-3eb0b3a37ed9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345006118183101",
+      "county": "Kern County",
+      "lat": 34.835,
+      "lon": -118.308611111111,
+      "date": "2022-08-26",
+      "value": 0.41,
+      "result": "ca284f9f-3835-4988-affb-43587108d9fc",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345153117080701",
+      "county": "San Bernardino County",
+      "lat": 34.8647054334065,
+      "lon": -117.136154460675,
+      "date": "2022-05-25",
+      "value": 5.8,
+      "result": "5f489688-f707-4b24-b691-8039985153ed",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345339117065001",
+      "county": "San Bernardino County",
+      "lat": 34.8943611111111,
+      "lon": -117.114666666667,
+      "date": "2022-05-27",
+      "value": 5.2,
+      "result": "a3e8b489-7ffb-4ad0-bcb4-ee164c6442e0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345341117082101",
+      "county": "San Bernardino County",
+      "lat": 34.8946972222222,
+      "lon": -117.140358333333,
+      "date": "2022-06-21",
+      "value": 20.2,
+      "result": "84eb5f5e-6371-4546-b052-5eec553ea428",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345341117082101",
+      "county": "San Bernardino County",
+      "lat": 34.8946972222222,
+      "lon": -117.140358333333,
+      "date": "2023-05-02",
+      "value": 20.6,
+      "result": "ab024a3a-5d24-4921-a350-e0f42befceb4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345341117082102",
+      "county": "San Bernardino County",
+      "lat": 34.8946972222222,
+      "lon": -117.140358333333,
+      "date": "2022-06-21",
+      "value": 2.8,
+      "result": "3686d2ce-3da3-4307-ad24-00252747019b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345341117082102",
+      "county": "San Bernardino County",
+      "lat": 34.8946972222222,
+      "lon": -117.140358333333,
+      "date": "2023-05-02",
+      "value": 1.9,
+      "result": "03230de1-2bc5-4dbf-835e-fade8eb3c4df",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345341117082103",
+      "county": "San Bernardino County",
+      "lat": 34.8946972222222,
+      "lon": -117.140358333333,
+      "date": "2022-06-21",
+      "value": 1.9,
+      "result": "8df61b6a-f0dc-4d4c-a93a-2cf5f82c79a0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345341117082103",
+      "county": "San Bernardino County",
+      "lat": 34.8946972222222,
+      "lon": -117.140358333333,
+      "date": "2023-05-02",
+      "value": 1.7,
+      "result": "878c104d-2096-43e2-9901-e6aaebb10917",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345406117044002",
+      "county": "San Bernardino County",
+      "lat": 34.9009555555556,
+      "lon": -117.074327777778,
+      "date": "2022-06-15",
+      "value": 1.8,
+      "result": "e4610853-dc20-46b5-9bfb-00316032e5de",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345406117044002",
+      "county": "San Bernardino County",
+      "lat": 34.9009555555556,
+      "lon": -117.074327777778,
+      "date": "2023-05-03",
+      "value": 2.1,
+      "result": "7eddd927-cda9-4758-a059-0be06188018b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345406117044003",
+      "county": "San Bernardino County",
+      "lat": 34.9009555555556,
+      "lon": -117.074327777778,
+      "date": "2022-06-15",
+      "value": 0.82,
+      "result": "c816282b-44dc-49dd-b947-772b3457b9c2",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345406117044003",
+      "county": "San Bernardino County",
+      "lat": 34.9009555555556,
+      "lon": -117.074327777778,
+      "date": "2023-05-03",
+      "value": 0.94,
+      "result": "084a2e79-fd3d-442f-ba09-06754bd623cb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345418116455001",
+      "county": "San Bernardino County",
+      "lat": 34.9049856013847,
+      "lon": -116.764755703394,
+      "date": "2022-06-15",
+      "value": 1.1,
+      "result": "41b77afc-b109-446e-9ee1-242af31f5dbb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345418116455001",
+      "county": "San Bernardino County",
+      "lat": 34.9049856013847,
+      "lon": -116.764755703394,
+      "date": "2023-05-03",
+      "value": 1.0,
+      "result": "a39caa11-984f-4884-b0bc-2869f11bb112",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345422117071001",
+      "county": "San Bernardino County",
+      "lat": 34.9060928572798,
+      "lon": -117.120320965178,
+      "date": "2022-05-27",
+      "value": 1.1,
+      "result": "f5ddd570-dc05-468d-9611-c02794a95d88",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-345546117104601",
+      "county": "San Bernardino County",
+      "lat": 34.9295833333333,
+      "lon": -117.1805,
+      "date": "2022-05-24",
+      "value": 2.7,
+      "result": "7155b71f-c01f-4e28-b9da-7d612ad0dacd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-350053117115301",
+      "county": "San Bernardino County",
+      "lat": 35.0148333333333,
+      "lon": -117.198111111111,
+      "date": "2022-05-27",
+      "value": 35.7,
+      "result": "70990bab-5b50-4f1a-90e9-18d253e2c43c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-350707117593401",
+      "county": "Kern County",
+      "lat": 35.1186666666667,
+      "lon": -117.992666666667,
+      "date": "2022-08-22",
+      "value": 6.9,
+      "result": "038c5691-6818-4541-a93d-03e74873c44c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-350751119241101",
+      "county": "Kern County",
+      "lat": 35.131075,
+      "lon": -119.403225,
+      "date": "2023-11-15",
+      "value": 1.4,
+      "result": "91c82f2b-c46c-4795-978a-823666f2651d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-350751119241102",
+      "county": "Kern County",
+      "lat": 35.131075,
+      "lon": -119.403225,
+      "date": "2023-11-14",
+      "value": 1.9,
+      "result": "04c0ea51-ebdf-4040-92d1-fe94356e2f2d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-350828118000901",
+      "county": "Kern County",
+      "lat": 35.1410779876653,
+      "lon": -118.003404371051,
+      "date": "2022-08-22",
+      "value": 3.9,
+      "result": "58517d51-cffb-4b2a-8765-9e701b223eb3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-350903118532101",
+      "county": "Kern County",
+      "lat": 35.15083333333333,
+      "lon": -118.88927777777778,
+      "date": "2022-04-26",
+      "value": 0.96,
+      "result": "4472f100-4f7d-4cd8-9487-16ef8165cf40",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351019116373501",
+      "county": "San Bernardino County",
+      "lat": 35.1719444444444,
+      "lon": -116.626388888889,
+      "date": "2023-10-14",
+      "value": 4.4,
+      "result": "db70eb7f-7e03-4a08-8862-6081a0669515",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351019116373503",
+      "county": "San Bernardino County",
+      "lat": 35.1719444444444,
+      "lon": -116.626388888889,
+      "date": "2022-09-27",
+      "value": 17.7,
+      "result": "e57ba58d-eac9-4bce-bcd1-222431b3bfd8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351023118501701",
+      "county": "Kern County",
+      "lat": 35.17305555555555,
+      "lon": -118.83805555555556,
+      "date": "2022-03-22",
+      "value": 4.7,
+      "result": "3d4c48b6-a826-40d5-bdfd-ba4b2fa76cd3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351047118494701",
+      "county": "Kern County",
+      "lat": 35.17963888888889,
+      "lon": -118.82938888888889,
+      "date": "2022-03-23",
+      "value": 15.1,
+      "result": "76d0af78-019a-446e-8896-9d7546757e59",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351054116373801",
+      "county": "San Bernardino County",
+      "lat": 35.1820055555556,
+      "lon": -116.629930555556,
+      "date": "2022-03-29",
+      "value": 10.6,
+      "result": "037ea8f7-cf7a-4a35-842a-5ef32520f4f8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351112118572701",
+      "county": "Kern County",
+      "lat": 35.18658333333333,
+      "lon": -118.9575,
+      "date": "2022-03-16",
+      "value": 13.3,
+      "result": "fe551c9a-103d-431f-9763-dd096b0c6278",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351128116374701",
+      "county": "San Bernardino County",
+      "lat": 35.1907083333333,
+      "lon": -116.631752777778,
+      "date": "2022-09-28",
+      "value": 18.4,
+      "result": "5bdca9e5-58ec-4ddb-92ce-59ad2f5209f1",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351128116374702",
+      "county": "San Bernardino County",
+      "lat": 35.1907083333333,
+      "lon": -116.631752777778,
+      "date": "2022-09-28",
+      "value": 6.3,
+      "result": "7dad0102-89fb-4a8a-a44c-422345edcae4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351140118475301",
+      "county": "Kern County",
+      "lat": 35.19444444444444,
+      "lon": -118.79811111111111,
+      "date": "2022-03-22",
+      "value": 8.5,
+      "result": "5396473e-3087-486d-b5d2-f69b9fd2127e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351140118505401",
+      "county": "Kern County",
+      "lat": 35.19438888888889,
+      "lon": -118.8484,
+      "date": "2023-02-09",
+      "value": 9.3,
+      "result": "4fdcb3f1-18c2-45a6-9b8e-5f72ad83e90a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351153116371601",
+      "county": "San Bernardino County",
+      "lat": 35.1980555555556,
+      "lon": -116.621111111111,
+      "date": "2023-10-14",
+      "value": 76.5,
+      "result": "13f168e5-d524-4959-863e-aaf07ada79f6",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351230118514001",
+      "county": "Kern County",
+      "lat": 35.20802777777778,
+      "lon": -118.86116666666666,
+      "date": "2023-04-13",
+      "value": 46.4,
+      "result": "845a75ff-c08a-41f2-a7cb-e92e31120e65",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251401",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2022-06-07",
+      "value": 27.5,
+      "result": "f2e80b72-48ae-43c1-99bb-2eec7fca5c7d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251401",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2023-05-13",
+      "value": 29.9,
+      "result": "7f09c583-0e09-4497-89d4-f5f7d8784683",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251402",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2022-06-07",
+      "value": 11.0,
+      "result": "d95b9060-9165-4a54-8b1d-f6f4e3da9b2e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251402",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2023-05-13",
+      "value": 12.1,
+      "result": "7dfb21c4-201d-4bd0-926e-86d684f021e2",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251403",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2022-06-06",
+      "value": 42.4,
+      "result": "7fb73958-4aba-4aac-a87e-82a8fef24df5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251403",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2023-05-12",
+      "value": 48.9,
+      "result": "f30930c6-fcce-4016-beb1-9346873f3c52",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251404",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2022-06-06",
+      "value": 2.2,
+      "result": "f56b142c-f3b9-435b-8566-8efcb1471407",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251404",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2023-05-12",
+      "value": 2.2,
+      "result": "f197d701-3b13-4cd6-8c5d-158029c29648",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251405",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2022-06-07",
+      "value": 5.6,
+      "result": "228431a0-9410-4f0e-a991-81adfcc164c4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351303119251405",
+      "county": "Kern County",
+      "lat": 35.217666666666666,
+      "lon": -119.42069444444445,
+      "date": "2023-05-13",
+      "value": 6.0,
+      "result": "40ede3b1-4834-48dc-bfa5-34b23406675c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351308118501901",
+      "county": "Kern County",
+      "lat": 35.21888055555556,
+      "lon": -118.83848888888889,
+      "date": "2023-06-07",
+      "value": 19.4,
+      "result": "0a8fa929-1c0e-4696-872d-7d10e0ec2b79",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351313119062401",
+      "county": "Kern County",
+      "lat": 35.22038888888889,
+      "lon": -119.10655555555554,
+      "date": "2022-04-25",
+      "value": 9.4,
+      "result": "e01b6d27-5f52-417c-88da-a656ddfe97e7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351319118543801",
+      "county": "Kern County",
+      "lat": 35.22193055555556,
+      "lon": -118.91048055555557,
+      "date": "2022-04-13",
+      "value": 4.6,
+      "result": "618d8523-ab2c-42a5-8ad4-a5132efb5fd2",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351412119011301",
+      "county": "Kern County",
+      "lat": 35.236417,
+      "lon": -119.021056,
+      "date": "2022-03-17",
+      "value": 5.3,
+      "result": "196ee694-9614-410a-8f6d-76ecf7f74813",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351415119052201",
+      "county": "Kern County",
+      "lat": 35.2374444444444,
+      "lon": -119.090555555556,
+      "date": "2022-02-28",
+      "value": 4.6,
+      "result": "d7c67efa-68bf-4a8b-b9b0-9dc7adb14a26",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351416116392203",
+      "county": "San Bernardino County",
+      "lat": 35.2372944444444,
+      "lon": -116.656188888889,
+      "date": "2022-03-27",
+      "value": 19.9,
+      "result": "c461a88a-410d-43c2-b516-4dc461cc49c5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351416118491101",
+      "county": "Kern County",
+      "lat": 35.237833333333334,
+      "lon": -118.81994444444445,
+      "date": "2023-02-07",
+      "value": 9.9,
+      "result": "38b58343-1ac8-45cf-b358-c83802679ac9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351416118514001",
+      "county": "Kern County",
+      "lat": 35.23786388888889,
+      "lon": -118.86096666666666,
+      "date": "2022-06-09",
+      "value": 9.5,
+      "result": "e030c016-09ac-4bdb-b4df-56dcf1864de6",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351421118545101",
+      "county": "Kern County",
+      "lat": 35.23869444444445,
+      "lon": -118.91416666666667,
+      "date": "2022-03-29",
+      "value": 6.8,
+      "result": "4f9d7b16-8e34-48cb-9f72-f2b93a9a9981",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351423119151201",
+      "county": "Kern County",
+      "lat": 35.23963888888889,
+      "lon": -119.25327777777778,
+      "date": "2022-03-16",
+      "value": 133.0,
+      "result": "734f6a18-29b3-43a3-9c1a-7d97de75c139",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351449116400503",
+      "county": "San Bernardino County",
+      "lat": 35.2472277777778,
+      "lon": -116.669494444444,
+      "date": "2022-03-29",
+      "value": 5.7,
+      "result": "826df79b-17f4-401a-a2ca-6d01ecef9b94",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351504116405501",
+      "county": "San Bernardino County",
+      "lat": 35.2513972222222,
+      "lon": -116.682855555556,
+      "date": "2022-03-29",
+      "value": 13.2,
+      "result": "bf777975-ad56-4fd1-8294-4bf078898d9e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351512118551701",
+      "county": "Kern County",
+      "lat": 35.25366666666667,
+      "lon": -118.92183333333334,
+      "date": "2022-03-29",
+      "value": 5.0,
+      "result": "5912b188-f999-4207-9116-abe699c5d5fd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351514116401403",
+      "county": "San Bernardino County",
+      "lat": 35.253575,
+      "lon": -116.671019444444,
+      "date": "2023-10-11",
+      "value": 13.4,
+      "result": "91efc8d3-5acf-43a1-af4d-3c3b5e15a8ce",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351521116400203",
+      "county": "San Bernardino County",
+      "lat": 35.2552638888889,
+      "lon": -116.667983333333,
+      "date": "2023-10-11",
+      "value": 11.7,
+      "result": "292a089c-5370-470b-b9a2-9ac54216ea20",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351523116402801",
+      "county": "San Bernardino County",
+      "lat": 35.2562194444444,
+      "lon": -116.674813888889,
+      "date": "2022-03-31",
+      "value": 54.7,
+      "result": "516e2233-8360-426e-8436-3573248c6361",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351523116402802",
+      "county": "San Bernardino County",
+      "lat": 35.2562194444444,
+      "lon": -116.674813888889,
+      "date": "2022-03-31",
+      "value": 46.4,
+      "result": "66e1d12e-f6d7-4f99-a3f5-2bed615f746a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351523116402803",
+      "county": "San Bernardino County",
+      "lat": 35.2562194444444,
+      "lon": -116.674813888889,
+      "date": "2022-03-31",
+      "value": 13.4,
+      "result": "7db0d9f4-eec1-4bf5-b546-fad2f992e4e5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351529118500001",
+      "county": "Kern County",
+      "lat": 35.258144,
+      "lon": -118.833397,
+      "date": "2022-12-16",
+      "value": 3.5,
+      "result": "54746bd5-cffe-424f-b3c3-a27d638c8cef",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351534117570001",
+      "county": "Kern County",
+      "lat": 35.259407274353,
+      "lon": -117.950902656863,
+      "date": "2022-08-24",
+      "value": 1.9,
+      "result": "5c8f87dd-3ffa-4151-b551-348ae3f69870",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351534118531801",
+      "county": "Kern County",
+      "lat": 35.25952777777778,
+      "lon": -118.88830555555556,
+      "date": "2023-04-12",
+      "value": 8.6,
+      "result": "38a5a44b-308d-4c96-90d4-818d13bf0771",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351537119020901",
+      "county": "Kern County",
+      "lat": 35.260222222222225,
+      "lon": -119.0358611111111,
+      "date": "2022-03-01",
+      "value": 3.5,
+      "result": "8b4aa49f-df4b-4594-9977-0ffda87908dd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351540119074101",
+      "county": "Kern County",
+      "lat": 35.2608055555556,
+      "lon": -119.129,
+      "date": "2022-03-01",
+      "value": 1.5,
+      "result": "19d87da8-7aa2-4aa3-aab8-ed83aaf59158",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351555118542001",
+      "county": "Kern County",
+      "lat": 35.26524444444444,
+      "lon": -118.90561666666667,
+      "date": "2022-09-15",
+      "value": 6.3,
+      "result": "540b09a6-aad4-4f46-9eac-d69f21720ba9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351556116402402",
+      "county": "San Bernardino County",
+      "lat": 35.2656805555556,
+      "lon": -116.672827777778,
+      "date": "2023-10-11",
+      "value": 18.8,
+      "result": "9a992be0-ad82-4f2c-9177-ea1b89141bdb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351600118510601",
+      "county": "Kern County",
+      "lat": 35.266888888888886,
+      "lon": -118.85177777777777,
+      "date": "2023-04-12",
+      "value": 21.6,
+      "result": "9fee1bb3-7ee4-40a7-a852-3b2f36b4fd27",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351616116410703",
+      "county": "San Bernardino County",
+      "lat": 35.2712527777778,
+      "lon": -116.685736111111,
+      "date": "2022-03-28",
+      "value": 32.8,
+      "result": "10122c28-1e4f-415f-8984-9635ed93e2ca",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351644118524801",
+      "county": "Kern County",
+      "lat": 35.278999999999996,
+      "lon": -118.88013888888888,
+      "date": "2022-04-12",
+      "value": 4.9,
+      "result": "a7118c80-cd73-4118-a4c3-962e3db9a3b8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351651118500301",
+      "county": "Kern County",
+      "lat": 35.280939,
+      "lon": -118.834208,
+      "date": "2022-05-26",
+      "value": 39.6,
+      "result": "1f84f294-d45a-4447-a062-0324205dffaf",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351651118500301",
+      "county": "Kern County",
+      "lat": 35.280939,
+      "lon": -118.834208,
+      "date": "2023-05-18",
+      "value": 14.7,
+      "result": "3d1b2584-52cd-466f-9564-77ea38838ec4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351651118524801",
+      "county": "Kern County",
+      "lat": 35.28097222222222,
+      "lon": -118.88019444444444,
+      "date": "2023-06-09",
+      "value": 5.3,
+      "result": "2bc6309b-0797-4b77-93e7-92589304ebc3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351652118552101",
+      "county": "Kern County",
+      "lat": 35.281055555555554,
+      "lon": -118.92261111111111,
+      "date": "2022-09-15",
+      "value": 8.1,
+      "result": "2ac93a1b-72ee-49d6-b8d3-b86deb0cfeb2",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351656118485801",
+      "county": "Kern County",
+      "lat": 35.28213888888889,
+      "lon": -118.816,
+      "date": "2023-04-11",
+      "value": 2.0,
+      "result": "009f46cd-a2f4-43b7-a3dd-4c16345d8d8f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351656118491401",
+      "county": "Kern County",
+      "lat": 35.282111111111114,
+      "lon": -118.82047222222222,
+      "date": "2022-04-12",
+      "value": 7.5,
+      "result": "2b1642b9-1604-4f16-91da-84287555ed4d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351656118505801",
+      "county": "Kern County",
+      "lat": 35.282161,
+      "lon": -118.849481,
+      "date": "2023-06-06",
+      "value": 6.2,
+      "result": "c300e5d6-f49a-4b9a-8694-ee99758ffc47",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351659117591901",
+      "county": "Kern County",
+      "lat": 35.28303462604428,
+      "lon": -117.98950899194735,
+      "date": "2022-08-23",
+      "value": 3.8,
+      "result": "8a477e6a-8430-403d-bc54-8c16a59b7673",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351710118531601",
+      "county": "Kern County",
+      "lat": 35.286161111111106,
+      "lon": -118.88773611111112,
+      "date": "2022-05-25",
+      "value": 29.3,
+      "result": "c750be0c-91a7-4a69-a5ee-22f0594a81df",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351716116363702",
+      "county": "San Bernardino County",
+      "lat": 35.2882166666667,
+      "lon": -116.611213888889,
+      "date": "2023-10-13",
+      "value": 0.38,
+      "result": "8ea296f6-5ab6-4f83-b931-d27a6ababd5b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351716116363705",
+      "county": "San Bernardino County",
+      "lat": 35.2882166666667,
+      "lon": -116.611213888889,
+      "date": "2022-03-30",
+      "value": 2.3,
+      "result": "49124a1a-c480-4095-b382-74567e94b625",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351720118504901",
+      "county": "Kern County",
+      "lat": 35.288939,
+      "lon": -118.846958,
+      "date": "2022-05-24",
+      "value": 7.1,
+      "result": "35b94510-b755-451a-96b2-898aec98dc1b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351745118524401",
+      "county": "Kern County",
+      "lat": 35.2960555555556,
+      "lon": -118.879694444444,
+      "date": "2023-02-06",
+      "value": 6.1,
+      "result": "bb123361-5b2a-4f6d-b8de-6fd0ffef7466",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351747118491301",
+      "county": "Kern County",
+      "lat": 35.296411,
+      "lon": -118.820264,
+      "date": "2022-05-26",
+      "value": 0.54,
+      "result": "4aaf42cb-dc85-46b7-85ee-e18d7012b287",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351749118562001",
+      "county": "Kern County",
+      "lat": 35.29677777777778,
+      "lon": -118.93894444444445,
+      "date": "2022-03-01",
+      "value": 7.9,
+      "result": "8850af62-7690-48cf-9452-310ee3447597",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351759116374401",
+      "county": "San Bernardino County",
+      "lat": 35.2998111111111,
+      "lon": -116.629013888889,
+      "date": "2023-10-15",
+      "value": 58.7,
+      "result": "8e562a21-8245-40ba-91dc-ebe1b8b40275",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351759116374402",
+      "county": "San Bernardino County",
+      "lat": 35.2998111111111,
+      "lon": -116.629013888889,
+      "date": "2022-03-30",
+      "value": 44.6,
+      "result": "c1a599b7-389a-4efb-bc2e-ea1a5457e854",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351759116374403",
+      "county": "San Bernardino County",
+      "lat": 35.2998111111111,
+      "lon": -116.629013888889,
+      "date": "2022-03-30",
+      "value": 23.2,
+      "result": "b8a64a7d-7101-4d1c-ab80-4b23c020ce4d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351801118552901",
+      "county": "Kern County",
+      "lat": 35.3002379897651,
+      "lon": -118.925655151758,
+      "date": "2022-12-13",
+      "value": 7.6,
+      "result": "e44ec6b7-1029-4e72-977d-b772349487bd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351801118555801",
+      "county": "Kern County",
+      "lat": 35.30036111111111,
+      "lon": -118.93266666666668,
+      "date": "2022-02-03",
+      "value": 9.4,
+      "result": "2f22cc85-2876-445f-939a-4845ccc7670c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351809116375901",
+      "county": "San Bernardino County",
+      "lat": 35.3021333333333,
+      "lon": -116.634427777778,
+      "date": "2023-10-12",
+      "value": 11.7,
+      "result": "99dff208-f02c-4964-ac5c-611b9108d162",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351813118503601",
+      "county": "Kern County",
+      "lat": 35.303578,
+      "lon": -118.843183,
+      "date": "2022-12-15",
+      "value": 23.9,
+      "result": "36e9eb7a-b650-42af-a771-8a0843d7d0bd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351829116371201",
+      "county": "San Bernardino County",
+      "lat": 35.3080298363377,
+      "lon": -116.620862646875,
+      "date": "2023-10-12",
+      "value": 34.8,
+      "result": "7090de05-747c-4b0d-bce2-f99ff4113e36",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351838118482001",
+      "county": "Kern County",
+      "lat": 35.31066111111111,
+      "lon": -118.80545833333333,
+      "date": "2022-05-24",
+      "value": 52.7,
+      "result": "508328f4-b816-445d-a882-b2194a092137",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351838118482001",
+      "county": "Kern County",
+      "lat": 35.31066111111111,
+      "lon": -118.80545833333333,
+      "date": "2023-04-10",
+      "value": 20.3,
+      "result": "8387115a-d5cc-48d4-9143-6723341ccb50",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351840118495501",
+      "county": "Kern County",
+      "lat": 35.311222,
+      "lon": -118.832139,
+      "date": "2023-02-08",
+      "value": 21.0,
+      "result": "dd5e633c-01ef-4b70-9445-37f891ba8704",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351859118503201",
+      "county": "Kern County",
+      "lat": 35.316556,
+      "lon": -118.84225,
+      "date": "2023-02-08",
+      "value": 10.3,
+      "result": "933f840d-94ec-46f7-bcbf-5cffedc413d4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351913118463701",
+      "county": "Kern County",
+      "lat": 35.32036111111111,
+      "lon": -118.77688888888889,
+      "date": "2022-02-01",
+      "value": 36.4,
+      "result": "c4591a1c-3403-45a9-8228-09e63a7b48ad",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351921118563201",
+      "county": "Kern County",
+      "lat": 35.322611111111115,
+      "lon": -118.94211944444444,
+      "date": "2022-04-12",
+      "value": 7.6,
+      "result": "076c64cd-fe5b-4c34-88a3-a5b4ff4f2baf",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351929118515401",
+      "county": "Kern County",
+      "lat": 35.32472222222223,
+      "lon": -118.86508333333333,
+      "date": "2022-05-19",
+      "value": 772.0,
+      "result": "1ecc8fc2-2270-4bbb-9238-39b59c4c380c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351931118554501",
+      "county": "Kern County",
+      "lat": 35.325583333333334,
+      "lon": -118.92911111111111,
+      "date": "2022-03-29",
+      "value": 2.8,
+      "result": "ced8f672-d5cb-4995-9ac8-86426442cee5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351939118461501",
+      "county": "Kern County",
+      "lat": 35.327389,
+      "lon": -118.770861,
+      "date": "2023-02-06",
+      "value": 26.1,
+      "result": "a7d520f3-d1b3-4b4c-ad76-2c422b113876",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-351954118544001",
+      "county": "Kern County",
+      "lat": 35.331722,
+      "lon": -118.911167,
+      "date": "2022-05-03",
+      "value": 62.2,
+      "result": "efcf4208-f484-475b-b430-b94e438ef139",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352027118514001",
+      "county": "Kern County",
+      "lat": 35.340906,
+      "lon": -118.861108,
+      "date": "2022-12-14",
+      "value": 6.7,
+      "result": "ed6f430e-1d73-4c05-bd1a-42a2856cb18d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352036118524501",
+      "county": "Kern County",
+      "lat": 35.343439,
+      "lon": -118.87915,
+      "date": "2022-04-13",
+      "value": 5.7,
+      "result": "f1cbb835-fe14-4c82-811e-d47c93e0441c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352038118505701",
+      "county": "Kern County",
+      "lat": 35.3438480167371,
+      "lon": -118.850096546611,
+      "date": "2022-05-25",
+      "value": 322.0,
+      "result": "34839e28-8080-4228-97b8-1b30c7db30cb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352038118505701",
+      "county": "Kern County",
+      "lat": 35.3438480167371,
+      "lon": -118.850096546611,
+      "date": "2023-04-11",
+      "value": 327.0,
+      "result": "fef399c7-7409-420a-9066-6ef902735eba",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352044118474101",
+      "county": "Kern County",
+      "lat": 35.345506,
+      "lon": -118.794658,
+      "date": "2022-12-15",
+      "value": 7.4,
+      "result": "eac4af68-13bc-46c0-8bd9-9c69822f4b8f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352052118514701",
+      "county": "Kern County",
+      "lat": 35.3478,
+      "lon": -118.86295833333332,
+      "date": "2022-05-23",
+      "value": 350.0,
+      "result": "ad179ea9-528b-4dd7-a2f8-9963f527fcb0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352052118514701",
+      "county": "Kern County",
+      "lat": 35.3478,
+      "lon": -118.86295833333332,
+      "date": "2023-04-10",
+      "value": 372.0,
+      "result": "8c826c1f-ecc1-4c22-8d15-0b60ea6d9e08",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352102118503301",
+      "county": "Kern County",
+      "lat": 35.350667,
+      "lon": -118.842556,
+      "date": "2023-04-14",
+      "value": 198.0,
+      "result": "c1b33e5b-2c2f-48be-ba6e-4628e6f4049c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352102118503301",
+      "county": "Kern County",
+      "lat": 35.350667,
+      "lon": -118.842556,
+      "date": "2023-06-08",
+      "value": 134.0,
+      "result": "9173092d-10c1-4680-b42b-5422ac79345e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352125120324101",
+      "county": "San Luis Obispo County",
+      "lat": 35.3571666666667,
+      "lon": -120.544833333333,
+      "date": "2023-01-10",
+      "value": 0.33,
+      "result": "4e59e011-ea2b-404a-9c95-b8436361fce8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352130119091702",
+      "county": "Kern County",
+      "lat": 35.35846388888889,
+      "lon": -119.15466111111111,
+      "date": "2022-03-01",
+      "value": 5.0,
+      "result": "ad0e84ca-89a1-4e06-bd0e-6318c5f9889f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352145119094901",
+      "county": "Kern County",
+      "lat": 35.36273888888889,
+      "lon": -119.1635,
+      "date": "2022-02-24",
+      "value": 32.3,
+      "result": "3a8d1cf9-7c13-4e19-9f1f-f804c7255a4e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352154118562201",
+      "county": "Kern County",
+      "lat": 35.364944,
+      "lon": -118.939361,
+      "date": "2022-05-03",
+      "value": 9.0,
+      "result": "af1d291f-cf85-44fb-aeb0-e72c82dde673",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352206119121201",
+      "county": "Kern County",
+      "lat": 35.368108,
+      "lon": -119.201894,
+      "date": "2022-03-31",
+      "value": 0.8,
+      "result": "44bb19ec-ac7f-4359-9f5d-b6eb3a9a5f8c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352207118495701",
+      "county": "Kern County",
+      "lat": 35.3685696846773,
+      "lon": -118.83342888589,
+      "date": "2022-12-14",
+      "value": 29.7,
+      "result": "7080f45c-919d-4446-bce6-9cfa191ea188",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352216119112001",
+      "county": "Kern County",
+      "lat": 35.371275,
+      "lon": -119.18899722222223,
+      "date": "2022-02-23",
+      "value": 0.96,
+      "result": "d6a7d9aa-c60e-4b72-b7c2-d6a4d4bd9970",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352238119070901",
+      "county": "Kern County",
+      "lat": 35.3773,
+      "lon": -119.11926666666666,
+      "date": "2022-04-06",
+      "value": 0.61,
+      "result": "bc82b06d-7e79-458c-a247-89a011e9c568",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352244119072701",
+      "county": "Kern County",
+      "lat": 35.37880833333333,
+      "lon": -119.12409444444444,
+      "date": "2022-04-05",
+      "value": 7.0,
+      "result": "f5ddcf79-ac74-4c86-88d6-3d5659d2a2b4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352246119104401",
+      "county": "Kern County",
+      "lat": 35.37956111111111,
+      "lon": -119.17878611111112,
+      "date": "2022-04-04",
+      "value": 1.2,
+      "result": "9454c25b-51d1-4c60-a072-e893302a64b2",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352249118495201",
+      "county": "Kern County",
+      "lat": 35.380278,
+      "lon": -118.831083,
+      "date": "2023-06-06",
+      "value": 24.1,
+      "result": "0c01f9f8-0496-4575-a08f-1a792e93f3c9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352303119050101",
+      "county": "Kern County",
+      "lat": 35.3841388888889,
+      "lon": -119.083611111111,
+      "date": "2022-03-03",
+      "value": 0.58,
+      "result": "26057d8a-a833-44b5-8613-6f452912341b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352306119104701",
+      "county": "Kern County",
+      "lat": 35.384972222222224,
+      "lon": -119.17968055555556,
+      "date": "2022-04-04",
+      "value": 5.9,
+      "result": "345ea6ec-2c80-403f-acb8-a6b751215738",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352342119114701",
+      "county": "Kern County",
+      "lat": 35.39530277777778,
+      "lon": -119.19651666666667,
+      "date": "2022-09-14",
+      "value": 3.0,
+      "result": "4d62f1e3-0c70-4fa0-9537-7439c708ace2",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352354119103501",
+      "county": "Kern County",
+      "lat": 35.3983444444444,
+      "lon": -119.176447222222,
+      "date": "2022-09-14",
+      "value": 2.3,
+      "result": "bae71aab-b36a-480e-9e30-620fd2187406",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352354119125601",
+      "county": "Kern County",
+      "lat": 35.398475,
+      "lon": -119.215575,
+      "date": "2022-06-09",
+      "value": 3.4,
+      "result": "cebcacd7-68d6-4ec3-ad51-903ead62ff13",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352409119174801",
+      "county": "Kern County",
+      "lat": 35.40252777777778,
+      "lon": -119.29669444444444,
+      "date": "2022-03-15",
+      "value": 0.99,
+      "result": "084ec9f3-f4d0-481f-87c9-8d3971dd79eb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352430119065101",
+      "county": "Kern County",
+      "lat": 35.40831111111111,
+      "lon": -119.11413333333333,
+      "date": "2022-04-05",
+      "value": 0.88,
+      "result": "1bf061a2-a66a-455f-a426-31ca54ebeea9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352448119145801",
+      "county": "Kern County",
+      "lat": 35.413263888888885,
+      "lon": -119.24955555555556,
+      "date": "2022-05-31",
+      "value": 3.6,
+      "result": "06f81577-6162-41a3-8e22-5c9150894902",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352538119094801",
+      "county": "Kern County",
+      "lat": 35.427233333333334,
+      "lon": -119.16309722222223,
+      "date": "2022-09-13",
+      "value": 5.4,
+      "result": "f131d10b-f3bc-4299-ba30-307bab0f9485",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352555119150501",
+      "county": "Kern County",
+      "lat": 35.431805555555556,
+      "lon": -119.25136111111111,
+      "date": "2022-03-28",
+      "value": 1.7,
+      "result": "bb0ff7dc-0653-457a-858a-2310f7aa6e18",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352601119144301",
+      "county": "Kern County",
+      "lat": 35.43347222222222,
+      "lon": -119.24533333333333,
+      "date": "2022-03-28",
+      "value": 1.4,
+      "result": "46c76eb6-db90-4a46-aacb-aaa5be0b6df3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352605119161301",
+      "county": "Kern County",
+      "lat": 35.434638888888884,
+      "lon": -119.27038888888889,
+      "date": "2022-03-29",
+      "value": 6.7,
+      "result": "713090a0-20df-4892-b891-d93ca08576ad",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352624119091701",
+      "county": "Kern County",
+      "lat": 35.43998333333333,
+      "lon": -119.15461666666667,
+      "date": "2022-09-13",
+      "value": 1.3,
+      "result": "ef800a6e-dc93-4601-bbe6-927fe3290904",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352626119085901",
+      "county": "Kern County",
+      "lat": 35.44069444444444,
+      "lon": -119.1496388888889,
+      "date": "2022-04-27",
+      "value": 0.63,
+      "result": "a1fa73fe-b4e7-4336-8494-1434d627b9de",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352656119161201",
+      "county": "Kern County",
+      "lat": 35.448905555555555,
+      "lon": -119.26988888888889,
+      "date": "2022-03-31",
+      "value": 5.7,
+      "result": "495c674e-1995-4e0b-af3a-01efc89dbb39",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352656119181201",
+      "county": "Kern County",
+      "lat": 35.44898611111111,
+      "lon": -119.30337777777777,
+      "date": "2022-05-10",
+      "value": 5.1,
+      "result": "94cf5be9-c7e0-4eaf-bb68-9edd507c55f4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352656119262301",
+      "county": "Kern County",
+      "lat": 35.44894444444444,
+      "lon": -119.43977777777778,
+      "date": "2022-02-14",
+      "value": 5.9,
+      "result": "5ef16cd2-3820-4b48-82d2-163628656498",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352705119170001",
+      "county": "Kern County",
+      "lat": 35.451505555555556,
+      "lon": -119.28336666666667,
+      "date": "2022-03-24",
+      "value": 6.8,
+      "result": "36e66fcb-46fb-4d7a-b665-500f30514e44",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352726119182101",
+      "county": "Kern County",
+      "lat": 35.457055555555556,
+      "lon": -119.30579722222222,
+      "date": "2022-03-24",
+      "value": 7.2,
+      "result": "c425659d-5e52-4114-b8d1-a9da7d81c857",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352735119164601",
+      "county": "Kern County",
+      "lat": 35.45977777777778,
+      "lon": -119.27963888888888,
+      "date": "2022-03-30",
+      "value": 3.9,
+      "result": "a24b37f5-205c-4761-93c9-f003dbccb9ff",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352742119161201",
+      "county": "Kern County",
+      "lat": 35.46205555555556,
+      "lon": -119.27038888888889,
+      "date": "2022-03-30",
+      "value": 4.6,
+      "result": "1ca0af02-dccb-47ec-9931-32fcb7c262a0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352748119173101",
+      "county": "Kern County",
+      "lat": 35.463344444444445,
+      "lon": -119.2919388888889,
+      "date": "2022-04-06",
+      "value": 7.2,
+      "result": "190a0a10-0025-4adc-ba90-d2c8831f13de",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352800119380001",
+      "county": "Kern County",
+      "lat": 35.4701944444444,
+      "lon": -119.636194444444,
+      "date": "2022-06-08",
+      "value": 12.9,
+      "result": "348f8698-703f-4eb7-a843-101be6ff4e4f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-352800119380002",
+      "county": "Kern County",
+      "lat": 35.47025,
+      "lon": -119.636166666667,
+      "date": "2022-06-08",
+      "value": 12.4,
+      "result": "be664f6e-ab21-48e4-9a99-6c99bbf32278",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353024119213401",
+      "county": "Kern County",
+      "lat": 35.50652777777778,
+      "lon": -119.35933333333332,
+      "date": "2022-03-15",
+      "value": 1.5,
+      "result": "368bb40d-b1fd-4b53-ae7c-cb15288f2573",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353049119011501",
+      "county": "Kern County",
+      "lat": 35.51348611111111,
+      "lon": -119.02070833333333,
+      "date": "2022-04-19",
+      "value": 0.31,
+      "result": "93d5002f-6227-4939-887e-5c4b1e51ccd0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353049119434105",
+      "county": "Kern County",
+      "lat": 35.5136305555556,
+      "lon": -119.728322222222,
+      "date": "2023-05-08",
+      "value": 6.0,
+      "result": "b0bf0c6b-f8ed-48c6-9ea6-fb1152d2047a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353229119050601",
+      "county": "Kern County",
+      "lat": 35.54152777777777,
+      "lon": -119.08508333333333,
+      "date": "2023-05-09",
+      "value": 0.13,
+      "result": "45796b80-440d-40d3-8d7a-476094c709ec",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353229119050602",
+      "county": "Kern County",
+      "lat": 35.54152777777777,
+      "lon": -119.08508333333333,
+      "date": "2023-05-10",
+      "value": 0.51,
+      "result": "0f5fd365-452f-4c8d-b05c-3a99c182f395",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353229119050604",
+      "county": "Kern County",
+      "lat": 35.54152777777777,
+      "lon": -119.08508333333333,
+      "date": "2023-05-10",
+      "value": 5.7,
+      "result": "8bbc7be6-922d-433b-8106-89d7f2713b96",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353331119221101",
+      "county": "Kern County",
+      "lat": 35.55858333333333,
+      "lon": -119.36980555555554,
+      "date": "2022-02-15",
+      "value": 1.2,
+      "result": "aa951f44-002a-4c5a-9829-d66a19fe2de3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353357119090701",
+      "county": "Kern County",
+      "lat": 35.56572222222222,
+      "lon": -119.15194722222223,
+      "date": "2022-04-27",
+      "value": 4.0,
+      "result": "47824b65-c3ae-4a28-ac20-340323a34a99",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353654119172601",
+      "county": "Kern County",
+      "lat": 35.61511111111111,
+      "lon": -119.29055555555556,
+      "date": "2022-02-16",
+      "value": 1.3,
+      "result": "a669ec72-413a-4546-a417-ca35cd833e7b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353830120215001",
+      "county": "San Luis Obispo County",
+      "lat": 35.64175,
+      "lon": -120.363888888889,
+      "date": "2023-01-11",
+      "value": 1.4,
+      "result": "b9050a6b-f309-4389-bc7d-be4a392ed067",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-353952119222901",
+      "county": "Kern County",
+      "lat": 35.6634722222222,
+      "lon": -119.375305555556,
+      "date": "2022-04-13",
+      "value": 2.8,
+      "result": "7ade1d06-0cfa-4d5a-ad95-a512a1e95ca3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354034119270401",
+      "county": "Kern County",
+      "lat": 35.67608333333333,
+      "lon": -119.45125,
+      "date": "2022-02-01",
+      "value": 15.0,
+      "result": "2dad6beb-ad76-4a44-b0e4-3c4990012678",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354048119445005",
+      "county": "Kern County",
+      "lat": 35.6801611111111,
+      "lon": -119.747430555556,
+      "date": "2023-05-08",
+      "value": 4.5,
+      "result": "4f22ede3-341b-48ef-a608-4ac9c2204f18",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354146119152701",
+      "county": "Kern County",
+      "lat": 35.69622222222222,
+      "lon": -119.25755555555556,
+      "date": "2022-02-02",
+      "value": 1.3,
+      "result": "f130ff87-4007-435f-bff8-a7aa4fc9636d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354146119303401",
+      "county": "Kern County",
+      "lat": 35.69597222222222,
+      "lon": -119.50947222222223,
+      "date": "2022-04-13",
+      "value": 0.69,
+      "result": "e1230d5a-fa1e-4921-be1e-60c546fa191d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354202119344801",
+      "county": "Kern County",
+      "lat": 35.700472222222224,
+      "lon": -119.58002777777777,
+      "date": "2022-02-02",
+      "value": 1.7,
+      "result": "881b70d9-9c04-4fe6-91c1-2420970ae6bd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354305119052101",
+      "county": "Kern County",
+      "lat": 35.71816666666667,
+      "lon": -119.08911111111111,
+      "date": "2022-02-16",
+      "value": 1.2,
+      "result": "5de5b126-5075-451e-ad14-2dc24269a22c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354306119092001",
+      "county": "Kern County",
+      "lat": 35.71825,
+      "lon": -119.155528,
+      "date": "2022-02-15",
+      "value": 17.1,
+      "result": "c9ee1af7-1589-4dcc-8bb9-d1c646f31283",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354638119195601",
+      "county": "Kern County",
+      "lat": 35.77736111111111,
+      "lon": -119.33227777777778,
+      "date": "2022-01-31",
+      "value": 5.2,
+      "result": "1d5a740a-1169-4b5d-a232-1c14d883c900",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354704119279101",
+      "county": "Kern County",
+      "lat": 35.4704555555556,
+      "lon": -119.279166666667,
+      "date": "2022-05-04",
+      "value": 13.4,
+      "result": "aed12749-023a-4dd4-8f63-83f59e69a164",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-354745120461101",
+      "county": "Monterey County",
+      "lat": 35.7958002896202,
+      "lon": -120.770730857506,
+      "date": "2023-01-12",
+      "value": 5.6,
+      "result": "facd459a-7bc0-4665-b491-4bb83611b3a5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-360024120550501",
+      "county": "Monterey County",
+      "lat": 36.006972222222224,
+      "lon": -120.91825,
+      "date": "2023-01-09",
+      "value": 1.5,
+      "result": "2daa7e07-3917-4134-833a-d90b7bae0b33",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-360831121061901",
+      "county": "Monterey County",
+      "lat": 36.1420277777778,
+      "lon": -121.105527777778,
+      "date": "2023-01-30",
+      "value": 18.8,
+      "result": "610c4c7e-244f-442d-9736-60ad59cc9f0f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-360939120533101",
+      "county": "Monterey County",
+      "lat": 36.1610555555556,
+      "lon": -120.892055555556,
+      "date": "2023-01-11",
+      "value": 7.1,
+      "result": "a509a0b8-ca19-46e8-8d84-490d74580419",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-361910121184801",
+      "county": "Monterey County",
+      "lat": 36.3196666666667,
+      "lon": -121.313388888889,
+      "date": "2023-02-02",
+      "value": 0.73,
+      "result": "a85ec243-99e5-41df-aac6-b6139cf1ec26",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-363100119290001",
+      "county": "Tulare County",
+      "lat": 36.520167,
+      "lon": -119.486194,
+      "date": "2023-07-25",
+      "value": 2.3,
+      "result": "41479424-2724-43eb-aa20-f34600be1efb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-363608121255101",
+      "county": "Monterey County",
+      "lat": 36.6022777777778,
+      "lon": -121.43075,
+      "date": "2023-02-13",
+      "value": 1.1,
+      "result": "72589676-df9f-45aa-8f54-97f25dc3de62",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-363700119280001",
+      "county": "Fresno County",
+      "lat": 36.627111,
+      "lon": -119.479444,
+      "date": "2023-07-25",
+      "value": 0.93,
+      "result": "dac9b5ce-1757-4282-8a58-c3cdaca5f4d7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-363845121001001",
+      "county": "San Benito County",
+      "lat": 36.64577777777778,
+      "lon": -121.0026388888889,
+      "date": "2022-08-02",
+      "value": 0.1,
+      "result": "e74a6f77-61e0-4c9e-a5c5-377e13661254",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-363900119180001",
+      "county": "Fresno County",
+      "lat": 36.6528611111111,
+      "lon": -119.307027777778,
+      "date": "2023-07-27",
+      "value": 0.66,
+      "result": "d59d4d00-51b3-4bcc-ad5d-efb6e0e443cc",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-363911121083601",
+      "county": "San Benito County",
+      "lat": 36.653055555555554,
+      "lon": -121.14327777777778,
+      "date": "2022-08-31",
+      "value": 1.5,
+      "result": "e0a81323-3b62-4420-bb51-1ae65d272056",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364219120133101",
+      "county": "Fresno County",
+      "lat": 36.705333333333336,
+      "lon": -120.22522222222223,
+      "date": "2023-07-26",
+      "value": 0.61,
+      "result": "d4708d42-f63a-4600-bb78-4ed4453f973e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364222119152701",
+      "county": "Fresno County",
+      "lat": 36.706250000000004,
+      "lon": -119.2575,
+      "date": "2023-12-19",
+      "value": 0.12,
+      "result": "780f3b03-a635-494c-b102-42f1d544d086",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364306119081501",
+      "county": "Fresno County",
+      "lat": 36.71819444444445,
+      "lon": -119.1375,
+      "date": "2023-12-19",
+      "value": 1.2,
+      "result": "95af1218-8752-4302-a3fd-c74dae19acd9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364611120185001",
+      "county": "Fresno County",
+      "lat": 36.76983333333333,
+      "lon": -120.31402777777778,
+      "date": "2023-07-26",
+      "value": 1.5,
+      "result": "fe4e66df-f670-463e-96d7-de0a26c622be",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364704121194601",
+      "county": "San Benito County",
+      "lat": 36.78440206426,
+      "lon": -121.330487981498,
+      "date": "2022-09-14",
+      "value": 1.3,
+      "result": "b2c3120a-bb78-45a0-a464-099199f02805",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364802121290501",
+      "county": "San Benito County",
+      "lat": 36.80047222222222,
+      "lon": -121.48475,
+      "date": "2022-08-01",
+      "value": 0.24,
+      "result": "a23f7770-6e89-4b66-9c2f-f21114524c18",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364822121232601",
+      "county": "San Benito County",
+      "lat": 36.80611111111111,
+      "lon": -121.39069444444445,
+      "date": "2022-08-15",
+      "value": 4.7,
+      "result": "7ae6a176-9770-44a9-a1bb-c520f6a2afc1",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364824121302301",
+      "county": "San Benito County",
+      "lat": 36.806666666666665,
+      "lon": -121.50641666666667,
+      "date": "2022-10-20",
+      "value": 3.4,
+      "result": "3b13436f-4c8f-42b1-ae25-1951f826609e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-364931121231901",
+      "county": "San Benito County",
+      "lat": 36.82530555555556,
+      "lon": -121.38858333333334,
+      "date": "2022-08-02",
+      "value": 1.1,
+      "result": "e9787e39-7937-44a1-a79e-01867c01828a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365005121121501",
+      "county": "San Benito County",
+      "lat": 36.83477777777778,
+      "lon": -121.42086111111112,
+      "date": "2022-08-16",
+      "value": 0.68,
+      "result": "53281045-53a6-4260-b180-18459e798ccb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365028121312901",
+      "county": "San Benito County",
+      "lat": 36.84125,
+      "lon": -121.52477777777777,
+      "date": "2022-10-03",
+      "value": 0.29,
+      "result": "d0c1296b-fb8e-4c82-834f-95eca30b9e55",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365033121275601",
+      "county": "San Benito County",
+      "lat": 36.84247222222223,
+      "lon": -121.46563888888889,
+      "date": "2022-10-19",
+      "value": 1.9,
+      "result": "ee921e26-e158-4cb3-95eb-8a5d783b8eb4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365105121291801",
+      "county": "San Benito County",
+      "lat": 36.851444444444446,
+      "lon": -121.48847222222223,
+      "date": "2022-08-16",
+      "value": 1.3,
+      "result": "1a0a3cfe-64b5-4309-8a53-7fdaac6c85dd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365117121473601",
+      "county": "Monterey County",
+      "lat": 36.8547777777778,
+      "lon": -121.79325,
+      "date": "2023-02-01",
+      "value": 1.1,
+      "result": "2945a759-5f34-47eb-8a34-4890577aa965",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365216121240001",
+      "county": "San Benito County",
+      "lat": 36.87125,
+      "lon": -121.39986111111112,
+      "date": "2022-10-04",
+      "value": 0.99,
+      "result": "33a7676c-6155-449f-96e8-09147841f922",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365230121342401",
+      "county": "San Benito County",
+      "lat": 36.874925,
+      "lon": -121.57347222222222,
+      "date": "2022-08-30",
+      "value": 1.5,
+      "result": "e7373102-ca90-483b-ad18-4cbaf295c59c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365248119280301",
+      "county": "Fresno County",
+      "lat": 36.88013888888889,
+      "lon": -119.4675,
+      "date": "2023-11-29",
+      "value": 4.4,
+      "result": "8720457d-8202-4b57-9102-1c46388254e7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365309119403901",
+      "county": "Fresno County",
+      "lat": 36.88591666666667,
+      "lon": -119.67752777777778,
+      "date": "2023-12-20",
+      "value": 0.69,
+      "result": "db9b8633-7ab7-4e80-884f-f18b0b35bf5d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365630121214701",
+      "county": "San Benito County",
+      "lat": 36.94166666666666,
+      "lon": -121.36330555555556,
+      "date": "2022-09-01",
+      "value": 9.4,
+      "result": "ac9433b2-a6fa-461e-9dee-3165e4fe2e9b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365633121262901",
+      "county": "San Benito County",
+      "lat": 36.942499999999995,
+      "lon": -121.4415,
+      "date": "2022-08-31",
+      "value": 2.7,
+      "result": "b1165c94-84ff-4c24-9729-86d4998e862e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365700119470002",
+      "county": "Madera County",
+      "lat": 36.9545555555556,
+      "lon": -119.79575,
+      "date": "2023-08-01",
+      "value": 3.2,
+      "result": "f65bade3-9c3c-4422-a8c5-3d5476df3d0c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365700120220001",
+      "county": "Madera County",
+      "lat": 36.9560833333333,
+      "lon": -120.373055555556,
+      "date": "2023-07-24",
+      "value": 5.2,
+      "result": "43db02f4-5eae-45d9-968f-23733762ba7c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365803121323301",
+      "county": "Santa Clara County",
+      "lat": 36.96738888888889,
+      "lon": -121.54258333333333,
+      "date": "2022-08-03",
+      "value": 0.25,
+      "result": "618eba60-e484-42e5-ad5d-4e7480b02444",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365856119311701",
+      "county": "Fresno County",
+      "lat": 36.98227777777778,
+      "lon": -119.52130555555556,
+      "date": "2023-11-30",
+      "value": 0.43,
+      "result": "3d75faaa-400b-4e59-a991-5de757a00370",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-365900120140001",
+      "county": "Madera County",
+      "lat": 36.99575,
+      "lon": -120.242527777778,
+      "date": "2023-07-31",
+      "value": 1.2,
+      "result": "f607b425-da08-4952-9f97-99929fe3862a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370004120490701",
+      "county": "Merced County",
+      "lat": 37.00125,
+      "lon": -120.81852777777777,
+      "date": "2023-06-28",
+      "value": 2.4,
+      "result": "c73d12ba-2fc8-4a25-99c2-0a03079812be",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370039121594901",
+      "county": "Santa Cruz County",
+      "lat": 37.011,
+      "lon": -121.997194444444,
+      "date": "2023-01-31",
+      "value": 0.14,
+      "result": "30321421-b24a-4ec3-b29d-1797f9d5fe31",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370055121485701",
+      "county": "Santa Cruz County",
+      "lat": 37.0154722222222,
+      "lon": -121.815972222222,
+      "date": "2023-02-01",
+      "value": 2.4,
+      "result": "5f0809d1-c7f4-4fbd-98f4-5637e11a4704",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370120121245701",
+      "county": "Santa Clara County",
+      "lat": 37.03886111111111,
+      "lon": -121.41583333333334,
+      "date": "2022-09-15",
+      "value": 1.3,
+      "result": "8c6e2fb2-3496-44a0-9610-66dfb1006838",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370126121301001",
+      "county": "Santa Clara County",
+      "lat": 37.02388888888889,
+      "lon": -121.50275,
+      "date": "2022-09-13",
+      "value": 1.5,
+      "result": "78f47589-ae21-45dd-9d7a-64e02b05f602",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370158120383901",
+      "county": "Merced County",
+      "lat": 37.032777777777774,
+      "lon": -120.64405555555557,
+      "date": "2023-07-25",
+      "value": 8.3,
+      "result": "b4d0e96f-f9d0-4000-a5fb-69bd4ff991c6",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370213121370001",
+      "county": "Santa Clara County",
+      "lat": 37.036944444444444,
+      "lon": -121.61652777777778,
+      "date": "2022-08-18",
+      "value": 0.4,
+      "result": "d0befba6-2b47-43d5-b188-a960fb5ad457",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370239120520601",
+      "county": "Merced County",
+      "lat": 37.04419444444444,
+      "lon": -120.86841666666666,
+      "date": "2023-06-27",
+      "value": 6.4,
+      "result": "1271e89d-8652-4df8-9a70-bee90569aec4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370246119224201",
+      "county": "Fresno County",
+      "lat": 37.04608333333333,
+      "lon": -119.37833333333333,
+      "date": "2023-11-29",
+      "value": 3.4,
+      "result": "746db3fc-be2d-402d-8f31-5e2da61b4216",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370313121323801",
+      "county": "Santa Clara County",
+      "lat": 37.053666666666665,
+      "lon": -121.54375,
+      "date": "2022-09-13",
+      "value": 0.6,
+      "result": "14d9fda0-c6f5-464f-bb6a-6dc9ded7e265",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370322121582801",
+      "county": "Santa Cruz County",
+      "lat": 37.0563333333333,
+      "lon": -121.974472222222,
+      "date": "2023-01-31",
+      "value": 0.21,
+      "result": "c72783bb-60fe-4ca9-88f4-be977f8053c5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370419121284501",
+      "county": "Santa Clara County",
+      "lat": 37.072,
+      "lon": -121.47908333333334,
+      "date": "2022-10-05",
+      "value": 0.75,
+      "result": "f3888f8f-2acd-4b24-b514-cfe43f4eee04",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370520121340401",
+      "county": "Santa Clara County",
+      "lat": 37.088972222222225,
+      "lon": -121.56769444444444,
+      "date": "2022-10-05",
+      "value": 0.24,
+      "result": "07fc48aa-d89c-446d-ab53-67c39a204088",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370533119493401",
+      "county": "Madera County",
+      "lat": 37.092444444444446,
+      "lon": -119.82616666666667,
+      "date": "2023-12-18",
+      "value": 16.5,
+      "result": "3f66a0e5-e961-422c-9b5b-9314cc6d065f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370623120562301",
+      "county": "Merced County",
+      "lat": 37.10647222222222,
+      "lon": -120.93980555555557,
+      "date": "2023-06-29",
+      "value": 1.6,
+      "result": "d19a116f-7c04-4791-9829-776dfccbaa11",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370625121370401",
+      "county": "Santa Clara County",
+      "lat": 37.10702777777778,
+      "lon": -121.61766666666666,
+      "date": "2022-08-29",
+      "value": 0.34,
+      "result": "eecc8570-3461-4c72-a12f-8b166dc6fb5a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370658121421601",
+      "county": "Santa Clara County",
+      "lat": 37.116194444444446,
+      "lon": -121.70455555555556,
+      "date": "2022-08-17",
+      "value": 0.26,
+      "result": "7e7a6111-e434-4b2e-8d7f-b545953d9390",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-370852121364701",
+      "county": "Santa Clara County",
+      "lat": 37.14780555555556,
+      "lon": -121.61305555555555,
+      "date": "2022-09-12",
+      "value": 1.3,
+      "result": "2b6848d2-2b5e-4138-b0b5-ba48fb46ebcd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-371000121390002",
+      "county": "Santa Clara County",
+      "lat": 37.168055555555554,
+      "lon": -121.65019444444445,
+      "date": "2022-04-06",
+      "value": 1.5,
+      "result": "a9e575a2-b690-485d-b032-cfce948dc54c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-371122119432901",
+      "county": "Madera County",
+      "lat": 37.189416666666666,
+      "lon": -119.72480555555556,
+      "date": "2023-11-16",
+      "value": 0.8,
+      "result": "77ce7b76-d7ba-4455-97d0-eb77788ac9f4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-371352121012201",
+      "county": "Merced County",
+      "lat": 37.23111111111111,
+      "lon": -121.02283333333334,
+      "date": "2023-06-27",
+      "value": 1.0,
+      "result": "1c003859-6f15-4416-ac05-da0a9c8a6aa4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-371547119304501",
+      "county": "Madera County",
+      "lat": 37.26302777777778,
+      "lon": -119.51247222222223,
+      "date": "2023-11-15",
+      "value": 0.25,
+      "result": "d48a94ff-04c6-4eaf-86c8-a3bf61b0785b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-371742119390701",
+      "county": "Madera County",
+      "lat": 37.29511111111111,
+      "lon": -119.65186111111112,
+      "date": "2023-11-15",
+      "value": 1.1,
+      "result": "99579fad-dc62-4309-b48c-e8ea534ad016",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-371809121555601",
+      "county": "Santa Clara County",
+      "lat": 37.3025555555555,
+      "lon": -121.932138888889,
+      "date": "2022-04-05",
+      "value": 0.25,
+      "result": "23e67f51-a1a6-424f-88c6-3cff0745fbc5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-371813119343701",
+      "county": "Madera County",
+      "lat": 37.30361111111111,
+      "lon": -119.57705555555555,
+      "date": "2023-11-14",
+      "value": 4.7,
+      "result": "23b1d6ed-12b7-4795-9ecc-ffa09f35c2ae",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-371940121525901",
+      "county": "Santa Clara County",
+      "lat": 37.3275833333333,
+      "lon": -121.867555555556,
+      "date": "2022-04-05",
+      "value": 0.47,
+      "result": "639e8acd-05ee-487a-b155-b561e87d2a38",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-372141121591101",
+      "county": "Santa Clara County",
+      "lat": 37.3631666666667,
+      "lon": -121.986555555556,
+      "date": "2022-04-21",
+      "value": 0.45,
+      "result": "d805a4e2-bb5b-4e32-b1b5-4f1145c2a8cd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-372414119421401",
+      "county": "Madera County",
+      "lat": 37.40380555555556,
+      "lon": -119.70391666666667,
+      "date": "2023-11-07",
+      "value": 4.4,
+      "result": "4a49f094-12b8-4caf-9833-b006f62a58c3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-372504120083601",
+      "county": "Mariposa County",
+      "lat": 37.41777777777777,
+      "lon": -120.14322222222224,
+      "date": "2023-11-06",
+      "value": 0.53,
+      "result": "2f28de83-2336-445b-9796-6a4b541390b3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-372542121051001",
+      "county": "Stanislaus County",
+      "lat": 37.42836111111111,
+      "lon": -121.08619444444444,
+      "date": "2023-06-26",
+      "value": 0.59,
+      "result": "c127f965-f66b-4043-b0b3-9111ce416995",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-372700120002801",
+      "county": "Mariposa County",
+      "lat": 37.45008333333334,
+      "lon": -120.00777777777778,
+      "date": "2023-11-08",
+      "value": 1.0,
+      "result": "bf87597a-3e29-4986-9082-ca9bd0be271a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-372750122112201",
+      "county": "San Mateo County",
+      "lat": 37.4636666666667,
+      "lon": -122.190333333333,
+      "date": "2022-04-20",
+      "value": 3.6,
+      "result": "6c5f23ec-843e-4a69-ab15-e4d701f96b1e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-372831119515401",
+      "county": "Mariposa County",
+      "lat": 37.47522222222222,
+      "lon": -119.86488888888888,
+      "date": "2023-11-28",
+      "value": 3.6,
+      "result": "4b3fedc2-64f9-426d-8f0c-064bbd8d9fac",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-372924120010201",
+      "county": "Mariposa County",
+      "lat": 37.48988888888889,
+      "lon": -120.0171111111111,
+      "date": "2023-12-20",
+      "value": 27.6,
+      "result": "2a2b1a51-b768-4e05-9d79-d0b6bfc3ea5a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373200122010001",
+      "county": "Alameda County",
+      "lat": 37.5386111111111,
+      "lon": -122.020527777778,
+      "date": "2022-04-04",
+      "value": 1.2,
+      "result": "0cf01243-a5a8-4a8d-88eb-25de8aa76628",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373223121150201",
+      "county": "Stanislaus County",
+      "lat": 37.53966666666666,
+      "lon": -121.2505,
+      "date": "2023-04-18",
+      "value": 1.1,
+      "result": "d2dd4421-2b9d-4c7a-a186-1feedf2b91c7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373700119050001",
+      "county": "Madera County",
+      "lat": 37.6323333333333,
+      "lon": -119.084805555556,
+      "date": "2023-09-11",
+      "value": 16.0,
+      "result": "39ad62a4-ed59-4e22-af83-9b9363dae14c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373700122050001",
+      "county": "Alameda County",
+      "lat": 37.6188888888889,
+      "lon": -122.097388888889,
+      "date": "2022-04-20",
+      "value": 0.82,
+      "result": "b0566748-2343-4603-92df-0d442ce8b2a0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373700122240001",
+      "county": "San Mateo County",
+      "lat": 37.6172777777778,
+      "lon": -122.413694444444,
+      "date": "2022-04-06",
+      "value": 0.88,
+      "result": "140d1f03-a2bb-45f9-afdf-12ee2697162c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373727118583901",
+      "county": "Mono County",
+      "lat": 37.6241024300446,
+      "lon": -118.978466203077,
+      "date": "2022-01-26",
+      "value": 37.1,
+      "result": "062e032e-122f-482e-9993-ff5bfd6945e4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373727118583901",
+      "county": "Mono County",
+      "lat": 37.6241024300446,
+      "lon": -118.978466203077,
+      "date": "2022-04-20",
+      "value": 37.1,
+      "result": "8eff4274-8e23-4b04-9fbf-527fea38e5bd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373727118583901",
+      "county": "Mono County",
+      "lat": 37.6241024300446,
+      "lon": -118.978466203077,
+      "date": "2022-07-12",
+      "value": 35.3,
+      "result": "781d5151-487f-4209-98ca-2fce06f583c9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373727118583901",
+      "county": "Mono County",
+      "lat": 37.6241024300446,
+      "lon": -118.978466203077,
+      "date": "2022-10-04",
+      "value": 38.3,
+      "result": "eb5d2d7c-6d07-4f44-8efb-9317b7884256",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373748118585201",
+      "county": "Mono County",
+      "lat": 37.6299356402995,
+      "lon": -118.982077842298,
+      "date": "2022-01-26",
+      "value": 14.6,
+      "result": "c3aab495-d1b6-4d75-b7e2-573ce20d51a9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373748118585201",
+      "county": "Mono County",
+      "lat": 37.6299356402995,
+      "lon": -118.982077842298,
+      "date": "2022-04-20",
+      "value": 15.1,
+      "result": "2fd3fe4c-62dc-4ecb-afc3-902381817d2e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373748118585201",
+      "county": "Mono County",
+      "lat": 37.6299356402995,
+      "lon": -118.982077842298,
+      "date": "2022-07-12",
+      "value": 10.9,
+      "result": "21c45def-f404-49de-b7e0-6568480e31d7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373748118585201",
+      "county": "Mono County",
+      "lat": 37.6299356402995,
+      "lon": -118.982077842298,
+      "date": "2022-10-04",
+      "value": 15.3,
+      "result": "14877cf6-3e0b-45a4-80e3-c57f4fd7d3f0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373803118585901",
+      "county": "Mono County",
+      "lat": 37.6341022067859,
+      "lon": -118.984022656894,
+      "date": "2022-01-26",
+      "value": 5.0,
+      "result": "267fdc0a-ac57-4ee7-9587-ac4d1b194134",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373803118585901",
+      "county": "Mono County",
+      "lat": 37.6341022067859,
+      "lon": -118.984022656894,
+      "date": "2022-07-12",
+      "value": 3.9,
+      "result": "d603f221-b3c0-4458-ba91-fef9a92671c8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373803118585901",
+      "county": "Mono County",
+      "lat": 37.6341022067859,
+      "lon": -118.984022656894,
+      "date": "2022-10-03",
+      "value": 5.1,
+      "result": "6ccd2740-2ab2-4d98-8497-b55e09caab5d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373811118591801",
+      "county": "Mono County",
+      "lat": 37.6363666666667,
+      "lon": -118.988191666667,
+      "date": "2022-07-12",
+      "value": 3.9,
+      "result": "efcc4744-ea7b-49e2-b652-94dcc16b319e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373811118591801",
+      "county": "Mono County",
+      "lat": 37.6363666666667,
+      "lon": -118.988191666667,
+      "date": "2022-10-04",
+      "value": 4.0,
+      "result": "f55eda60-22ef-49fd-a2c2-e441591ed910",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373813118585401",
+      "county": "Mono County",
+      "lat": 37.6369444444444,
+      "lon": -118.981666666667,
+      "date": "2022-01-26",
+      "value": 5.2,
+      "result": "df502f4c-d3e0-4f74-9853-5f148caf804f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373813118585401",
+      "county": "Mono County",
+      "lat": 37.6369444444444,
+      "lon": -118.981666666667,
+      "date": "2022-07-12",
+      "value": 3.3,
+      "result": "3be32cda-4ac0-414a-94e9-85b0edbfc95b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373813118585401",
+      "county": "Mono County",
+      "lat": 37.6369444444444,
+      "lon": -118.981666666667,
+      "date": "2022-10-04",
+      "value": 5.0,
+      "result": "45eea3f1-ff43-440c-96bc-c253711531bf",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373829118564801",
+      "county": "Mono County",
+      "lat": 37.6413888888889,
+      "lon": -118.946666666667,
+      "date": "2022-01-26",
+      "value": 164.0,
+      "result": "b83928eb-b05a-4c62-bd92-6085ad9cf384",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373829118564801",
+      "county": "Mono County",
+      "lat": 37.6413888888889,
+      "lon": -118.946666666667,
+      "date": "2022-04-20",
+      "value": 166.0,
+      "result": "cd6a78d4-6693-4bd0-937e-d2eec69c3c64",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373829118564801",
+      "county": "Mono County",
+      "lat": 37.6413888888889,
+      "lon": -118.946666666667,
+      "date": "2022-07-12",
+      "value": 165.0,
+      "result": "cb34d121-7545-4095-91db-ba3d6428ceab",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373829118564801",
+      "county": "Mono County",
+      "lat": 37.6413888888889,
+      "lon": -118.946666666667,
+      "date": "2022-10-04",
+      "value": 166.0,
+      "result": "abc1654a-2b77-42ac-8a56-d513a3df571f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373833118590801",
+      "county": "Mono County",
+      "lat": 37.6424353152845,
+      "lon": -118.986523376429,
+      "date": "2022-01-26",
+      "value": 5.9,
+      "result": "d393a484-0550-41b2-b6ce-1eaed29a359d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373833118590801",
+      "county": "Mono County",
+      "lat": 37.6424353152845,
+      "lon": -118.986523376429,
+      "date": "2022-04-20",
+      "value": 6.0,
+      "result": "383d445c-f0f8-4d3f-8c16-c07cba7ef8b8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373833118590801",
+      "county": "Mono County",
+      "lat": 37.6424353152845,
+      "lon": -118.986523376429,
+      "date": "2022-07-12",
+      "value": 5.6,
+      "result": "efbadaf5-8fb8-4c18-83cd-31c6247d8b5d",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373833118590801",
+      "county": "Mono County",
+      "lat": 37.6424353152845,
+      "lon": -118.986523376429,
+      "date": "2022-10-04",
+      "value": 6.3,
+      "result": "510b12d7-557f-4c41-97cd-d97c1dca7f6a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373843118585901",
+      "county": "Mono County",
+      "lat": 37.6452777777778,
+      "lon": -118.983055555556,
+      "date": "2022-01-26",
+      "value": 110.0,
+      "result": "1c081049-ffba-4a04-87fc-2b0a7a4e32bd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373843118585901",
+      "county": "Mono County",
+      "lat": 37.6452777777778,
+      "lon": -118.983055555556,
+      "date": "2022-04-20",
+      "value": 120.0,
+      "result": "88a7e625-7efa-43ee-8a09-ec7f6678effd",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373843118585901",
+      "county": "Mono County",
+      "lat": 37.6452777777778,
+      "lon": -118.983055555556,
+      "date": "2022-07-12",
+      "value": 105.0,
+      "result": "8f648d13-cbaf-46d8-a107-f9c0311807b8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373843118585901",
+      "county": "Mono County",
+      "lat": 37.6452777777778,
+      "lon": -118.983055555556,
+      "date": "2022-10-04",
+      "value": 111.0,
+      "result": "933ff144-3abe-437f-98f7-ea4c7bf4326f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373844121204001",
+      "county": "San Joaquin County",
+      "lat": 37.64555555555555,
+      "lon": -121.34455555555554,
+      "date": "2023-04-19",
+      "value": 0.49,
+      "result": "5fadeb54-beee-4156-b134-3e084b1d5b24",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373845118574201",
+      "county": "Mono County",
+      "lat": 37.646,
+      "lon": -118.96175,
+      "date": "2022-02-15",
+      "value": 268.0,
+      "result": "944ce3a0-88ca-4078-8265-c6c19084b206",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373845118574201",
+      "county": "Mono County",
+      "lat": 37.646,
+      "lon": -118.96175,
+      "date": "2022-08-23",
+      "value": 274.0,
+      "result": "0d6c3c3c-25f1-4320-8797-042a5211a696",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373845118574201",
+      "county": "Mono County",
+      "lat": 37.646,
+      "lon": -118.96175,
+      "date": "2022-11-15",
+      "value": 267.0,
+      "result": "ae82baca-0688-46dc-af51-c3d043ff9606",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373847118582201",
+      "county": "Mono County",
+      "lat": 37.64658333333333,
+      "lon": -118.97280555555555,
+      "date": "2022-01-25",
+      "value": 188.0,
+      "result": "b6cc9462-dae4-40d6-8bcf-d069f29504c8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373847118582201",
+      "county": "Mono County",
+      "lat": 37.64658333333333,
+      "lon": -118.97280555555555,
+      "date": "2022-04-20",
+      "value": 194.0,
+      "result": "ab928a91-c19e-44ae-86d6-6a1d526bee76",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373847118582201",
+      "county": "Mono County",
+      "lat": 37.64658333333333,
+      "lon": -118.97280555555555,
+      "date": "2022-07-12",
+      "value": 192.0,
+      "result": "dd9870c2-4e43-4b38-b388-ba433c341382",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373847118582201",
+      "county": "Mono County",
+      "lat": 37.64658333333333,
+      "lon": -118.97280555555555,
+      "date": "2022-10-04",
+      "value": 192.0,
+      "result": "b70bc2da-1495-42fa-8e62-548dcf6f306c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373859118575601",
+      "county": "Mono County",
+      "lat": 37.64983333333333,
+      "lon": -118.96575,
+      "date": "2022-02-17",
+      "value": 88.7,
+      "result": "db7247b0-96a5-4837-b9f7-feda559db9b3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373859118575601",
+      "county": "Mono County",
+      "lat": 37.64983333333333,
+      "lon": -118.96575,
+      "date": "2022-08-25",
+      "value": 114.0,
+      "result": "d2d7f69b-c8a3-4cca-b65b-027137d46318",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373859118575601",
+      "county": "Mono County",
+      "lat": 37.64983333333333,
+      "lon": -118.96575,
+      "date": "2022-11-17",
+      "value": 25.4,
+      "result": "ba2a9008-19a9-4d49-92a6-b293d19e9b1c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373859118575801",
+      "county": "Mono County",
+      "lat": 37.64977777777778,
+      "lon": -118.96627777777778,
+      "date": "2022-02-16",
+      "value": 219.0,
+      "result": "bb99f1af-2ffe-42f5-97a2-5e1682037a93",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373859118575801",
+      "county": "Mono County",
+      "lat": 37.64977777777778,
+      "lon": -118.96627777777778,
+      "date": "2022-08-24",
+      "value": 215.0,
+      "result": "2df01141-84ad-4efa-b546-b5676b1a1b6b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373859118575801",
+      "county": "Mono County",
+      "lat": 37.64977777777778,
+      "lon": -118.96627777777778,
+      "date": "2022-11-15",
+      "value": 223.0,
+      "result": "690b6684-274d-4375-a8c9-bbaf9caba360",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373859118575802",
+      "county": "Mono County",
+      "lat": 37.64977777777778,
+      "lon": -118.96627777777778,
+      "date": "2022-02-15",
+      "value": 170.0,
+      "result": "0b2a7edc-d265-4e4a-bf56-92eebb053679",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373904118570701",
+      "county": "Mono County",
+      "lat": 37.6513055555556,
+      "lon": -118.952055555556,
+      "date": "2022-02-16",
+      "value": 194.0,
+      "result": "0a6b40c6-fc9f-4b6b-8195-e1d3fe422211",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373904118570701",
+      "county": "Mono County",
+      "lat": 37.6513055555556,
+      "lon": -118.952055555556,
+      "date": "2022-08-24",
+      "value": 197.0,
+      "result": "04dd4fa0-e078-4243-b2df-859a696c5d97",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373904118570701",
+      "county": "Mono County",
+      "lat": 37.6513055555556,
+      "lon": -118.952055555556,
+      "date": "2022-11-16",
+      "value": 196.0,
+      "result": "e90d1679-61ce-4e1c-9c54-55236269d0b3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373905118570701",
+      "county": "Mono County",
+      "lat": 37.6513833333333,
+      "lon": -118.951930555556,
+      "date": "2022-02-16",
+      "value": 535.0,
+      "result": "2d387299-3eec-4203-9830-7b23452a3b0e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373905118570701",
+      "county": "Mono County",
+      "lat": 37.6513833333333,
+      "lon": -118.951930555556,
+      "date": "2022-08-24",
+      "value": 161.0,
+      "result": "bb041e6a-b77d-486d-82d0-6f72957e1b2b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373905118570701",
+      "county": "Mono County",
+      "lat": 37.6513833333333,
+      "lon": -118.951930555556,
+      "date": "2022-11-16",
+      "value": 537.0,
+      "result": "79b6af94-ffcd-4730-b939-2b21c56eaed3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373927118571701",
+      "county": "Mono County",
+      "lat": 37.6576388888889,
+      "lon": -118.954861111111,
+      "date": "2022-02-17",
+      "value": 155.0,
+      "result": "f8d8632e-913a-4a3d-bfd2-00d060704fe8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373927118571701",
+      "county": "Mono County",
+      "lat": 37.6576388888889,
+      "lon": -118.954861111111,
+      "date": "2022-08-25",
+      "value": 152.0,
+      "result": "2badc06a-336b-4c25-a081-65b850e3ee46",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373927118571701",
+      "county": "Mono County",
+      "lat": 37.6576388888889,
+      "lon": -118.954861111111,
+      "date": "2022-11-17",
+      "value": 154.0,
+      "result": "5a0f14c5-07bb-473e-b619-368034cc6fa5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373927118571702",
+      "county": "Mono County",
+      "lat": 37.6576388888889,
+      "lon": -118.954861111111,
+      "date": "2022-02-17",
+      "value": 66.8,
+      "result": "90ac2771-44bb-43a1-8576-27cd59016e05",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-373927118571702",
+      "county": "Mono County",
+      "lat": 37.6576388888889,
+      "lon": -118.954861111111,
+      "date": "2022-08-25",
+      "value": 63.9,
+      "result": "f342e952-fc17-4a6b-937c-8602f65104f9",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-374251120103901",
+      "county": "Mariposa County",
+      "lat": 37.714194444444445,
+      "lon": -120.17755555555556,
+      "date": "2023-11-27",
+      "value": 0.34,
+      "result": "82c09575-528d-4e60-a322-56e6c7457f72",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-374325121285301",
+      "county": "San Joaquin County",
+      "lat": 37.72363888888889,
+      "lon": -121.48147222222222,
+      "date": "2023-04-19",
+      "value": 4.8,
+      "result": "7b1a6778-b0d1-491d-8b99-c06a82a2aa39",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-374500122300001",
+      "county": "San Francisco County",
+      "lat": 37.76575,
+      "lon": -122.507583333333,
+      "date": "2022-04-07",
+      "value": 1.6,
+      "result": "6ce840b5-02c8-4847-a66e-ad3272db85c3",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-374600121212401",
+      "county": "San Joaquin County",
+      "lat": 37.76661111111111,
+      "lon": -121.35672222222222,
+      "date": "2023-04-18",
+      "value": 2.2,
+      "result": "ca580c80-299e-4029-a4e2-52ed513247ae",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-374620120111401",
+      "county": "Tuolumne County",
+      "lat": 37.77211111111111,
+      "lon": -120.18730555555555,
+      "date": "2023-10-18",
+      "value": 1.2,
+      "result": "6adc5762-3da2-4cc9-af5d-369ceee57cbc",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-375009121225201",
+      "county": "San Joaquin County",
+      "lat": 37.835861111111114,
+      "lon": -121.38125,
+      "date": "2023-04-20",
+      "value": 3.0,
+      "result": "3192115a-979d-4616-9b33-263b63358510",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-375307121371901",
+      "county": "Contra Costa County",
+      "lat": 37.88538888888889,
+      "lon": -121.62194444444444,
+      "date": "2023-04-17",
+      "value": 2.8,
+      "result": "83f861a7-eada-42d5-96c7-94563b0400ff",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-375350121382401",
+      "county": "Contra Costa County",
+      "lat": 37.897305555555555,
+      "lon": -121.63988888888889,
+      "date": "2023-07-12",
+      "value": 0.84,
+      "result": "f4409dea-42e1-40bd-b750-15f9a0dc54a6",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-375731120203201",
+      "county": "Tuolumne County",
+      "lat": 37.95872222222223,
+      "lon": -120.34211111111111,
+      "date": "2023-11-09",
+      "value": 1.2,
+      "result": "6b295ff3-ec32-4965-b42b-763b992727b8",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-375911121405101",
+      "county": "Contra Costa County",
+      "lat": 37.98627777777778,
+      "lon": -121.68094444444445,
+      "date": "2023-07-12",
+      "value": 1.2,
+      "result": "47983e5a-954b-4067-b67e-b06b96723e64",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-380515122124801",
+      "county": "Solano County",
+      "lat": 38.0875277777778,
+      "lon": -122.213583333333,
+      "date": "2022-05-23",
+      "value": 0.18,
+      "result": "30d1dddf-9cd7-44bc-b4f0-7666216f2d8a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-381038120225101",
+      "county": "Calaveras County",
+      "lat": 38.17725,
+      "lon": -120.38074999999999,
+      "date": "2023-10-17",
+      "value": 3.1,
+      "result": "cc31a836-ae5f-4224-a125-9970df21e202",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-381344122202901",
+      "county": "Napa County",
+      "lat": 38.2291111111111,
+      "lon": -122.341527777778,
+      "date": "2022-06-07",
+      "value": 4.5,
+      "result": "b3307a3c-89c3-4708-933d-f0ef7a99cbee",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-381448122542001",
+      "county": "Marin County",
+      "lat": 38.2468611111111,
+      "lon": -122.905694444444,
+      "date": "2022-05-25",
+      "value": 0.1,
+      "result": "630b054d-9ced-4081-adf4-590647d86882",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-381618120582101",
+      "county": "Amador County",
+      "lat": 38.27175,
+      "lon": -120.972416666667,
+      "date": "2022-11-15",
+      "value": 0.89,
+      "result": "6012aa31-e287-4099-9f5a-491e9907bc8c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-381943121465801",
+      "county": "Solano County",
+      "lat": 38.328722222222225,
+      "lon": -121.78266666666667,
+      "date": "2023-07-11",
+      "value": 3.1,
+      "result": "f9f0da1c-0292-4b91-a236-859f11c963ca",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382132121495701",
+      "county": "Solano County",
+      "lat": 38.359027777777776,
+      "lon": -121.83238888888889,
+      "date": "2023-07-13",
+      "value": 2.1,
+      "result": "2bc2bf9e-0a91-4139-a002-432db6c43e6c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382306122480601",
+      "county": "Sonoma County",
+      "lat": 38.3849444444444,
+      "lon": -122.801611111111,
+      "date": "2022-05-18",
+      "value": 0.75,
+      "result": "7e26fd55-a756-44cb-ac0d-4a9d97303460",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382337122420401",
+      "county": "Sonoma County",
+      "lat": 38.3937222222222,
+      "lon": -122.701333333333,
+      "date": "2022-05-24",
+      "value": 4.9,
+      "result": "08c0aee2-953b-4962-a828-f5aa19cf1e9b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382410122311501",
+      "county": "Sonoma County",
+      "lat": 38.4028333333333,
+      "lon": -122.520888888889,
+      "date": "2022-05-24",
+      "value": 2.3,
+      "result": "2b9527e2-75de-4bcc-83b2-f3dabd767d5c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382416120094701",
+      "county": "Calaveras County",
+      "lat": 38.404333333333334,
+      "lon": -120.16294444444445,
+      "date": "2023-10-17",
+      "value": 0.29,
+      "result": "f2708a17-6c71-49d6-9371-3f4a73c39a85",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382444121123301",
+      "county": "Sacramento County",
+      "lat": 38.4118611111111,
+      "lon": -121.210222222222,
+      "date": "2022-11-15",
+      "value": 0.85,
+      "result": "fb9957d2-3c1a-4cf0-9ab0-72eb02f3fa9f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382452121574401",
+      "county": "Solano County",
+      "lat": 38.41430555555555,
+      "lon": -121.96222222222222,
+      "date": "2023-07-10",
+      "value": 0.65,
+      "result": "092184a7-bdb4-4041-a473-e50cee964728",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382600121305501",
+      "county": "Sacramento County",
+      "lat": 38.4333444444444,
+      "lon": -121.515202777778,
+      "date": "2022-11-16",
+      "value": 2.3,
+      "result": "0f8334fd-0c8c-41fe-9de9-c570a8346eeb",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382857122000501",
+      "county": "Solano County",
+      "lat": 38.48238888888889,
+      "lon": -122.0015,
+      "date": "2023-07-13",
+      "value": 1.5,
+      "result": "a4d7632b-bb6b-4037-bb35-6ac22aadf93e",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-382911121214301",
+      "county": "Sacramento County",
+      "lat": 38.4861388888889,
+      "lon": -121.363388888889,
+      "date": "2022-11-16",
+      "value": 3.6,
+      "result": "19e65e73-0f33-464b-95ca-626e1e4aad7b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383004121123601",
+      "county": "Sacramento County",
+      "lat": 38.50075,
+      "lon": -121.211305555556,
+      "date": "2022-11-29",
+      "value": 1.8,
+      "result": "df17704c-3ca6-4917-a21e-f40e9547e967",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383136122011201",
+      "county": "Yolo County",
+      "lat": 38.526555555555554,
+      "lon": -122.01994444444445,
+      "date": "2023-05-02",
+      "value": 1.8,
+      "result": "c6e36bc5-78d7-4c0a-97b6-c1fcc42d838a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383146121500601",
+      "county": "Solano County",
+      "lat": 38.52952777777778,
+      "lon": -121.83494444444445,
+      "date": "2023-05-01",
+      "value": 1.5,
+      "result": "842457e9-1a63-4c29-abd0-f7762eaf1635",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383152121330101",
+      "county": "Yolo County",
+      "lat": 38.5311666666667,
+      "lon": -121.550388888889,
+      "date": "2023-06-05",
+      "value": 6.7,
+      "result": "37ba0a36-1357-418e-be20-a5c737a354e0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383323122432101",
+      "county": "Sonoma County",
+      "lat": 38.5566111111111,
+      "lon": -122.72275,
+      "date": "2022-05-18",
+      "value": 13.7,
+      "result": "1784f618-d50a-4432-8675-b0b998f7af84",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383414121502201",
+      "county": "Yolo County",
+      "lat": 38.57066666666667,
+      "lon": -121.83952777777777,
+      "date": "2023-06-08",
+      "value": 2.7,
+      "result": "a2fcf8ef-3433-416d-81a8-e3d0b20981d5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383424121461401",
+      "county": "Yolo County",
+      "lat": 38.57319444444445,
+      "lon": -121.77069444444444,
+      "date": "2023-06-06",
+      "value": 3.7,
+      "result": "ab36a719-c0cf-4a27-b774-9f56b01da1ad",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383613121423001",
+      "county": "Yolo County",
+      "lat": 38.60363888888889,
+      "lon": -121.70822222222222,
+      "date": "2023-06-06",
+      "value": 2.4,
+      "result": "72c42b44-1cf5-4d65-8c69-95ff3b08c021",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383644122411901",
+      "county": "Sonoma County",
+      "lat": 38.6123055555556,
+      "lon": -122.688722222222,
+      "date": "2022-06-06",
+      "value": 9.7,
+      "result": "9849d665-77fb-485b-bfb1-bb21ee557b2a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383656121435301",
+      "county": "Yolo County",
+      "lat": 38.61541666666667,
+      "lon": -121.7315,
+      "date": "2023-06-07",
+      "value": 2.5,
+      "result": "61c7e257-832e-4194-9c9d-c7825531de91",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383900120360001",
+      "county": "El Dorado County",
+      "lat": 38.6573055555556,
+      "lon": -120.604083333333,
+      "date": "2023-08-31",
+      "value": 0.15,
+      "result": "2ff43b71-9fc8-43a1-8d2b-46100d4ba9ed",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-383959122564901",
+      "county": "Sonoma County",
+      "lat": 38.6664722222222,
+      "lon": -122.947138888889,
+      "date": "2022-05-17",
+      "value": 0.11,
+      "result": "c29e76e0-8a42-4f59-9ff1-aa3a32c81b76",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-384024121281301",
+      "county": "Sacramento County",
+      "lat": 38.67325,
+      "lon": -121.470194444444,
+      "date": "2022-11-30",
+      "value": 10.2,
+      "result": "73f6e282-2442-4f1f-931c-be55694432e7",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-384234121134101",
+      "county": "Sacramento County",
+      "lat": 38.7095555555556,
+      "lon": -121.228027777778,
+      "date": "2022-11-30",
+      "value": 4.0,
+      "result": "bcd84c6c-dc65-472d-910d-aaba13b6bfaa",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-384800120050001",
+      "county": "El Dorado County",
+      "lat": 38.8003888888889,
+      "lon": -120.096111111111,
+      "date": "2023-09-12",
+      "value": 0.6,
+      "result": "f1bfb0d8-de77-4101-b906-945208aeda6f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-384814123044001",
+      "county": "Sonoma County",
+      "lat": 38.804,
+      "lon": -123.077777777778,
+      "date": "2022-05-17",
+      "value": 0.49,
+      "result": "ad276e94-e646-490a-89ed-2f61819128d5",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-384946122114901",
+      "county": "Yolo County",
+      "lat": 38.82936111111111,
+      "lon": -122.19688888888889,
+      "date": "2023-05-02",
+      "value": 0.88,
+      "result": "1aec4151-657e-4f39-9dcc-d197e4d355db",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-384949121233501",
+      "county": "Placer County",
+      "lat": 38.830177064704,
+      "lon": -121.394120914075,
+      "date": "2022-11-29",
+      "value": 4.5,
+      "result": "a51a6efa-c9df-4a90-ad08-44ef51ae92cf",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385131120021601",
+      "county": "El Dorado County",
+      "lat": 38.8604722222222,
+      "lon": -120.022527777778,
+      "date": "2023-08-07",
+      "value": 8.4,
+      "result": "383a1743-9a92-4bfd-baf0-2a9dce8eb43c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385200120000001",
+      "county": "El Dorado County",
+      "lat": 38.8759444444444,
+      "lon": -120.000416666667,
+      "date": "2022-06-29",
+      "value": 1.5,
+      "result": "7731b0bc-17a5-4916-9f6d-cc83380ae769",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385238120015101",
+      "county": "El Dorado County",
+      "lat": 38.8765277777778,
+      "lon": -120.031805555556,
+      "date": "2022-06-29",
+      "value": 10.7,
+      "result": "7465f5c3-d7d9-4bec-8c8e-129fe72157aa",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385300121150001",
+      "county": "Placer County",
+      "lat": 38.8860833333333,
+      "lon": -121.265583333333,
+      "date": "2023-09-21",
+      "value": 1.6,
+      "result": "ba333e74-118d-4bc9-aa36-2838f522eefa",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385432121213001",
+      "county": "Placer County",
+      "lat": 38.9084166666667,
+      "lon": -121.359083333333,
+      "date": "2022-12-01",
+      "value": 1.3,
+      "result": "7c4e46a1-00c9-4f34-b4f2-d3f1d948fe7f",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385546121312801",
+      "county": "Sutter County",
+      "lat": 38.92925,
+      "lon": -121.525444444444,
+      "date": "2022-11-17",
+      "value": 3.4,
+      "result": "e8cc1df6-5fa6-492b-8c46-49fe8f2fdf85",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385652122010301",
+      "county": "Colusa County",
+      "lat": 38.94766666666666,
+      "lon": -122.01738888888889,
+      "date": "2023-05-03",
+      "value": 4.0,
+      "result": "1c671004-d503-4473-b822-84bc7aab3b80",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385744121581201",
+      "county": "Colusa County",
+      "lat": 38.96216666666667,
+      "lon": -121.96994444444445,
+      "date": "2023-06-07",
+      "value": 3.0,
+      "result": "dc690c3a-8c0e-41ad-bb57-57bfea24ef1a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-385859122021401",
+      "county": "Colusa County",
+      "lat": 38.98297222222222,
+      "lon": -122.03722222222223,
+      "date": "2023-05-03",
+      "value": 2.0,
+      "result": "00ecb191-5bb1-4bda-a5a6-7e36af462a22",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-390600120090001",
+      "county": "Placer County",
+      "lat": 39.1134722222222,
+      "lon": -120.15775,
+      "date": "2022-07-13",
+      "value": 0.23,
+      "result": "1fb5ba25-f700-4382-aae6-8b4c1d3ce1e4",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-390832122094001",
+      "county": "Colusa County",
+      "lat": 39.14213888888889,
+      "lon": -122.16119444444445,
+      "date": "2023-05-01",
+      "value": 0.7,
+      "result": "89325699-34be-436a-a2c1-58940f419f42",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-391240122000001",
+      "county": "Colusa County",
+      "lat": 39.211111111111116,
+      "lon": -121.99994444444445,
+      "date": "2023-06-05",
+      "value": 2.6,
+      "result": "c11a426b-e670-43ac-a44e-e56725bf0b2c",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-391252122021601",
+      "county": "Colusa County",
+      "lat": 39.21458333333334,
+      "lon": -122.03769444444444,
+      "date": "2023-05-15",
+      "value": 3.1,
+      "result": "21410c36-405c-4919-ba1f-3139c67a19fa",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-391700120070001",
+      "county": "Placer County",
+      "lat": 39.2974166666667,
+      "lon": -120.117722222222,
+      "date": "2022-06-27",
+      "value": 1.4,
+      "result": "1dd7f9b6-67bd-432b-afee-7fb83e3db242",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-391900120100001",
+      "county": "Nevada County",
+      "lat": 39.3254722222222,
+      "lon": -120.176,
+      "date": "2022-06-28",
+      "value": 0.37,
+      "result": "e1e1c92d-62ad-4d57-98e8-eed5df6ed076",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-392200120040001",
+      "county": "Nevada County",
+      "lat": 39.3676944444444,
+      "lon": -120.080222222222,
+      "date": "2022-06-28",
+      "value": 27.5,
+      "result": "fa6e9983-434a-4dcd-a000-09e7da6ea809",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-393100121110001",
+      "county": "Yuba County",
+      "lat": 39.5176388888889,
+      "lon": -121.196611111111,
+      "date": "2023-08-28",
+      "value": 0.94,
+      "result": "3f66295d-93dc-483c-a88a-9f375d342945",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-393102122181701",
+      "county": "Glenn County",
+      "lat": 39.51733333333333,
+      "lon": -122.30477777777777,
+      "date": "2023-05-14",
+      "value": 5.5,
+      "result": "08cde460-cdac-4c49-a381-3b456059ec8a",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-393128122123401",
+      "county": "Glenn County",
+      "lat": 39.524388888888886,
+      "lon": -122.20930555555556,
+      "date": "2023-05-17",
+      "value": 3.4,
+      "result": "3683e820-5746-4e1d-a0be-4be2786c98fc",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-393357122033501",
+      "county": "Glenn County",
+      "lat": 39.56580555555555,
+      "lon": -122.05977777777777,
+      "date": "2023-05-16",
+      "value": 1.6,
+      "result": "3563a5de-3289-4da4-b007-c2c9ec94713b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-393643122115301",
+      "county": "Glenn County",
+      "lat": 39.611916666666666,
+      "lon": -122.19808333333334,
+      "date": "2023-05-15",
+      "value": 0.5,
+      "result": "5823b829-9a37-4a73-bb6f-1f61603ba8ef",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-394338122101201",
+      "county": "Glenn County",
+      "lat": 39.72713888888889,
+      "lon": -122.16991666666667,
+      "date": "2023-04-05",
+      "value": 0.9,
+      "result": "2293c5b7-d449-49c4-90c6-54b96ad6a715",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-394554122140701",
+      "county": "Glenn County",
+      "lat": 39.76511111111111,
+      "lon": -122.23525000000001,
+      "date": "2023-04-06",
+      "value": 0.67,
+      "result": "6de68306-0265-4882-a81f-4ccdaa20ccf0",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-394750122092701",
+      "county": "Glenn County",
+      "lat": 39.79730555555555,
+      "lon": -122.15744444444445,
+      "date": "2023-04-03",
+      "value": 0.23,
+      "result": "a5201d13-df32-4d40-8449-ebe126e87166",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-394800120300001",
+      "county": "Plumas County",
+      "lat": 39.80675,
+      "lon": -120.501972222222,
+      "date": "2023-08-30",
+      "value": 3.1,
+      "result": "afe857dd-71d1-443f-b100-a35e00071a6b",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-394800121350001",
+      "county": "Butte County",
+      "lat": 39.8151944444444,
+      "lon": -121.597638888889,
+      "date": "2023-08-29",
+      "value": 0.63,
+      "result": "1defca34-4d55-42f2-928e-fb625ba2d5a1",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-395113122095201",
+      "county": "Tehama County",
+      "lat": 39.85913888888889,
+      "lon": -122.1643888888889,
+      "date": "2023-04-05",
+      "value": 0.59,
+      "result": "1c113da0-92e6-4cfa-ba1c-c757d0c71856",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-395505122193001",
+      "county": "Tehama County",
+      "lat": 39.918166666666664,
+      "lon": -122.3248611111111,
+      "date": "2023-04-04",
+      "value": 1.1,
+      "result": "0f89bf76-02be-4b9d-b1ef-e5d224ac42e6",
+      "unit": "ug/L"
+    },
+    {
+      "id": "USGS-395720122130301",
+      "county": "Tehama County",
+      "lat": 39.955555555555556,
+      "lon": -122.21741666666667,
+      "date": "2023-04-04",
+      "value": 0.24,
+      "result": "8b93367b-1b5c-4c4e-bb15-94d6b60a0e96",
+      "unit": "ug/L"
+    }
+  ]
+}

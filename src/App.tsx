@@ -16,11 +16,12 @@ export default function App() {
   useEffect(() => {
     const reset = () => {
       if (location.hash.startsWith("#map/")) openMap(false);
+      if (location.hash === "#replay/india") openReplay(true);
     };
     window.addEventListener("hashchange", reset);
     return () => window.removeEventListener("hashchange", reset);
   }, []);
-  const [stations, openReplay] = useState(false);
+  const [stations, openReplay] = useState(location.hash === "#replay/india");
   return (
     <AppShell
       tools={{
