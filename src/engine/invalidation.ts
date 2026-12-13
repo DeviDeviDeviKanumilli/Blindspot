@@ -744,20 +744,22 @@ export function planBatch(
           scope,
         );
       }
-    } else if (ev.verified && verifiedClassification === "indeterminate") {
-      if (prevEv?.verified?.measurement_id !== ev.verified.measurement_id) {
-        addTask(
-          evalResult.taskWrites,
-          existingTasks,
-          sourceId,
-          "stale_test",
-          ev.verified.measurement_id,
-          suspendedCount > 0 ? 1 : 2,
-          suspendedCount,
-          `Measurement cannot establish arsenic at or below ${settings.threshold} µg/L; retest with an adequate reporting limit`,
-          scope,
-        );
-      }
+    } else if (
+      ev.verified &&
+      verifiedClassification === "indeterminate" &&
+      prevEv?.verified?.measurement_id !== ev.verified.measurement_id
+    ) {
+      addTask(
+        evalResult.taskWrites,
+        existingTasks,
+        sourceId,
+        "stale_test",
+        ev.verified.measurement_id,
+        suspendedCount > 0 ? 1 : 2,
+        suspendedCount,
+        `Measurement cannot establish arsenic at or below ${settings.threshold} µg/L; retest with an adequate reporting limit`,
+        scope,
+      );
     } else if (ev.pending) {
       const isNewPending =
         prevEv?.pending?.measurement_id !== ev.pending.measurement_id;
