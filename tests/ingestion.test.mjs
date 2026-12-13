@@ -1,0 +1,177 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateBatch } from "../src/engine/validation.ts";
+import { parseOcrDraft } from "../src/ai/ocrExtractor.ts";
+import { formatSafeCsv, sanitizeCsvCell } from "../src/components/export.ts";
+
+const NOW = Date.parse("2026-12-12T12:00:00Z");
+
+const validRow = {
+  source_id: "001",
+  latitude: "23.78",
+  longitude: "90.62",
+  arsenic: "0.02",
+  unit: "mg/L",
+  collection_date: "2026-10-01",
+};
+
+test("validation rejects invalid coordinates, missing/ambiguous units, negative/censored/overflow values, invalid/future dates, and reserved prefixes", () => {
+  const invalidDeltas = [
+    { latitude: "91" },
+    { latitude: "-91" },
+    { latitude: "" },
+    { longitude: "181" },
+    { longitude: "NaN" },
+    { arsenic: "-1" },
+    { arsenic: "Infinity" },
+    { arsenic: "<1" },
+    { arsenic: "BDL" },
+    { arsenic: "ND" },
+    { arsenic: "1e12" },
+    { unit: "" },
+    { unit: "ppm" },
+    { source_id: "" },
+    { source_id: "DEMO-H1" },
+    { source_id: "BD-1234" },
+    { collection_date: "" },
+    { collection_date: "2024-02-30" },
+    { collection_date: "2026-12-25" }, // future relative to NOW
+  ];
+
+  for (const delta of invalidDeltas) {
+    assert.throws(
+      () => validateBatch([{ ...validRow, ...delta }], { now: NOW }),
+      `Expected rejection for ${JSON.stringify(delta)}`,
+    );
+  }
+
+  assert.throws(() => validateBatch([], { now: NOW }));
+  assert.throws(() => validateBatch([validRow, validRow], { now: NOW }));
+  assert.throws(() =>
+    validateBatch([validRow], { now: NOW, source_type: "invalid_type" }),
+  );
+});
+
+test("unit conversions, scientific notation, namespacing, and pending_review invariant", () => {
+  const batchA = validateBatch(
+    [
+      { ...validRow, arsenic: "1.5e-2", unit: "mg/L" },
+      { ...validRow, source_id: "002", arsenic: "12.5", unit: "ppb" },
+    ],
+    {
+      namespace: "Survey Alpha",
+      country: "Bangladesh",
+      source_type: "monitoring_well",
+      location_precision: "gps_field",
+      now: NOW,
+    },
+  );
+  const batchB = validateBatch([validRow], {
+    namespace: "Survey Beta",
+    country: "India",
+    now: NOW,
+  });
+
+  // Distinct namespaces prevent collisions on external_id "001"
+  assert.equal(batchA.sources[0].source_id, "survey-alpha:001");
+  assert.equal(batchA.sources[0].external_id, "001");
+  assert.equal(batchB.sources[0].source_id, "survey-beta:001");
+  assert.notEqual(batchA.sources[0].source_id, batchB.sources[0].source_id);
+
+  // Unit conversions & metadata preservation
+  assert.equal(batchA.measurements[0].normalized_ug_l, 15);
+  assert.equal(batchA.measurements[0].original_unit, "mg/L");
+  assert.equal(batchA.measurements[1].normalized_ug_l, 12.5);
+  assert.equal(batchA.measurements[1].original_unit, "ppb");
+  assert.equal(batchA.sources[0].source_type, "monitoring_well");
+  assert.equal(batchA.sources[0].country, "Bangladesh");
+  // Never automatically verified
+  for (const m of [...batchA.measurements, ...batchB.measurements]) {
+    assert.equal(m.verification_status, "pending_review");
+  }
+
+  // Deterministic measurement_id on identical re-validation
+  const batchA2 = validateBatch(
+    [
+      { ...validRow, arsenic: "1.5e-2", unit: "mg/L" },
+      { ...validRow, source_id: "002", arsenic: "12.5", unit: "ppb" },
+    ],
+    {
+      namespace: "Survey Alpha",
+      country: "Bangladesh",
+      source_type: "monitoring_well",
+      location_precision: "gps_field",
+      now: NOW,
+    },
+  );
+  assert.equal(
+    batchA.measurements[0].measurement_id,
+    batchA2.measurements[0].measurement_id,
+  );
+});
+
+test("OCR draft parser flags decimal commas, ambiguous units, and missing fields without bypassing review", () => {
+  const clean = parseOcrDraft(
+    "Well ID: TW-42\nLatitude: 23.7812\nLongitude: 90.6215\nArsenic: 14.5 ug/L\nDate: 2026-10-12",
+  );
+  assert.equal(clean.source_id, "TW-42");
+  assert.equal(clean.arsenic, "14.5");
+  assert.equal(clean.unit, "µg/L");
+  assert.equal(clean.collection_date, "2026-10-12");
+  assert.equal(clean.warnings.length, 0);
+
+  const tricky = parseOcrDraft(
+    "Well ID: TW-99\nArsenic: 12,5 mg/L (limit 10 ug/L)\nDate: 2026-10-12",
+  );
+  assert.equal(tricky.arsenic, "12.5");
+  assert.equal(tricky.unit, ""); // ambiguous units must NOT be guessed
+  assert.ok(tricky.warnings.some((w) => /comma/i.test(w)));
+  assert.ok(tricky.warnings.some((w) => /Multiple units/i.test(w)));
+
+  // Even when a clean OCR draft is passed into validateBatch, it remains pending_review
+  const batch = validateBatch(
+    [
+      {
+        source_id: clean.source_id,
+        latitude: clean.latitude,
+        longitude: clean.longitude,
+        arsenic: clean.arsenic,
+        unit: clean.unit,
+        collection_date: clean.collection_date,
+      },
+    ],
+    { now: NOW },
+  );
+  assert.equal(batch.measurements[0].verification_status, "pending_review");
+});
+
+test("CSV export preserves provenance and neutralizes spreadsheet formula injection", () => {
+  const dangerous = [
+    "=CMD|' /C calc'!A0",
+    "+1+1",
+    "-2+3",
+    "@SUM(A1:A10)",
+    "\t=1+1",
+    " =HYPERLINK(\"http://evil\")",
+  ];
+  for (const val of dangerous) {
+    const safe = sanitizeCsvCell(val);
+    assert.ok(
+      typeof safe === "string" && safe.startsWith("'"),
+      `Expected leading apostrophe for ${JSON.stringify(val)}, got ${JSON.stringify(safe)}`,
+    );
+  }
+
+  const csvText = formatSafeCsv([
+    {
+      well_id: "=SUM(A1)",
+      village: "Araihazar",
+      data_scope: "historical",
+      provenance: "Jameel (2021) CC BY 4.0",
+    },
+  ]);
+  assert.ok(csvText.includes("'=SUM(A1)"));
+  assert.ok(!csvText.includes("''=SUM(A1)"));
+  assert.ok(csvText.includes("historical"));
+  assert.ok(csvText.includes("Jameel (2021) CC BY 4.0"));
+});

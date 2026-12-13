@@ -50,6 +50,7 @@ function canonical(value: unknown): string {
   if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     return `{${Object.keys(record)
+      .filter((key) => record[key] !== undefined)
       .sort()
       .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`)
       .join(",")}}`;
@@ -166,11 +167,10 @@ function mergeSourceMetadata(
     (!hasRoutingCoordinates(incoming, incomingIsDemo) &&
       hasRoutingCoordinates(existing, existingIsDemo));
 
-  return {
+  const merged: WaterSource = {
     ...existing,
     ...incoming,
     external_id: incoming.external_id || existing.external_id,
-    namespace: incoming.namespace ?? existing.namespace,
     country:
       !incoming.country || incoming.country === "unknown"
         ? existing.country
@@ -200,9 +200,17 @@ function mergeSourceMetadata(
       incoming.preferred_language === "und"
         ? existing.preferred_language
         : incoming.preferred_language,
-    provenance: incoming.provenance ?? existing.provenance,
-    data_scope: existing.data_scope ?? incoming.data_scope,
   };
+  const ns = incoming.namespace ?? existing.namespace;
+  if (ns !== undefined) merged.namespace = ns;
+  else delete merged.namespace;
+  const prov = incoming.provenance ?? existing.provenance;
+  if (prov !== undefined) merged.provenance = prov;
+  else delete merged.provenance;
+  const scope = existing.data_scope ?? incoming.data_scope;
+  if (scope !== undefined) merged.data_scope = scope;
+  else delete merged.data_scope;
+  return merged;
 }
 
 function appendHistory(

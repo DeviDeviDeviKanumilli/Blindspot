@@ -1,0 +1,375 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { planBatch, planReevaluation } from "../src/engine/invalidation.ts";
+
+const NOW = Date.parse("2026-12-12T12:00:00Z");
+const REVIEWED_AT = "2026-12-12T12:00:00.000Z";
+const baseSettings = { threshold: 10, radius: 100, freshness_days: 365 };
+
+function source(id, overrides = {}) {
+  return {
+    source_id: id,
+    external_id: id,
+    country: "Bangladesh",
+    latitude: 23.78,
+    longitude: 90.62,
+    location_precision: "gps_field",
+    source_type: "drinking_well",
+    ownership: "community",
+    sharing_status: "confirmed",
+    operational_status: "functional",
+    preferred_language: "bn",
+    data_scope: "operational",
+    ...overrides,
+  };
+}
+
+function meas(id, source_id, ugL, overrides = {}) {
+  return {
+    measurement_id: id,
+    source_id,
+    analyte: "arsenic",
+    value: ugL,
+    original_unit: "µg/L",
+    normalized_ug_l: ugL,
+    collection_date: "2026-10-01",
+    method: "lab",
+    verification_status: "verified",
+    dataset_id: "field-2026",
+    data_scope: "operational",
+    ...overrides,
+  };
+}
+
+function plan(id, demandId, candId, measId, overrides = {}) {
+  return {
+    plan_id: id,
+    demand_location_id: demandId,
+    candidate_source_id: candId,
+    supporting_measurement_id: measId,
+    distance_m: 20,
+    access_verified: true,
+    geographical_status: "verified",
+    status: "active",
+    last_reviewed: "2026-10-02T00:00:00.000Z",
+    data_scope: "operational",
+    ...overrides,
+  };
+}
+
+function applyPlanToSnapshot(snapshot, planned) {
+  const srcMap = new Map(snapshot.sources.map((s) => [s.source_id, s]));
+  for (const s of planned.sources) srcMap.set(s.source_id, s);
+  const planMap = new Map(snapshot.plans.map((p) => [p.plan_id, p]));
+  for (const p of planned.plans) planMap.set(p.plan_id, p);
+  const taskMap = new Map(snapshot.tasks.map((t) => [t.task_id, t]));
+  for (const t of planned.tasks) taskMap.set(t.task_id, t);
+  return {
+    sources: [...srcMap.values()],
+    measurements: [...snapshot.measurements, ...planned.measurements],
+    plans: [...planMap.values()],
+    tasks: [...taskMap.values()],
+  };
+}
+
+test("elevated result suspends affected plans, leaves unrelated unchanged, keeps replacements pending, and never silently reactivates", () => {
+  const snapshot = {
+    sources: [
+      source("W-MAIN", { latitude: 23.78, longitude: 90.62 }),
+      source("W-ALT", { latitude: 23.7802, longitude: 90.62 }),
+      source("W-OTHER", { latitude: 23.79, longitude: 90.63 }),
+      source("H1", { latitude: 23.7801, longitude: 90.62 }),
+      source("H2", { latitude: 23.78015, longitude: 90.62 }),
+      source("H3", { latitude: 23.7901, longitude: 90.63 }),
+    ],
+    measurements: [
+      meas("m-main-1", "W-MAIN", 4),
+      meas("m-alt-1", "W-ALT", 3),
+      meas("m-other-1", "W-OTHER", 5),
+    ],
+    plans: [
+      plan("P1", "H1", "W-MAIN", "m-main-1"),
+      plan("P2", "H2", "W-MAIN", "m-main-1"),
+      plan("P3", "H3", "W-OTHER", "m-other-1"),
+    ],
+    tasks: [],
+  };
+
+  const res = planBatch(
+    {
+      sources: [],
+      measurements: [meas("m-main-2", "W-MAIN", 85, { collection_date: "2026-12-01" })],
+    },
+    baseSettings,
+    snapshot,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+
+  assert.deepEqual(res.report.suspended_plan_ids.sort(), ["P1", "P2"]);
+  // Unrelated plan P3 was NOT modified
+  assert.equal(res.plans.some((p) => p.plan_id === "P3"), false);
+  // Replacement candidates exist, are pending, and access_verified is FALSE
+  assert.equal(res.report.replacements.length, 2);
+  for (const rep of res.report.replacements) {
+    assert.equal(rep.status, "pending");
+    assert.equal(rep.access_verified, false);
+    assert.equal(rep.candidate_source_id, "W-ALT");
+  }
+  // Suspended plans preserve history
+  const p1Suspended = res.plans.find((p) => p.plan_id === "P1");
+  assert.equal(p1Suspended.status, "suspended");
+  assert.equal(p1Suspended.previous_supporting_measurement_id, "m-main-1");
+  assert.ok(p1Suspended.status_history.length >= 2);
+
+  // Subsequent lower verified lab test MUST NOT silently reactivate P1 or P2
+  const nextSnap = applyPlanToSnapshot(snapshot, res);
+  const res2 = planBatch(
+    {
+      sources: [],
+      measurements: [meas("m-main-3", "W-MAIN", 3, { collection_date: "2026-12-10" })],
+    },
+    baseSettings,
+    nextSnap,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  assert.equal(res2.plans.some((p) => p.plan_id === "P1" || p.plan_id === "P2"), false);
+});
+
+test("restricted, denied, broken, and monitoring alternatives are excluded and trigger no_alternative task", () => {
+  const snapshot = {
+    sources: [
+      source("W-MAIN", { latitude: 23.78, longitude: 90.62 }),
+      source("W-RESTRICTED", { latitude: 23.7801, longitude: 90.62, ownership: "private_restricted" }),
+      source("W-DENIED", { latitude: 23.7801, longitude: 90.6201, sharing_status: "denied" }),
+      source("W-BROKEN", { latitude: 23.7801, longitude: 90.6202, operational_status: "broken" }),
+      source("W-MON", { latitude: 23.7801, longitude: 90.6203, source_type: "monitoring_well" }),
+      source("H1", { latitude: 23.78005, longitude: 90.62 }),
+    ],
+    measurements: [
+      meas("m-main", "W-MAIN", 4),
+      meas("m-r", "W-RESTRICTED", 2),
+      meas("m-d", "W-DENIED", 2),
+      meas("m-b", "W-BROKEN", 2),
+      meas("m-mon", "W-MON", 2),
+    ],
+    plans: [plan("P1", "H1", "W-MAIN", "m-main")],
+    tasks: [],
+  };
+
+  const res = planBatch(
+    {
+      sources: [],
+      measurements: [meas("m-main-high", "W-MAIN", 70, { collection_date: "2026-12-01" })],
+    },
+    baseSettings,
+    snapshot,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+
+  assert.deepEqual(res.report.suspended_plan_ids, ["P1"]);
+  assert.equal(res.report.replacements.length, 0);
+  assert.ok(res.tasks.some((t) => t.reason === "no_alternative" && t.source_id === "W-MAIN"));
+});
+
+test("missing or approximate demand coordinates suspend plan with unresolved_location task", () => {
+  const snapshot = {
+    sources: [
+      source("W-MAIN", { latitude: 23.78, longitude: 90.62 }),
+      source("W-ALT", { latitude: 23.7801, longitude: 90.62 }),
+      source("H-APPROX", { location_precision: "village_centroid" }),
+      source("H-SYNTH", { location_precision: "fictional" }), // fictional precision on non-demo operational record!
+    ],
+    measurements: [meas("m-main", "W-MAIN", 4), meas("m-alt", "W-ALT", 3)],
+    plans: [
+      plan("P-MISSING", "H-MISSING", "W-MAIN", "m-main"),
+      plan("P-APPROX", "H-APPROX", "W-MAIN", "m-main"),
+      plan("P-SYNTH", "H-SYNTH", "W-MAIN", "m-main"),
+    ],
+    tasks: [],
+  };
+
+  const res = planReevaluation(baseSettings, snapshot, {
+    now: NOW,
+    reviewedAt: REVIEWED_AT,
+  });
+
+  assert.deepEqual(res.report.suspended_plan_ids.sort(), [
+    "P-APPROX",
+    "P-MISSING",
+    "P-SYNTH",
+  ]);
+  assert.equal(res.report.replacements.length, 0);
+  for (const p of res.plans) {
+    assert.equal(p.geographical_status, "unresolved");
+  }
+  assert.equal(
+    res.tasks.filter((t) => t.reason === "unresolved_location").length,
+    3,
+  );
+});
+
+test("changing threshold, freshness policy, time expiration, or source access metadata reevaluates plans", () => {
+  const snapshot = {
+    sources: [
+      source("W-25", { latitude: 23.78, longitude: 90.62 }),
+      source("W-SAFE", { latitude: 23.7801, longitude: 90.62 }),
+      source("H1", { latitude: 23.78005, longitude: 90.62 }),
+    ],
+    measurements: [
+      meas("m-25", "W-25", 25, { collection_date: "2026-10-01" }),
+      meas("m-safe", "W-SAFE", 3, { collection_date: "2026-10-01" }),
+    ],
+    plans: [plan("P1", "H1", "W-25", "m-25")],
+    tasks: [],
+  };
+
+  // At threshold 50 ug/L, P1 remains valid
+  const at50 = planReevaluation(
+    { threshold: 50, radius: 100, freshness_days: 365 },
+    snapshot,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  assert.equal(at50.report.suspended_plan_ids.length, 0);
+
+  // Changing threshold to 10 ug/L immediately suspends P1 and proposes W-SAFE as pending
+  const at10 = planReevaluation(
+    { threshold: 10, radius: 100, freshness_days: 365 },
+    snapshot,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  assert.deepEqual(at10.report.suspended_plan_ids, ["P1"]);
+  assert.equal(at10.report.replacements.length, 1);
+  assert.equal(at10.report.replacements[0].status, "pending");
+
+  // Advancing clock past 365 days expires m-25 even at threshold 50
+  const expired = planReevaluation(
+    { threshold: 50, radius: 100, freshness_days: 365 },
+    snapshot,
+    { now: Date.parse("2027-11-01T00:00:00Z"), reviewedAt: "2027-11-01T00:00:00.000Z" },
+  );
+  assert.deepEqual(expired.report.suspended_plan_ids, ["P1"]);
+  assert.ok(expired.tasks.some((t) => t.reason === "stale_test"));
+
+  // Changing source accessibility metadata (sharing_status -> denied) suspends P1
+  const accessChanged = planBatch(
+    {
+      sources: [source("W-25", { latitude: 23.78, longitude: 90.62, sharing_status: "denied" })],
+      measurements: [],
+    },
+    { threshold: 50, radius: 100, freshness_days: 365 },
+    snapshot,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  assert.deepEqual(accessChanged.report.suspended_plan_ids, ["P1"]);
+  assert.ok(accessChanged.tasks.some((t) => t.reason === "missing_permission"));
+});
+
+test("idempotence, metadata preservation, coordinate conflict rejection, and demo isolation", () => {
+  const existingWell = source("W1", {
+    country: "Bangladesh",
+    ownership: "community",
+    sharing_status: "confirmed",
+    operational_status: "functional",
+    location_precision: "gps_field",
+  });
+  const demoBackup = source("DEMO-BACKUP", {
+    country: "Demo",
+    location_precision: "fictional",
+    data_scope: "demo",
+  });
+  const h1 = source("H1", { latitude: 23.7801, longitude: 90.62 });
+
+  const initial = {
+    sources: [existingWell, demoBackup, h1],
+    measurements: [
+      meas("m-w1", "W1", 4),
+      meas("m-demo", "DEMO-BACKUP", 2, { data_scope: "demo", dataset_id: "demo" }),
+    ],
+    plans: [plan("P1", "H1", "W1", "m-w1")],
+    tasks: [],
+  };
+
+  // Less-complete pending import must NOT erase established metadata
+  const lessComplete = source("W1", {
+    country: "unknown",
+    ownership: "unknown",
+    sharing_status: "unknown",
+    operational_status: "unknown",
+    location_precision: "unknown",
+    preferred_language: "und",
+  });
+  const firstImport = planBatch(
+    {
+      sources: [lessComplete],
+      measurements: [
+        meas("m-upload-1", "W1", 60, {
+          collection_date: "2026-12-01",
+          method: "user_entry",
+          verification_status: "pending_review",
+        }),
+      ],
+    },
+    baseSettings,
+    initial,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  // Existing metadata preserved!
+  assert.equal(firstImport.sources.length, 0);
+  // Pending elevated result conservatively suspends P1, AND does NOT pick DEMO-BACKUP!
+  assert.deepEqual(firstImport.report.suspended_plan_ids, ["P1"]);
+  assert.equal(firstImport.report.replacements.length, 0);
+
+  // Reimporting the identical measurement (even with a different measurement_id!) creates 0 new measurements, plans, or tasks
+  const afterFirst = applyPlanToSnapshot(initial, firstImport);
+  const duplicateImport = planBatch(
+    {
+      sources: [lessComplete],
+      measurements: [
+        meas("m-upload-random-new-id", "W1", 60, {
+          collection_date: "2026-12-01",
+          method: "user_entry",
+          verification_status: "pending_review",
+        }),
+      ],
+    },
+    baseSettings,
+    afterFirst,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  assert.equal(duplicateImport.measurements.length, 0);
+  assert.equal(duplicateImport.plans.length, 0);
+  assert.equal(duplicateImport.tasks.length, 0);
+
+  // Legitimately distinct measurement (new date) IS preserved
+  const distinctImport = planBatch(
+    {
+      sources: [],
+      measurements: [
+        meas("m-upload-2", "W1", 72, {
+          collection_date: "2026-12-05",
+          method: "lab",
+          verification_status: "verified",
+        }),
+      ],
+    },
+    baseSettings,
+    afterFirst,
+    { now: NOW, reviewedAt: REVIEWED_AT },
+  );
+  assert.equal(distinctImport.measurements.length, 1);
+
+  // Divergent coordinates (> 1 m) on existing source_id throws cleanly
+  assert.throws(
+    () =>
+      planBatch(
+        {
+          sources: [source("W1", { latitude: 23.79, longitude: 90.62 })],
+          measurements: [],
+        },
+        baseSettings,
+        afterFirst,
+        { now: NOW },
+      ),
+    /Coordinates differ/,
+  );
+});
