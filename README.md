@@ -15,9 +15,12 @@ npm ci
 npm test                  # Run all automated unit, invalidation, adapter & cross-dataset tests
 npm run dev               # Development server
 npm run build             # TypeScript check + production PWA build (with lazy dataset chunks)
+node scripts/check-release.mjs # Verify that the built files and Workbox precache agree
 npm run preview           # Serve production build locally for offline testing
 node scripts/baseline.mjs # Reproduce canonical cross-dataset benchmarks and timings
 ```
+
+The GitHub verification workflow runs the tests, production build, and precache check using Node 24 and Python 3.12.
 
 For offline verification, run `npm run build` and `npm run preview`, open the preview URL on `localhost` or HTTPS, then check **Workspace settings** for **`Offline ready (app, OCR & datasets cached)`**. Visit once while online to populate the precache, then disable the network and reload. Online, Terrain uses OpenFreeMap and Streets uses OpenStreetMap. The coordinate grid remains available offline or when the tile provider is unavailable.
 
