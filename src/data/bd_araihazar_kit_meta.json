@@ -1,0 +1,24 @@
+{
+  "source_url": "https://doi.org/10.4211/hs.48e779d1aeac49609e3077625092e31b",
+  "citation": "Knappett et al. (2024), Mass fluxes of dissolved arsenic discharging to the Meghna River — Data, HydroShare, Dissolved As Concentration worksheet.",
+  "license": "CC BY 4.0",
+  "sha256": "21bd55801c5300b4395ebf192d496369c80eb6fe36f896fc8d3b4155a909eac8",
+  "raw_rows": 46976,
+  "retained_observations": 46976,
+  "category_counts": {
+    "0": 17792,
+    "10": 2947,
+    "25": 2356,
+    "50": 2568,
+    "100": 8917,
+    "200": 6060,
+    "300": 3748,
+    "500": 2369,
+    "999": 196,
+    "1000": 23
+  },
+  "notes": [
+    "The workbook does not specify individual collection dates.",
+    "As_Result is a historical field-kit category. Categories 0 and 999 lack explicit quantitative interpretations in the workbook."
+  ]
+}

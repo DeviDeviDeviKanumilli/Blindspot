@@ -32,9 +32,9 @@ For offline verification, run `npm run build` and `npm run preview`, open the pr
    - **Field-kit reliability vs lab assay (`HydroShare Dataset 1`, n = 943)**: Confusion matrices, sensitivity/specificity/FNR/FPR/PPV/NPV, and conditional laboratory exceedance probabilities with Wilson 95% confidence intervals.
 5. **Field cards (`#cards`)**: Generate A4 (2-up) or A5 (1-up) printable cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations are explicitly labeled **`Draft · Unreviewed translation`**.
 
-## Unified international dataset registry & reproducibility (13 Validated Datasets, 22 Countries + Global Synthesis)
+## Unified international dataset registry and reproducibility
 
-All 13 datasets share one normalized schema and metadata registry (`src/data/registry.ts`). Heavy datasets (`pk_2724`, `bgs_national`, `bgs_mandari`, `kh_wellmap`, `vn_rrd`, `mx_lagunera`, `gemstat_gw`, `ca_gama`, `usgs_wqp`, `eawag_global`) are dynamically code-split and lazy-loaded on demand while remaining precached for offline PWA use.
+The datasets share one normalized schema and metadata registry (`src/data/registry.ts`). Larger map datasets load on demand and are precached for offline PWA use.
 
 | Dataset | Coverage | Retained records | Method | License / Attribution | Supported modes |
 |---|---|---:|---|---|---|
@@ -42,6 +42,8 @@ All 13 datasets share one normalized schema and metadata registry (`src/data/reg
 | Northern Punjab (`2724-3` xlsx) | Pakistan | 20,575 | Historical field kit (ITS Econo Quick) | CC-BY-SA-4.0 (Mushtaq et al. 2022, EarthChem) | Map, spatial optimization |
 | Mandari Village | Bangladesh | 236 | Historical lab (`DL=30 µg/L`) + Arsenator | BGS/DPHE WC/00/19 acknowledgement | Map, spatial optimization (`50 µg/L` valid; `0` at `10 µg/L`) |
 | BGS National Survey | Bangladesh | 3,534 (61 districts) | Historical lab (`1,105 < DL`) | BGS/DPHE WC/00/19 acknowledgement | Map, district summary (**local optimization disabled**) |
+| BGS Special Study Areas | Bangladesh | 270 mapped wells and one river sample retained in the source CSV | Historical lab (92 well samples below detection limits) | BGS/DPHE WC/00/19 acknowledgement | Map and district summary |
+| BWDB Water-Quality Monitoring Network | Bangladesh | 113 boreholes | Historical lab (18 below detection limits) | BGS/DPHE WC/00/19 acknowledgement | Map and district summary |
 | Cambodia WellMap (2010) | Cambodia | 41,957 (24 provinces) | Mixed UNICEF kits + RDI DWQI (`3,335` centroids flagged) | CC-BY-4.0 (Open Development Cambodia) | Map, province summary (**local switching disabled**) |
 | Vietnam Red River Delta | Vietnam | 512 (16 provinces) | Historical ICP-MS lab (Winkel et al. 2011) | PNAS / Eawag Open Research | Map, province summary (**local switching disabled**) |
 | Comarca Lagunera | Mexico | 116 (Coahuila/Durango) | Lab As + Fluoride monitoring design (`αw` weights) | CC BY 4.0 (Zenodo `23424291`) | Map, water-use summary (**local switching disabled**) |
@@ -49,7 +51,8 @@ All 13 datasets share one normalized schema and metadata registry (`src/data/reg
 | California GAMA & DDW | United States (CA) | 16,669 wells (109,103 tests) | Lab (untreated Municipal/Domestic/Monitoring; censoring preserved) | No Restrictions on Public Use (CA SWRCB) | Map, county summary, temporal crossings (**local switching disabled**) |
 | USGS WQX 3.0 (NWIS) | United States (CA, NV, ME) | 1,997 wells (2,899 tests) | Lab (monitoring/observation wells) | U.S. Gov Public Domain (17 U.S.C. § 105) | Map, county summary, temporal crossings (**local switching disabled**) |
 | Eawag Global Synthesis | Global | 56,190 `1 km²` pixels | 1 km² pixel-averaged compilation | CC0 1.0 Public Domain (Podgorski & Berg 2020) | Map, macro-region summary (**NOT individual wells; switching disabled**) |
-| Araihazar Paired (`Dataset1.csv`) | Bangladesh | 943 pairs | Paired field kit & lab | CC BY 4.0 (Jameel 2021, HydroShare) | Field-kit reliability & held-out lab confirmation (`#replay`) |
+| Araihazar Paired (`Dataset1.csv`) | Bangladesh | 943 pairs | Paired field kit & lab | CC BY 4.0 (Jameel 2021, HydroShare) | Map with field-kit categories and laboratory values, field-kit reliability in Replay |
+| Araihazar extended field-kit survey | Bangladesh | 46,976 readings | Historical field-kit categories | CC BY 4.0 ([Knappett et al. 2024, HydroShare](https://doi.org/10.4211/hs.48e779d1aeac49609e3077625092e31b)) | Map and union summary |
 | CGWB 2024 Monitoring | India | 2,007 pairs | Institutional monitoring stations | Aggregate bundled; CSV loaded locally | Temporal monsoon replay (`#replay` & `#replay/india`) |
 
 ### Preprocessing scripts
@@ -58,6 +61,8 @@ All 13 datasets share one normalized schema and metadata registry (`src/data/reg
 python3 scripts/preprocess_data.py path/to/Dataset2.csv
 python3 scripts/preprocess_pakistan.py path/to/2724-3_ECL_Mushtaq_Well_individual_Dataset_v2.xlsx
 python3 scripts/preprocess_hydroshare_paired.py path/to/Dataset1.csv
+python3 scripts/preprocess_araihazar_kit.py path/to/Well_Water_Arsenic_Concentration.xlsx
+python3 scripts/preprocess_bgs_additional.py path/to/special-study-areas.csv path/to/bwdb-monitoring.csv
 python3 scripts/preprocess_bgs.py path/to/bgs_national.csv path/to/bgs_mandari.csv
 python3 scripts/preprocess_ca_gama.py path/to/ca_gama_ddw_2010_2019_as.csv path/to/ca_gama_program_as.csv
 python3 scripts/preprocess_usgs_wqp.py path/to/wqp_us_2018_2025.csv

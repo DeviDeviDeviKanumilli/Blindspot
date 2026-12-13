@@ -105,8 +105,9 @@ def main() -> None:
     geolocated_count = 0
     by_category: dict[float, list[float]] = collections.defaultdict(list)
     lab_values: list[float] = []
+    mapped = []
 
-    for row in raw_rows:
+    for index, row in enumerate(raw_rows, start=1):
         kit = parse_finite(row.get("Kit category"))
         lab = parse_finite(row.get("Laboratory measured As (ppb)"))
         if kit is None or lab is None or kit < 0.0 or lab < 0.0:
@@ -116,6 +117,7 @@ def main() -> None:
         lon = parse_finite(row.get("Longitude"))
         if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
             geolocated_count += 1
+            mapped.append([index, (row.get("Sample") or str(index)).strip(), lat, lon, kit, lab])
         pairs.append((kit, lab))
         by_category[kit].append(lab)
         lab_values.append(lab)
@@ -183,6 +185,10 @@ def main() -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "hs_paired_validation.json").write_text(
         json.dumps(output, indent=2) + "\n", encoding="utf-8"
+    )
+    (args.output_dir / "hs_paired_points.json").write_text(
+        json.dumps(mapped, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
     )
     print(json.dumps(output, indent=2))
 

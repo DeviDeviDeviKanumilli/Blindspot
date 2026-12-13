@@ -1,8 +1,11 @@
 import type { Batch, Measurement, WaterSource } from "../types/aquifer.ts";
 import bdMeta from "./bd_meta.json";
+import bdKitMeta from "./bd_araihazar_kit_meta.json";
 import pkMeta from "./pk_2724_meta.json";
 import bgsNatMeta from "./bgs_national_meta.json";
 import bgsMandariMeta from "./bgs_mandari_meta.json";
+import bgsSpecialMeta from "./bgs_special_meta.json";
+import bgsBwdbMeta from "./bgs_bwdb_meta.json";
 import hsPaired from "./hs_paired_validation.json";
 import indiaMeta from "./transitions.json";
 import usgsMeta from "./usgs_wqp_meta.json";
@@ -30,9 +33,13 @@ export type AnalysisMode =
 
 export type MapDatasetId =
   | "bd-araihazar"
+  | "bd-araihazar-kit"
+  | "bd-hs-paired"
   | "pk-punjab-2724"
   | "bd-bgs-mandari"
   | "bd-bgs-national"
+  | "bd-bgs-special"
+  | "bd-bgs-bwdb"
   | "kh-wellmap-2010"
   | "vn-rrd-2011"
   | "mx-comarca-lagunera"
@@ -43,8 +50,7 @@ export type MapDatasetId =
 
 export type RegistryDatasetId =
   | MapDatasetId
-  | "in-cgwb-2024"
-  | "bd-hs-paired";
+  | "in-cgwb-2024";
 
 export interface TemporalSummary {
   multiDateWells: number;
@@ -147,6 +153,32 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
     supportedModes: ["map", "spatial_optimization", "regional_summary"],
   },
   {
+    id: "bd-araihazar-kit",
+    name: "Araihazar Extended Field-Kit Survey",
+    shortName: "Araihazar Field Kits (Bangladesh)",
+    country: "Bangladesh",
+    region: "Araihazar and surrounding survey unions",
+    category: "historical_field_kit",
+    categoryLabel: "Historical field-kit categories",
+    provenanceUrl: bdKitMeta.source_url,
+    citation: bdKitMeta.citation,
+    license: bdKitMeta.license,
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+    recordCount: bdKitMeta.retained_observations,
+    method: "field_kit",
+    instrument: "Historical field-kit categories as published in As_Result",
+    availableAnalytes: ["Arsenic field-kit category", "Depth (reported m)"],
+    collectionDatePrecision: "Individual collection dates unavailable",
+    geographicPrecision: "Reported survey coordinates",
+    limitations: [
+      "Reported field-kit categories are screening observations. Categories 0 and 999 have no explicit quantitative interpretation in this workbook and remain indeterminate.",
+      "Repeated IDs and coordinates are possible. Counts describe recorded observations.",
+    ],
+    supportedModes: ["map", "regional_summary"],
+    disabledOptimizationReason: "Historical category-only evidence is for survey review.",
+    regionLabel: "Union",
+  },
+  {
     id: "pk-punjab-2724",
     name: "Northern Punjab, Pakistan (EarthChem 2724)",
     shortName: "Northern Punjab, Pakistan",
@@ -230,6 +262,53 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
     ],
     supportedModes: ["map", "regional_summary"],
     disabledOptimizationReason: bgsNatMeta.spatial_density_assessment.reason,
+    regionLabel: "District",
+  },
+  {
+    id: "bd-bgs-special",
+    name: "Bangladesh Special Study Areas (BGS/DPHE)",
+    shortName: "Bangladesh Special Study Areas",
+    country: "Bangladesh",
+    region: "Chapai Nawabganj, Faridpur and Lakshmipur",
+    category: "regional_monitoring",
+    categoryLabel: "Historical boreholes and dug wells",
+    provenanceUrl: bgsSpecialMeta.source_url,
+    citation: bgsSpecialMeta.citation,
+    license: bgsSpecialMeta.license,
+    recordCount: bgsSpecialMeta.retained_boreholes,
+    method: "lab",
+    instrument: "BGS/DPHE laboratory chemistry, including qualified arsenic results",
+    availableAnalytes: ["Arsenic (µg/L)", "Iron (mg/L)", "Manganese (mg/L)", "Depth (m)"],
+    collectionDatePrecision: "Sample dates as reported",
+    geographicPrecision: "Published study sample coordinates",
+    limitations: [
+      bgsSpecialMeta.survey_note,
+      bgsSpecialMeta.censoring_policy,
+    ],
+    supportedModes: ["map", "regional_summary"],
+    disabledOptimizationReason: "Sampling design does not establish household access or local alternatives.",
+    regionLabel: "District",
+  },
+  {
+    id: "bd-bgs-bwdb",
+    name: "Bangladesh BWDB Water-Quality Monitoring Network (BGS/DPHE)",
+    shortName: "Bangladesh BWDB Monitoring",
+    country: "Bangladesh",
+    region: "Bangladesh water-quality monitoring network",
+    category: "regional_monitoring",
+    categoryLabel: "Historical monitoring boreholes",
+    provenanceUrl: bgsBwdbMeta.source_url,
+    citation: bgsBwdbMeta.citation,
+    license: bgsBwdbMeta.license,
+    recordCount: bgsBwdbMeta.retained_boreholes,
+    method: "lab",
+    instrument: "BGS/DPHE laboratory chemistry, including qualified arsenic results",
+    availableAnalytes: ["Arsenic (µg/L)", "Iron (mg/L)", "Manganese (mg/L)", "Depth (m)"],
+    collectionDatePrecision: "Sample dates as reported",
+    geographicPrecision: "Published monitoring station coordinates",
+    limitations: [bgsBwdbMeta.survey_note, bgsBwdbMeta.censoring_policy],
+    supportedModes: ["map", "regional_summary"],
+    disabledOptimizationReason: "Monitoring boreholes are historical research locations.",
     regionLabel: "District",
   },
   {
@@ -352,9 +431,9 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
       hsPaired.transferability_warning,
       hsPaired.lab_detection_note,
     ],
-    supportedModes: ["kit_calibration"],
+    supportedModes: ["map", "kit_calibration"],
     disabledOptimizationReason:
-      "Paired validation dataset is used for field-kit diagnostic reliability analysis, not spatial well-switching optimization.",
+      "Paired measurements are a historical calibration study.",
   },
   {
     id: "kh-wellmap-2010",
@@ -563,6 +642,91 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
         place: villages[source_id] || "Unrecorded",
       });
     }
+  } else if (id === "bd-hs-paired") {
+    const mod = await import("./hs_paired_points.json");
+    const rows = mod.default as [number, string, number, number, number, number][];
+    for (const [index, sample, lat, lon, kit, lab] of rows) {
+      const source_id = `BD-PAIR-R${index}`;
+      sources.push({
+        source_id,
+        external_id: sample,
+        namespace: "hydroshare-araihazar-paired",
+        country: "Bangladesh",
+        latitude: lat,
+        longitude: lon,
+        location_precision: "reported survey coordinates",
+        source_type: "drinking_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "bn",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-lab`,
+        source_id,
+        analyte: "arsenic",
+        value: lab,
+        original_unit: "ppb",
+        normalized_ug_l: lab,
+        collection_date: "",
+        method: "lab",
+        verification_status: "pending_review",
+        dataset_id: "hydroshare-arai-2021-dataset-1",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      metaById.set(source_id, {
+        place: "Araihazar",
+        sampleName: sample,
+        secondary: `Paired field-kit category ${kit}`,
+      });
+    }
+  } else if (id === "bd-araihazar-kit") {
+    const mod = await import("./bd_araihazar_kit.json");
+    const rows = mod.default as [number, number, number, number, string, string, number | null][];
+    for (const [index, lat, lon, category, union, village, depthM] of rows) {
+      const source_id = `BD-KIT-R${index}`;
+      const indeterminate = category === 0 || category === 999;
+      sources.push({
+        source_id,
+        external_id: String(index),
+        namespace: "hydroshare-araihazar-kit",
+        country: "Bangladesh",
+        latitude: lat,
+        longitude: lon,
+        location_precision: "reported GPS coordinates (historical survey)",
+        source_type: "drinking_well",
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "bn",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      measurements.push({
+        measurement_id: `${source_id}-kit`,
+        source_id,
+        analyte: "arsenic",
+        value: category,
+        original_unit: "µg/L (reported field-kit category)",
+        normalized_ug_l: indeterminate ? Number.NaN : category,
+        censored: indeterminate,
+        qualifier: indeterminate ? `Kit category ${category}` : undefined,
+        collection_date: "",
+        method: "field_kit",
+        verification_status: "pending_review",
+        dataset_id: "hydroshare-araihazar-kit",
+        provenance: descriptor.citation,
+        data_scope: "historical",
+      });
+      metaById.set(source_id, {
+        place: union || "Unrecorded",
+        depth: depthM == null ? undefined : `${depthM} m`,
+        secondary: [village, `Reported kit category ${category}`].filter(Boolean).join(" · "),
+      });
+    }
   } else if (id === "pk-punjab-2724") {
     const mod = await import("./pk_2724.json");
     const rows = mod.default as [
@@ -694,8 +858,31 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
         secondary: parts.join(" · "),
       });
     }
-  } else if (id === "bd-bgs-national") {
-    const mod = await import("./bgs_national.json");
+  } else if (id === "bd-bgs-national" || id === "bd-bgs-special" || id === "bd-bgs-bwdb") {
+    const bgs = {
+      "bd-bgs-national": {
+        load: () => import("./bgs_national.json"),
+        prefix: "BGS",
+        namespace: "bgs-national-1999",
+        precision: "national reconnaissance borehole GPS",
+        dataset: bgsNatMeta.dataset_id,
+      },
+      "bd-bgs-special": {
+        load: () => import("./bgs_special.json"),
+        prefix: "BGS-SP",
+        namespace: "bgs-special-areas",
+        precision: "reported special-study coordinates",
+        dataset: bgsSpecialMeta.dataset_id,
+      },
+      "bd-bgs-bwdb": {
+        load: () => import("./bgs_bwdb.json"),
+        prefix: "BGS-BWDB",
+        namespace: "bgs-bwdb-network",
+        precision: "reported monitoring station coordinates",
+        dataset: bgsBwdbMeta.dataset_id,
+      },
+    }[id];
+    const mod = await bgs.load();
     const rows = mod.default as [
       string,
       number,
@@ -724,17 +911,17 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
       mn,
       qualifier,
     ] of rows) {
-      const source_id = `BGS-${sid}`;
+      const source_id = `${bgs.prefix}-${sid}`;
       const censored = isCens === 1;
       const numericVal = valOrDl ?? Number.NaN;
       sources.push({
         source_id,
         external_id: sid,
-        namespace: "bgs-national-1999",
+        namespace: bgs.namespace,
         country: "Bangladesh",
         latitude: +lat,
         longitude: +lon,
-        location_precision: "national reconnaissance borehole GPS",
+        location_precision: bgs.precision,
         source_type: "monitoring_well",
         ownership: "unknown",
         sharing_status: "unknown",
@@ -753,7 +940,7 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
         collection_date: dateIso,
         method: "lab",
         verification_status: "pending_review",
-        dataset_id: "bgs-dphe-national-2001",
+        dataset_id: bgs.dataset,
         provenance: descriptor.citation,
         data_scope: "historical",
         qualifier: qualifier || (censored ? "<" : "="),
