@@ -428,3 +428,29 @@
     gap: 16px;
   }
 }
+.aqnav .navCompact {
+  display: none;
+}
+.aqnav a[href="#replay/queue"]:not([aria-current]) svg {
+  color: #ae5824;
+}
+.aqnav a[href="#replay/calibration"]:not([aria-current]) svg {
+  color: #087d89;
+}
+.rv-sectionHead h1 {
+  font:
+    750 26px/1.2 Manrope,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+@media screen and (max-width: 759px) {
+  .aqnav .navFull {
+    display: none;
+  }
+  .aqnav .navCompact {
+    display: inline;
+  }
+  .aqnav a {
+    font-size: clamp(9px, 2.55vw, 11px);
+  }
+}

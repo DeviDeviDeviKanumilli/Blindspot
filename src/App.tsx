@@ -189,8 +189,9 @@ export default function App() {
             set={setBudget}
           />
         ),
-        replay: (
+        replay: (section) => (
           <Replay
+            section={section}
             settings={settings}
             update={(next) => {
               void updateSettings(next);

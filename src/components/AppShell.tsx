@@ -5,6 +5,8 @@ import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   ClipboardCheck,
+  ListChecks,
+  FlaskConical,
   ChartNoAxesColumn,
   FileUp,
   Globe2 as MapIcon,
@@ -27,6 +29,8 @@ const labels = {
   map: "Explore",
   ingest: "Import",
   replay: "Field review",
+  queue: "Verification",
+  calibration: "Kit accuracy",
   overview: "Dashboard",
   cards: "Field cards",
 };
@@ -34,10 +38,22 @@ const icons = [
   MapIcon,
   FileUp,
   ClipboardCheck,
+  ListChecks,
+  FlaskConical,
   ChartNoAxesColumn,
   PanelsTopLeft,
 ];
-type Page = keyof typeof labels;
+type Review = "replay" | "queue" | "calibration";
+type Page = Exclude<keyof typeof labels, "queue" | "calibration">;
+const compact = {
+  map: "Explore",
+  ingest: "Import",
+  replay: "Review",
+  queue: "Queue",
+  calibration: "Kit",
+  overview: "Stats",
+  cards: "Cards",
+};
 
 async function checkOfflineCacheReady(): Promise<{
   status: OfflineCacheStatus;
@@ -83,7 +99,9 @@ export default function AppShell({
   policyNotice,
   onDismissNotice,
 }: {
-  pages: Record<Page, ReactNode>;
+  pages: Record<Exclude<Page, "replay">, ReactNode> & {
+    replay: (section: Review) => ReactNode;
+  };
   settings: Settings;
   set: (s: Settings) => void;
   policyNotice?: string;
@@ -143,9 +161,7 @@ export default function AppShell({
   }, [policy]);
   useEffect(() => {
     showPolicy(false);
-    const section = hash.match(
-      /^#replay\/(queue|calibration|top-villages)$/,
-    )?.[1];
+    const section = hash.match(/^#replay\/(top-villages)$/)?.[1];
     if (section)
       requestAnimationFrame(() =>
         document.getElementById(section)?.scrollIntoView(),
@@ -154,12 +170,20 @@ export default function AppShell({
 
   if (!hash || hash === "#home") return <Landing />;
   const route = hash.slice(1).split("/")[0];
+  const section: Review =
+    hash === "#replay/queue" || route === "queue"
+      ? "queue"
+      : hash === "#replay/calibration" || route === "calibration"
+        ? "calibration"
+        : "replay";
   const page: Page =
     hash === "#replay/overview" || hash === "#replay/trends"
       ? "overview"
-      : Object.hasOwn(labels, route)
-        ? (route as Page)
-        : "map";
+      : section !== "replay"
+        ? "replay"
+        : Object.hasOwn(labels, route)
+          ? (route as Page)
+          : "map";
   const count = workspace.plans.filter((p) => p.status === "suspended").length;
 
   const missingCount =
@@ -187,11 +211,21 @@ export default function AppShell({
             return (
               <a
                 key={k}
-                aria-current={page === k ? "page" : undefined}
-                href={k === "overview" ? "#replay/overview" : "#" + k}
+                aria-label={labels[k]}
+                aria-current={
+                  (page === "replay" ? section : page) === k
+                    ? "page"
+                    : undefined
+                }
+                href={
+                  ["overview", "queue", "calibration"].includes(k)
+                    ? "#replay/" + k
+                    : "#" + k
+                }
               >
                 <Icon />
-                {labels[k]}
+                <span className="navFull">{labels[k]}</span>
+                <span className="navCompact">{compact[k]}</span>
                 {k === "replay" && count > 0 && (
                   <b title="Suspended plans">{count}</b>
                 )}
@@ -316,7 +350,7 @@ export default function AppShell({
           <div key={k} hidden={page !== k || (k === "map" && hash === "#map")}>
             {(page === k || k === "map" || k === "ingest" || k === "replay") &&
               (k !== "map" || hash !== "#map") &&
-              pages[k]}
+              (k === "replay" ? pages.replay(section) : pages[k])}
           </div>
         ))}
       </main>
