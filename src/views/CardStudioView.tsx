@@ -188,7 +188,7 @@ export default function Cards({ settings }: { settings: Settings }) {
   const [error, setError] = useState("");
   const [page, setPage] = useState(0);
   const [focusId, setFocusId] = useState("");
-  const [pane, setPane] = useState<"records" | "preview">("records");
+  const [pane, setPane] = useState<"records" | "preview">("preview");
   const [paper, setPaper] = useState<"A4" | "Letter" | "A5">("A4");
   const [lang, setLang] = useState("English");
   const [target, setTarget] = useState("es");
@@ -403,7 +403,7 @@ export default function Cards({ settings }: { settings: Settings }) {
             <p>
               {dataset === "demo"
                 ? "Demonstration samples are fictional and stay out of real exports."
-                : "Prepare records from a bundled survey, a local import, or a saved inspection plan."}
+                : "Prepare, preview and export cards for field visits."}
             </p>
           </div>
         </div>
@@ -756,18 +756,58 @@ export default function Cards({ settings }: { settings: Settings }) {
                   <option value="Letter">US Letter · two per sheet</option>
                 </select>
               </label>
+              <div className="cardActions">
+                <select
+                  aria-label="Export format"
+                  value={format}
+                  onChange={(e) => chooseFormat(e.target.value)}
+                >
+                  <option value="pdf">PDF batch</option>
+                  <option value="one">PDF preview card</option>
+                  <option value="print">Print batch</option>
+                  <option value="csv">CSV selection</option>
+                </select>
+                <button
+                  className="solid"
+                  disabled={
+                    busy ||
+                    draftLang ||
+                    (format === "one" ? !focus : !printCards.length)
+                  }
+                  onClick={() =>
+                    format === "csv"
+                      ? exportCsv()
+                      : format === "print"
+                        ? window.print()
+                        : format === "one" && focus
+                          ? savePdf([focus], "field-card-" + focus.id + ".pdf")
+                          : savePdf(
+                              printCards,
+                              "field-cards-" +
+                                dataset +
+                                "-" +
+                                (batchIndex + 1) +
+                                ".pdf",
+                            )
+                  }
+                >
+                  Export
+                </button>
+              </div>
             </div>
-            {focus ? (
-              <CardFace
-                card={focus}
-                threshold={settings.threshold}
-                labels={labels}
-                draft={draftLang}
-                lang={cardLang}
-              />
-            ) : (
-              <p className="cardNote">Select a record to preview its card.</p>
-            )}
+            <div className="cardStage">
+              {focus ? (
+                <CardFace
+                  card={focus}
+                  threshold={settings.threshold}
+                  labels={labels}
+                  draft={draftLang}
+                  lang={cardLang}
+                />
+              ) : (
+                <p className="cardNote">Select a record to preview its card.</p>
+              )}
+            </div>
             {partCount > 1 && (
               <label className="batchPicker">
                 Print / PDF batch
@@ -785,56 +825,22 @@ export default function Cards({ settings }: { settings: Settings }) {
                 </select>
               </label>
             )}
-            <p>
-              {selectedCards.length} cards ·{" "}
-              {Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))}{" "}
-              estimated pages · {paper}
-            </p>
+            <div className="cardFoot">
+              <p>
+                {selectedCards.length} cards ·{" "}
+                {Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))}{" "}
+                estimated pages · {paper}
+              </p>
+              <a href="#ingest">
+                Import retest readings <span aria-hidden>↗</span>
+              </a>
+            </div>
             {draftLang && (
               <p className="evidenceNote">
                 Preview only. Native-speaker review is required before
                 distribution.
               </p>
             )}
-            <div className="cardActions">
-              <select
-                aria-label="Export format"
-                value={format}
-                onChange={(e) => chooseFormat(e.target.value)}
-              >
-                <option value="pdf">PDF batch</option>
-                <option value="one">PDF preview card</option>
-                <option value="print">Print batch</option>
-                <option value="csv">CSV selection</option>
-              </select>
-              <button
-                className="solid"
-                disabled={
-                  busy ||
-                  draftLang ||
-                  (format === "one" ? !focus : !printCards.length)
-                }
-                onClick={() =>
-                  format === "csv"
-                    ? exportCsv()
-                    : format === "print"
-                      ? window.print()
-                      : format === "one" && focus
-                        ? savePdf([focus], "field-card-" + focus.id + ".pdf")
-                        : savePdf(
-                            printCards,
-                            "field-cards-" +
-                              dataset +
-                              "-" +
-                              (batchIndex + 1) +
-                              ".pdf",
-                          )
-                }
-              >
-                Export
-              </button>
-              <a href="#ingest">Import retest readings →</a>
-            </div>
             {partCount > 1 && (
               <p className="cardNote">
                 Print and PDF use the batch above. CSV includes all selected

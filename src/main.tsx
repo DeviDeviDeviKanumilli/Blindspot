@@ -4,5 +4,6 @@ import "./style.css";
 import "./operations.css";
 import "./workspace.css";
 import "./shell.css";
-createRoot(document.getElementById("root")!).render(<App />);
 import "./field.css";
+import "./polish.css";
+createRoot(document.getElementById("root")!).render(<App />);

@@ -5,15 +5,14 @@ import {
   ChevronDown,
   Download,
   FileUp,
+  ListChecks,
+  Beaker,
   Play,
   Printer,
   RotateCcw,
   Search,
 } from "lucide-react";
 import hsPaired from "../data/hs_paired_validation.json";
-import caGamaMeta from "../data/ca_gama_meta.json";
-import usgsMeta from "../data/usgs_wqp_meta.json";
-import gemstatMeta from "../data/gemstat_gw_meta.json";
 import { useEffect, useMemo, useState } from "react";
 import type { Settings, VerificationTask } from "../types/aquifer";
 import { useWorkspace } from "../data/workspace";
@@ -266,7 +265,6 @@ export default function Replay({
   }
   const queue = local.tasks.filter((t) => isDemo(t) === demoMode);
   const openTasks = queue.filter((t) => t.status === "open");
-  const highPriority = openTasks.filter((t) => t.priority <= 1).length;
   const undone = queue.find(
     (t) => t.task_id === undo && t.status === "completed",
   );
@@ -276,15 +274,22 @@ export default function Replay({
       (t) =>
         (scope === "all" || t.status === scope) &&
         t.source_id.toLowerCase().includes(term.toLowerCase().trim()),
-    )
-    .sort(
-      (a, b) =>
-        a.source_id.localeCompare(b.source_id) || a.priority - b.priority,
     );
 
-  const groups = new Map<string, number>();
-  for (const t of tasks)
-    groups.set(t.source_id, (groups.get(t.source_id) || 0) + 1);
+  const groups = new Map<string, { count: number; priority: number }>();
+  for (const task of tasks) {
+    const prior = groups.get(task.source_id);
+    groups.set(task.source_id, {
+      count: (prior?.count ?? 0) + 1,
+      priority: Math.min(prior?.priority ?? task.priority, task.priority),
+    });
+  }
+  tasks.sort(
+    (a, b) =>
+      groups.get(a.source_id)!.priority - groups.get(b.source_id)!.priority ||
+      a.source_id.localeCompare(b.source_id) ||
+      a.priority - b.priority,
+  );
   const sourcesById = useMemo(
     () => new Map(local.sources.map((r) => [r.source_id, r])),
     [local.sources],
@@ -315,35 +320,6 @@ export default function Replay({
     count: threshold === 50 ? row.lab_gt_50_count : row.lab_gt_10_count,
   }));
 
-  const crossings = [
-    {
-      name: "California GAMA municipal",
-      kind: "Untreated public-supply wells",
-      crossed:
-        caGamaMeta.temporal_crossings_municipal[threshold === 50 ? "50" : "10"]
-          .any_consecutive,
-      of: caGamaMeta.multi_date_municipal_wells,
-      href: "#map/us-ca-gama",
-    },
-    {
-      name: "UNEP GEMStat",
-      kind: `Groundwater stations · ${gemstatMeta.country_count} countries`,
-      crossed:
-        gemstatMeta.temporal_crossings[threshold === 50 ? "50" : "10"]
-          .any_consecutive,
-      of: gemstatMeta.multi_date_stations,
-      href: "#map/global-gemstat-gw",
-    },
-    {
-      name: "USGS WQX 3.0",
-      kind: "Monitoring wells · 2018–2025",
-      crossed:
-        usgsMeta.temporal_crossings[threshold === 50 ? "50" : "10"]
-          .any_consecutive,
-      of: usgsMeta.multi_date_wells,
-      href: "#map/us-usgs-wqp",
-    },
-  ];
   async function recordDemoReading(value: number) {
     const m = (
       await db.measurements.where("source_id").equals(demo).toArray()
@@ -420,10 +396,21 @@ export default function Replay({
     high = chosen?.above ?? exceeding,
     extreme = chosen?.severe ?? severe;
   const bands = { below: total - high, above: high - extreme, severe: extreme };
-  const totalCrossings = crossings.reduce((s, c) => s + c.crossed, 0);
-  const totalRepeat = crossings.reduce((s, c) => s + c.of, 0);
   const share = total ? high / total : 0;
-  const mostlyUnsafe = regions.filter((r) => r.n >= 5 && r.share > 0.5).length;
+
+  const demoEvidenceTask = demoMode
+    ? queue.find(
+        (t) => t.source_id === demo && t.reason === "threshold_exceeded",
+      )
+    : undefined;
+  const demoTaskReading = demoEvidenceTask
+    ? latestReading(demoEvidenceTask)
+    : undefined;
+  const demoSuspended = demoMode
+    ? local.plans.filter(
+        (p) => p.data_scope === "demo" && p.status === "suspended",
+      ).length
+    : 0;
 
   const thresholdControl = (
     <div className="rv-threshold">
@@ -446,34 +433,22 @@ export default function Replay({
     </div>
   );
   return (
-    <div className="rv">
+    <div className="rv" data-review={section}>
       {section === "replay" && (
         <>
           <div className="rv-title">
             <div>
               <h1>Field review</h1>
-              <p>
-                Araihazar, Bangladesh · Historical survey · Test dates
-                unavailable
-              </p>
+              <p>Araihazar, Bangladesh · Historical laboratory survey</p>
             </div>
             <div className="rv-titleSide">
               {thresholdControl}
-              <a className="rv-btn secondary" href="#ingest">
-                <FileUp size={16} aria-hidden />
-                Import readings
+              <a className="rv-btn secondary" href="#map/bd-araihazar/plan">
+                Plan inspections <ArrowRight size={16} aria-hidden />
               </a>
             </div>
           </div>
 
-          <div className="flow">
-            <a href="#map/bd-araihazar/plan">Plan inspections →</a>
-            <a href="#replay/queue">Review checks · {openTasks.length}</a>
-            <strong>
-              {focus || "All villages"} · {high.toLocaleString()} of{" "}
-              {total.toLocaleString()} above {threshold} µg/L ({pct(share)})
-            </strong>
-          </div>
           <section className="rv-aerial" aria-label="Geographic risk">
             <div className="rv-aerialMap">
               <RiskMap
@@ -656,109 +631,81 @@ export default function Replay({
               </div>
             </aside>
           </section>
-
-          <section className="rv-readout" aria-label="Summary">
-            <a className="rv-read" href="#replay/queue">
-              <span className="rv-readLabel">Open field checks</span>
-              <strong>{openTasks.length}</strong>
-              <span className="rv-readSub">
-                {openTasks.length
-                  ? `${highPriority} high priority`
-                  : "Nothing waiting"}
-                <ArrowRight size={14} aria-hidden />
-              </span>
-            </a>
-            <a className="rv-read" href="#replay/calibration">
-              <span className="rv-readLabel">Field-kit sensitivity</span>
-              <strong>{pct(strict.sensitivity)}</strong>
-              <span className="rv-readSub">
-                {strict.fn} unsafe wells missed of {strict.tp + strict.fn}
-              </span>
-            </a>
-            <a className="rv-read" href="#replay/top-villages">
-              <span className="rv-readLabel">Majority above threshold</span>
-              <strong className="hot">{mostlyUnsafe}</strong>
-              <span className="rv-readSub">
-                villages with over half of wells above {threshold} µg/L
-              </span>
-            </a>
-            <a className="rv-read" href="#replay/overview">
-              <span className="rv-readLabel">Threshold crossings</span>
-              <strong>{totalCrossings.toLocaleString()}</strong>
-              <span className="rv-readSub">
-                of {totalRepeat.toLocaleString()} repeat-tested sites,{" "}
-                {crossings.length} networks
-              </span>
-            </a>
-          </section>
         </>
       )}
       {section === "queue" && (
         <section className="rv-section" id="queue">
           <div className="rv-sectionHead">
             <div>
-              <h1>Field verification queue</h1>
+              <h1>Verification</h1>
               <p>
-                {openTasks.length} open · {queue.length - openTasks.length}{" "}
-                visited · saved on this device only
+                {queue.length
+                  ? `${openTasks.length} open · ${queue.length - openTasks.length} visited`
+                  : "Review changes that need a field check."}
               </p>
             </div>
-            <div className="rv-tools">
-              <div
-                className="rv-segmented"
-                role="group"
-                aria-label="Task status"
-              >
-                {(["open", "completed", "all"] as const).map((s) => (
-                  <button
-                    key={s}
-                    aria-pressed={scope === s}
-                    onClick={() => filter(s)}
-                  >
-                    {s === "all" ? "All" : s === "open" ? "Open" : "Visited"} ·{" "}
-                    {queue.filter((t) => s === "all" || t.status === s).length}
-                  </button>
-                ))}
+            {queue.length > 0 && (
+              <div className="rv-tools">
+                <div
+                  className="rv-segmented"
+                  role="group"
+                  aria-label="Task status"
+                >
+                  {(["open", "completed", "all"] as const).map((s) => (
+                    <button
+                      key={s}
+                      aria-pressed={scope === s}
+                      onClick={() => filter(s)}
+                    >
+                      {s === "all" ? "All" : s === "open" ? "Open" : "Visited"}{" "}
+                      ·{" "}
+                      {
+                        queue.filter((t) => s === "all" || t.status === s)
+                          .length
+                      }
+                    </button>
+                  ))}
+                </div>
+                <label className="rv-search">
+                  <Search size={15} aria-hidden />
+                  <input
+                    aria-label="Find task"
+                    placeholder="Find well ID"
+                    value={term}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                </label>
+                <button
+                  className="rv-btn secondary"
+                  disabled={!tasks.length}
+                  onClick={() =>
+                    csv(
+                      "fieldwork-queue",
+                      tasks.map((t) => ({
+                        ...t,
+                        visits: t.visits
+                          ?.map((v) => v.at + " " + v.action + " " + v.note)
+                          .join(" | "),
+                        data_scope:
+                          t.data_scope ?? (isDemo(t) ? "demo" : "operational"),
+                        note: "Task completion tracks follow-up only and does not certify drinking-water safety",
+                      })),
+                    )
+                  }
+                >
+                  <Download size={16} aria-hidden />
+                  Export
+                </button>
+                <button
+                  className="rv-btn secondary"
+                  disabled={!tasks.length}
+                  onClick={() => window.print()}
+                >
+                  <Printer size={16} aria-hidden />
+                  Print
+                </button>
               </div>
-              <label className="rv-search">
-                <Search size={15} aria-hidden />
-                <input
-                  aria-label="Find task"
-                  placeholder="Find well ID"
-                  value={term}
-                  onChange={(e) => search(e.target.value)}
-                />
-              </label>
-              <button
-                className="rv-btn secondary"
-                disabled={!tasks.length}
-                onClick={() =>
-                  csv(
-                    "fieldwork-queue",
-                    tasks.map((t) => ({
-                      ...t,
-                      visits: t.visits
-                        ?.map((v) => v.at + " " + v.action + " " + v.note)
-                        .join(" | "),
-                      data_scope:
-                        t.data_scope ?? (isDemo(t) ? "demo" : "operational"),
-                      note: "Task completion tracks follow-up only and does not certify drinking-water safety",
-                    })),
-                  )
-                }
-              >
-                <Download size={16} aria-hidden />
-                Export
-              </button>
-              <button
-                className="rv-btn secondary"
-                disabled={!tasks.length}
-                onClick={() => window.print()}
-              >
-                <Printer size={16} aria-hidden />
-                Print
-              </button>
-            </div>
+            )}
           </div>
 
           <div className="queueModes">
@@ -774,32 +721,48 @@ export default function Replay({
             >
               Fictional demo
             </a>
-            <select
-              aria-label="Task priority"
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-            >
-              <option value="all">All priorities</option>
-              {Array.from(
-                new Set(queue.map((t) => priorityLabel(t.priority))),
-              ).map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            {queue.length > 0 && (
+              <select
+                aria-label="Task priority"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
+                <option value="all">All priorities</option>
+                {Array.from(
+                  new Set(queue.map((t) => priorityLabel(t.priority))),
+                ).map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            )}
           </div>
           {demoMode && queue.length > 0 && (
-            <p className="finding">
-              Fictional households ·{" "}
-              {
-                local.plans.filter(
-                  (p) => p.data_scope === "demo" && p.status === "suspended",
-                ).length
-              }{" "}
-              plans suspended ·{" "}
-              {queue.filter((t) => t.reason === "missing_permission").length}{" "}
-              access checks.{" "}
-              <a href="#replay/overview">See plan history in Overview</a>
-            </p>
+            <ol
+              className="queueOutcome"
+              aria-label="Fictional scenario outcomes"
+            >
+              <li>
+                <span>New evidence</span>
+                <b>
+                  {demoTaskReading == null
+                    ? "Community-well retest"
+                    : `${demoTaskReading} µg/L`}
+                </b>
+                <small>Fictional community well</small>
+              </li>
+              <li>
+                <span>Affected plans</span>
+                <b>{demoSuspended} suspended</b>
+                <small>Household plans using the well</small>
+              </li>
+              <li>
+                <span>Follow-up</span>
+                <b>{openTasks.length} open checks</b>
+                <a href="#replay/overview">
+                  View plan history <ArrowRight size={13} aria-hidden />
+                </a>
+              </li>
+            </ol>
           )}
           {undone && (
             <div className="visitNotice" role="status">
@@ -810,58 +773,50 @@ export default function Replay({
           {error && <p role="alert">{error}</p>}
           <div className="rv-panel">
             {!queue.length ? (
-              <div className="rv-empty">
+              <div className="rv-empty verifyEmpty">
+                <div className="verifyGlyph">
+                  {demoMode ? (
+                    <Beaker size={23} strokeWidth={1.6} aria-hidden />
+                  ) : (
+                    <ListChecks size={23} strokeWidth={1.6} aria-hidden />
+                  )}
+                </div>
                 <div className="rv-emptyCopy">
-                  <h3>No field checks yet</h3>
+                  <h2>
+                    {demoMode
+                      ? "Run a fictional retest"
+                      : "No field checks yet"}
+                  </h2>
                   <p>
-                    A check is queued when an imported reading crosses the
-                    threshold, evidence goes stale, or a household plan loses
-                    the well it depends on.
+                    {demoMode
+                      ? "See how a new arsenic reading can suspend household plans and create follow-up tasks. The scenario stays separate from live checks."
+                      : "Checks appear when new readings or stale evidence affect a plan."}
                   </p>
                   <div className="rv-emptyActions">
-                    <a className="rv-btn primary" href="#ingest">
-                      <FileUp size={16} aria-hidden />
-                      Import readings
-                    </a>
-                    {demoMode && (
+                    {demoMode ? (
                       <button
-                        className="rv-btn secondary"
+                        className="rv-btn primary"
                         disabled={busy}
                         onClick={runDemo}
                       >
-                        <Play size={15} aria-hidden />
-                        {busy ? "Loading demo…" : "Run the demo scenario"}
+                        <Play size={15} aria-hidden />{" "}
+                        {busy ? "Running scenario…" : "Run scenario"}
                       </button>
+                    ) : (
+                      <>
+                        <a className="rv-btn primary" href="#ingest">
+                          <FileUp size={16} aria-hidden /> Import readings
+                        </a>
+                        <a
+                          className="rv-btn secondary"
+                          href="#replay/queue-demo"
+                        >
+                          Try the demo <ArrowRight size={15} aria-hidden />
+                        </a>
+                      </>
                     )}
                   </div>
-                  {demoMode && (
-                    <small>
-                      The demo records an 85 µg/L test on a fictional DEMO-
-                      well, kept apart from real imports.
-                    </small>
-                  )}
                 </div>
-                {demoMode && (
-                  <ol
-                    className="rv-emptySteps"
-                    aria-label="How checks are created"
-                  >
-                    <li>
-                      <b>New reading</b>
-                      <span>85 µg/L on a community well</span>
-                    </li>
-                    <li>
-                      <b>Plans suspended</b>
-                      <span>3 households lose their safe source</span>
-                    </li>
-                    <li>
-                      <b>Checks queued</b>
-                      <span>
-                        confirm the reading, verify access to a replacement
-                      </span>
-                    </li>
-                  </ol>
-                )}
               </div>
             ) : !tasks.length ? (
               <div className="rv-empty compact">
@@ -905,20 +860,24 @@ export default function Replay({
                             </span>
                           </td>
                           <td>
-                            {tasks[i - 1]?.source_id !== t.source_id ? (
-                              <span className="rv-well">
-                                {t.source_id} · {groups.get(t.source_id)} checks
-                              </span>
-                            ) : (
-                              <small>↳ {t.source_id}</small>
-                            )}
-                            {station && (
-                              <small>
-                                {station.latitude.toFixed(4)},{" "}
-                                {station.longitude.toFixed(4)}
-                              </small>
-                            )}
-                            {isDemo(t) && <span className="rv-tag">Demo</span>}
+                            <div className="verificationWell">
+                              <span className="rv-well">{t.source_id}</span>
+                              {tasks[i - 1]?.source_id !== t.source_id && (
+                                <small>
+                                  {station &&
+                                    `${station.latitude.toFixed(4)}, ${station.longitude.toFixed(4)}`}
+                                  {(groups.get(t.source_id)?.count ?? 0) >
+                                    1 && (
+                                    <span>
+                                      {groups.get(t.source_id)?.count} checks
+                                    </span>
+                                  )}
+                                  {isDemo(t) && (
+                                    <span className="rv-tag">Demo</span>
+                                  )}
+                                </small>
+                              )}
+                            </div>
                           </td>
                           <td className="rv-reason">
                             <span>{reasonText(t.reason)}</span>
@@ -1049,7 +1008,7 @@ export default function Replay({
               </div>
             )}
           </div>
-          <p className="rv-footnote">
+          <p className="rv-qualification rv-footnote">
             Marking a well visited records the follow-up only. It never
             certifies the water as safe to drink.
           </p>
@@ -1060,11 +1019,10 @@ export default function Replay({
         <section className="rv-section" id="calibration">
           <div className="rv-sectionHead">
             <div>
-              <h1>Field kit accuracy</h1>
+              <h1>Kit accuracy</h1>
               <p>
-                {hsPaired.valid_pairs} Araihazar wells tested with both the kit
-                and a laboratory · kit &gt; {threshold} vs lab &gt; {threshold}{" "}
-                µg/L
+                {hsPaired.valid_pairs.toLocaleString()} paired field-kit and
+                laboratory results from Araihazar.
               </p>
             </div>
             <div className="rv-tools">
@@ -1095,34 +1053,36 @@ export default function Replay({
               </button>
             </div>
           </div>
-          <div className="compareKit">
-            {([10, 50] as const).map((n) => {
-              const bin = hsPaired.by_kit_category.find(
-                (b) => b.kit_ug_l === n,
-              )!;
-              const st = hsPaired.thresholds[n === 10 ? "10" : "50"];
-              return (
-                <div key={n} data-active={n === threshold}>
-                  <b>{n} µg/L kit reading</b>
-                  <h2>
-                    {n === 10 ? bin.lab_gt_10_count : bin.lab_gt_50_count} of{" "}
-                    {bin.n} above {n} in the lab
-                  </h2>
-                  <p>
-                    {st.fn} missed overall · {st.tp} true positives · {st.fp}{" "}
-                    false positives · {st.tn} true negatives
-                  </p>
-                </div>
-              );
-            })}
-          </div>
           <div className="rv-kit">
+            <div className="rv-kitChart">
+              <h3>Lab results above {threshold} µg/L by kit reading</h3>
+              <CalibrationChart bins={bins} threshold={threshold} />
+              <div className="rv-notes">
+                <p>
+                  <ArrowRight size={16} aria-hidden />
+                  <span>
+                    <b>Retest readings at the boundary.</b> Including exactly{" "}
+                    {threshold} µg/L raises sensitivity to{" "}
+                    {pct(inclusive.sensitivity)} and reduces missed exceedances
+                    from {strict.fn} to {inclusive.fn}. Specificity is{" "}
+                    {pct(inclusive.specificity)}.
+                  </span>
+                </p>
+                <p className="warn">
+                  <AlertTriangle size={16} aria-hidden />
+                  <span>
+                    These rates apply to this kit and Araihazar survey. Other
+                    kits and regions need paired lab validation.
+                  </span>
+                </p>
+              </div>
+            </div>
             <dl className="rv-kitStats">
               <div>
                 <dt>Sensitivity</dt>
                 <dd>{pct(strict.sensitivity)}</dd>
                 <dd className="rv-kitNote">
-                  {strict.tp} of {strict.tp + strict.fn} unsafe wells flagged
+                  {strict.tp} of {strict.tp + strict.fn} lab exceedances flagged
                 </dd>
                 <dd className="rv-ci95">
                   CI {ciText(strict.sensitivity_ci95)}
@@ -1132,7 +1092,8 @@ export default function Replay({
                 <dt>Specificity</dt>
                 <dd>{pct(strict.specificity)}</dd>
                 <dd className="rv-kitNote">
-                  {strict.tn} of {strict.tn + strict.fp} safe wells cleared
+                  {strict.tn} of {strict.tn + strict.fp} lab results at or below
+                  the threshold
                 </dd>
                 <dd className="rv-ci95">
                   CI {ciText(strict.specificity_ci95)}
@@ -1141,7 +1102,9 @@ export default function Replay({
               <div>
                 <dt>False-negative rate</dt>
                 <dd className="hot">{pct(strict.fnr)}</dd>
-                <dd className="rv-kitNote">{strict.fn} unsafe wells missed</dd>
+                <dd className="rv-kitNote">
+                  {strict.fn} lab exceedances missed
+                </dd>
                 <dd className="rv-ci95">CI {ciText(strict.fnr_ci95)}</dd>
               </div>
               <div>
@@ -1153,34 +1116,30 @@ export default function Replay({
                 </dd>
               </div>
             </dl>
-            <div className="rv-kitChart">
-              <h3>
-                Lab-confirmed share above {threshold} µg/L · 95% confidence
-                intervals
-              </h3>
-              <CalibrationChart bins={bins} threshold={threshold} />
-              <div className="rv-notes">
-                <p>
-                  <ArrowRight size={16} aria-hidden />
-                  <span>
-                    <b>Send boundary readings to the lab first.</b> Counting a
-                    kit reading of exactly {threshold} µg/L as unsafe lifts
-                    sensitivity to {pct(inclusive.sensitivity)} and cuts missed
-                    wells from {strict.fn} to {inclusive.fn}, at a specificity
-                    of {pct(inclusive.specificity)}.
-                  </span>
-                </p>
-                <p className="warn">
-                  <AlertTriangle size={16} aria-hidden />
-                  <span>
-                    <b>Valid for this kit and site only.</b> Do not apply these
-                    rates to other kits or regions without a local paired lab
-                    validation.
-                  </span>
-                </p>
-              </div>
-            </div>
           </div>
+          <Disclosure title="Compare threshold results" hint="10 and 50 µg/L">
+            <div className="compareKit">
+              {([10, 50] as const).map((n) => {
+                const bin = hsPaired.by_kit_category.find(
+                  (b) => b.kit_ug_l === n,
+                )!;
+                const st = hsPaired.thresholds[n === 10 ? "10" : "50"];
+                return (
+                  <div key={n} data-active={n === threshold}>
+                    <b>{n} µg/L kit reading</b>
+                    <h2>
+                      {n === 10 ? bin.lab_gt_10_count : bin.lab_gt_50_count} of{" "}
+                      {bin.n} above {n} in the lab
+                    </h2>
+                    <p>
+                      {st.fn} missed overall · {st.tp} true positives · {st.fp}{" "}
+                      false positives · {st.tn} true negatives
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </Disclosure>
           <Disclosure
             title="Per-reading lab outcomes"
             hint="All bins, both thresholds, Wilson 95% intervals"
