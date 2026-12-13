@@ -1,0 +1,676 @@
+/* Presentation for the workspaces and map chrome. Print uses the existing card layout. */
+@media screen {
+  #root:has(.aqbar) {
+    --work-ink: #172f2c;
+    --work-quiet: #4c615b;
+    --work-line: #d9e2dc;
+    --work-paper: #f6f7f3;
+    --work-accent: #195c51;
+    --work-selected: #e3efe8;
+  }
+  body:has(.fieldMain) {
+    background: #f6f7f3;
+  }
+  .aqbar {
+    background: #fcfdfb;
+    border-color: #dce5de;
+  }
+  .aqbar .aqlogo {
+    color: #173c35;
+  }
+  .aqbar .aqnav a {
+    color: var(--work-quiet);
+    border-radius: 7px;
+  }
+  .aqbar .aqnav a svg {
+    color: inherit !important;
+    stroke-width: 1.65;
+  }
+  .aqbar .aqnav a:hover {
+    background: #edf2eb;
+  }
+  .aqbar .aqnav a[aria-current] {
+    background: var(--work-selected);
+    color: #154e44;
+    box-shadow: none;
+    font-weight: 800;
+  }
+  .aqbar .policyButton {
+    color: var(--work-quiet);
+  }
+  .aqbar .policyButton:hover {
+    background: #edf2eb;
+  }
+
+  main.fieldMain
+    :is(
+      .intakeTitle h1,
+      .ov-head h1,
+      .cardHead h1,
+      .rv-title h1,
+      .rv-sectionHead h1
+    ) {
+    margin: 0;
+    color: var(--work-ink);
+    font:
+      780 clamp(26px, 2.9vw, 40px)/1.12 Manrope,
+      sans-serif;
+    letter-spacing: -0.05em;
+  }
+  main.fieldMain
+    :is(.intakeTitle, .ov-head, .cardHead, .rv-title, .rv-sectionHead)
+    p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--work-quiet);
+  }
+  main.fieldMain
+    :is(.rv .rv-btn.primary, .ov .rv-btn.primary, .cardStudio button.solid) {
+    background: var(--work-accent);
+    border-color: var(--work-accent);
+    border-radius: 7px;
+    color: #fff;
+  }
+  main.fieldMain
+    :is(
+      .rv .rv-btn.primary,
+      .ov .rv-btn.primary,
+      .cardStudio button.solid
+    ):enabled:hover {
+    background: #12483e;
+  }
+  main.fieldMain :is(.rv-segmented, .queueModes, .cardPaneSwitch) button {
+    box-shadow: none;
+  }
+  main.fieldMain :is(.rv, .ov) .rv-segmented button[aria-pressed="true"] {
+    background: var(--work-accent);
+    color: white;
+  }
+
+  /* Import starts with one focused surface. The review sheet keeps its space. */
+  main[data-page="ingest"] .intakeWorkspace[data-stage="start"] {
+    max-width: 790px;
+    margin: clamp(24px, 8vh, 88px) auto 0;
+  }
+  .intakeTitle {
+    margin-bottom: 25px;
+  }
+  main.fieldMain .intakeWorkspace .intakeDrop:not([hidden]) {
+    min-height: 0;
+    padding: clamp(25px, 5vw, 54px) 18px 0;
+    background: #fcfdfb;
+    border: 1px dashed #94b0a6;
+    border-radius: 13px;
+  }
+  main.fieldMain .intakeDrop .copy {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .intakeGlyph,
+  .verifyGlyph {
+    display: grid;
+    place-items: center;
+    color: var(--work-accent);
+    background: #e8f1ea;
+    border-radius: 12px;
+  }
+  .intakeGlyph {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 16px;
+  }
+  main.fieldMain .intakeDrop .copy h2 {
+    margin: 0;
+    color: var(--work-ink);
+    font:
+      780 clamp(22px, 2.2vw, 30px)/1.2 Manrope,
+      sans-serif;
+    letter-spacing: -0.035em;
+  }
+  main.fieldMain .intakeDrop .copy p {
+    margin: 8px auto 0;
+  }
+  main.fieldMain .intakeDrop .copy .intakeFormats {
+    font-size: 12px;
+    color: var(--work-quiet);
+  }
+  main.fieldMain .intakeDrop .actions {
+    margin: 22px 0 28px;
+  }
+  main.fieldMain .intakeDrop .actions button:not(.plain),
+  main.fieldMain .intakeWorkspace .bottom button,
+  main.fieldMain .intakeWorkspace .finding button.primary {
+    border-radius: 8px;
+    min-height: 44px;
+    border-color: var(--work-accent);
+    background: var(--work-accent);
+    color: white;
+  }
+  main.fieldMain .intakeWorkspace :is(.bottom, .finding) button:disabled {
+    opacity: 0.52;
+  }
+  .intakeAlternatives {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 12px 0;
+    border-top: 1px solid var(--work-line);
+  }
+  main.fieldMain .intakeAlternatives :is(button.plain, a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 6px;
+    color: var(--work-accent);
+    font:
+      730 13px Manrope,
+      sans-serif;
+  }
+  .intakeAlternatives a:hover {
+    background: #e8f1ea;
+  }
+  .intakeAlternatives svg {
+    width: 15px;
+  }
+  .intakeWorkspace .steps li > span {
+    display: inline-grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 10px;
+    margin-right: 3px;
+  }
+
+  /* Atlas and village review */
+  main.mapMain .spatial.atlas {
+    background: #edf2ef;
+  }
+  main.mapMain .atlas :is(.atlasPanel, .atlasTools) {
+    border-color: #d5dfda;
+    background: #fcfdfb;
+    border-radius: 11px;
+    box-shadow: 0 3px 16px #1c393311;
+  }
+  main.mapMain .atlasFind {
+    min-height: 50px;
+    border-color: #e1e8e2;
+  }
+  main.mapMain .atlasList h3 {
+    color: #49635b;
+    margin-top: 14px;
+    font-weight: 800;
+  }
+  main.mapMain .atlasList :is(button, a):hover {
+    background: #e8f1e9;
+  }
+  main.mapMain .atlasList .guide {
+    background: #eaf2e9;
+    border: 0;
+    border-radius: 7px;
+  }
+  main.mapMain .atlasList .guide p {
+    color: #3f5850;
+  }
+  main.mapMain .atlasKey {
+    background: transparent;
+    color: #3c5951;
+    border-radius: 0;
+  }
+  main.mapMain
+    .spatial
+    :is(.findBar, .sourceBtn, .mapDrawer, .mapKey, .mapTools > *) {
+    border-radius: 10px;
+  }
+  main.mapMain .spatial .mapKey {
+    background: #fcfdfb;
+  }
+
+  main.fieldMain .researchLinks {
+    margin-bottom: 14px;
+    gap: 15px;
+    border-bottom: 1px solid var(--work-line);
+    padding-bottom: 0;
+  }
+  main.fieldMain .researchLinks a {
+    padding: 8px 2px 11px;
+    background: transparent;
+    border-radius: 0;
+    color: var(--work-quiet);
+    border-bottom: 2px solid transparent;
+  }
+  main.fieldMain .researchLinks a[aria-current] {
+    color: var(--work-accent);
+    border-bottom-color: currentColor;
+  }
+  main.fieldMain .rv[data-review="replay"] {
+    gap: 21px;
+    padding-bottom: 24px;
+  }
+  main.fieldMain .rv[data-review="replay"] .rv-title {
+    margin: 0;
+  }
+  main.fieldMain .rv[data-review="replay"] .rv-aerial {
+    grid-template-columns: minmax(0, 1fr) clamp(276px, 29%, 344px);
+    border-radius: 10px;
+    border-color: var(--work-line);
+    min-height: clamp(495px, 72vh, 750px);
+  }
+  main.fieldMain .rv[data-review="replay"] .rv-aerialMap {
+    min-height: 0;
+  }
+  main.fieldMain .rv .rv-ledger {
+    border-color: var(--work-line);
+    background: #fcfdfb;
+  }
+  main.fieldMain .rv .rv-ledgerLabel {
+    color: var(--work-quiet);
+  }
+  main.fieldMain .rv .rv-hero {
+    color: var(--work-ink);
+  }
+  main.fieldMain .rv .rv-villageList button[aria-pressed="true"] {
+    background: var(--work-selected);
+  }
+
+  /* Empty verification and the three stages of a completed scenario */
+  main.fieldMain .rv[data-review="queue"] .rv-section {
+    max-width: 1180px;
+    margin-inline: auto;
+  }
+  .rv[data-review="queue"] .queueModes {
+    border-bottom: 1px solid var(--work-line);
+    padding-bottom: 8px;
+  }
+  main.fieldMain .rv[data-review="queue"] .rv-section:has(.verifyEmpty) {
+    width: min(100%, 760px);
+    margin-top: clamp(20px, 6vh, 56px);
+  }
+  main.fieldMain
+    .rv[data-review="queue"]
+    .rv-section:has(.verifyEmpty)
+    > .rv-qualification {
+    display: none;
+  }
+  main.fieldMain .rv[data-review="queue"] .queueModes a {
+    border-radius: 6px;
+  }
+  main.fieldMain .rv[data-review="queue"] .rv-panel:has(.verifyEmpty) {
+    max-width: 760px;
+    border: 1px solid var(--work-line);
+    border-radius: 10px;
+    background: #fcfdfb;
+  }
+  main.fieldMain .rv .verifyEmpty {
+    padding: clamp(20px, 4vw, 40px);
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .verifyGlyph {
+    width: 45px;
+    height: 45px;
+    flex: none;
+  }
+  main.fieldMain .rv .verifyEmpty h2 {
+    color: var(--work-ink);
+    font:
+      780 23px/1.2 Manrope,
+      sans-serif;
+    letter-spacing: -0.035em;
+  }
+  .rv .verifyEmpty p {
+    max-width: 48ch;
+    margin-top: 7px;
+  }
+  .rv .verifyEmpty .rv-emptyActions {
+    margin-top: 17px;
+  }
+  .rv .queueOutcome {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
+    background: #fdfefa;
+    border-block: 1px solid var(--work-line);
+  }
+  .queueOutcome li {
+    display: grid;
+    gap: 3px;
+    padding: 13px 17px;
+    align-content: start;
+  }
+  .queueOutcome li + li {
+    border-left: 1px solid var(--work-line);
+  }
+  .queueOutcome li > span {
+    font-size: 11px;
+    color: var(--work-quiet);
+    font-weight: 750;
+  }
+  .queueOutcome li > b {
+    font-size: 18px;
+    color: var(--work-ink);
+    letter-spacing: -0.03em;
+  }
+  .queueOutcome small,
+  .queueOutcome a {
+    font-size: 12px;
+    color: var(--work-quiet);
+  }
+  .queueOutcome a {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .rv .verificationWell {
+    display: grid;
+    gap: 4px;
+  }
+  .rv .verificationWell small {
+    display: flex;
+    gap: 4px 9px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .rv-chart .rv-chartScroll {
+    display: none;
+  }
+  /* Calibration and monitoring make the data the primary surface. */
+  main.fieldMain .rv[data-review="calibration"] .rv-kit {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  main.fieldMain .rv .rv-kitChart {
+    --kit-above: #608b81;
+    padding: clamp(13px, 2.8vw, 29px);
+    background: #fff;
+    border: 1px solid var(--work-line);
+    border-radius: 10px;
+  }
+  main.fieldMain .rv .rv-kitChart h3 {
+    font:
+      760 clamp(17px, 1.6vw, 23px)/1.25 Manrope,
+      sans-serif;
+    letter-spacing: -0.03em;
+    color: var(--work-ink);
+  }
+  .rv .rv-chartPlot {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  main.fieldMain .rv .rv-chartPlot svg {
+    width: 100%;
+    min-width: 535px;
+  }
+  main.fieldMain .rv .rv-chart .rv-ci {
+    stroke: #172f2c;
+    stroke-width: 1.65;
+  }
+  main.fieldMain .rv .rv-chart .rv-grid {
+    stroke: #e0e8e2;
+  }
+  main.fieldMain .rv .rv-chart .rv-chartRead {
+    margin-top: 8px;
+  }
+  main.fieldMain .rv .rv-kitStats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    border-block: 1px solid var(--work-line);
+  }
+  main.fieldMain .rv .rv-kitStats > div {
+    display: block;
+    padding: 13px 16px;
+    border: 0;
+    border-inline-start: 1px solid var(--work-line);
+  }
+  main.fieldMain .rv .rv-kitStats > div:first-child {
+    border-inline-start: 0;
+  }
+
+  main.fieldMain .ov {
+    max-width: 1160px;
+    margin-inline: auto;
+  }
+  main.fieldMain .ov .ov-comparison {
+    border: 1px solid var(--work-line);
+    background: #fff;
+    padding: clamp(15px, 3vw, 36px);
+    border-radius: 10px;
+    margin: 0;
+  }
+  main.fieldMain .ov .ov-comparison h2 {
+    font:
+      780 clamp(22px, 2vw, 31px)/1.2 Manrope,
+      sans-serif;
+    letter-spacing: -0.04em;
+    color: var(--work-ink);
+  }
+  .ov .ov-comparison .sub {
+    max-width: 78ch;
+  }
+  main.fieldMain .ov .ov-network {
+    padding-block: 21px;
+  }
+  main.fieldMain .ov .ov-network:hover {
+    background: #f1f6ef;
+  }
+  main.fieldMain .ov .ov-track {
+    background: repeating-linear-gradient(
+      to right,
+      #edf3ed 0,
+      #edf3ed calc(25% - 1px),
+      #d1dfd5 calc(25% - 1px),
+      #d1dfd5 25%
+    );
+    height: 18px;
+    border-radius: 2px;
+  }
+  main.fieldMain .ov .ov-track i {
+    background: #397a70;
+  }
+  main.fieldMain .ov :is(.ov-demo, .ov-workspace, .ov-limits) {
+    border: 0;
+    border-top: 1px solid var(--work-line);
+    border-radius: 0;
+    background: transparent;
+    padding: 14px 1px;
+  }
+  .ov-workspace summary {
+    cursor: pointer;
+    font-weight: 800;
+  }
+  .ov-workspace summary small {
+    margin-left: 8px;
+    color: var(--work-quiet);
+    font-weight: 550;
+  }
+  .ov-workspace[open] summary {
+    margin-bottom: 12px;
+  }
+
+  /* Cards use a paper-on-canvas preview with document actions at the top. */
+  main.fieldMain .cardStudio .cardPaneSwitch button[aria-pressed="true"],
+  main.fieldMain .cardStudio .stage button[aria-pressed="true"] {
+    background: var(--work-accent);
+    border-color: var(--work-accent);
+    color: white;
+  }
+  main.fieldMain .cardStudio .cardHead {
+    margin-bottom: 19px;
+  }
+  .cardStudio .cardSplit {
+    grid-template-columns: clamp(245px, 25%, 300px) minmax(0, 1fr);
+    gap: 14px;
+  }
+  main.fieldMain .cardStudio .cardTools {
+    border-color: var(--work-line);
+    border-radius: 8px;
+    background: #fcfdfb;
+  }
+  main.fieldMain .cardStudio .cardPreview {
+    padding: 0;
+    border-color: var(--work-line);
+    border-radius: 9px;
+    background: #fcfdfb;
+  }
+  .cardStudio .cardPreviewHead {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 0;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--work-line);
+  }
+  .cardStudio .cardPreviewHead label {
+    flex: 0 1 150px;
+    min-width: 100px;
+  }
+  .cardStudio .cardPreviewHead .cardActions {
+    flex-wrap: nowrap;
+    margin: 0 0 0 auto;
+    align-items: end;
+  }
+  .cardStudio .cardPreviewHead .cardActions select {
+    width: auto;
+  }
+  .cardStudio .cardPreviewHead .cardActions button {
+    min-height: 35px;
+  }
+  .cardStudio .cardStage {
+    display: grid;
+    justify-items: center;
+    background: #e9eeea;
+    padding: clamp(12px, 3vw, 38px);
+  }
+  .cardStudio .cardStage .cardFace {
+    width: min(100%, 620px);
+    max-width: 100%;
+    padding: clamp(14px, 2.4vw, 31px);
+    border-radius: 2px;
+    border-color: #dce3dc;
+    box-shadow: 0 4px 15px #1c37251b;
+  }
+  .cardStudio .cardStage .cardFace h2 {
+    font-size: clamp(20px, 2vw, 28px);
+    color: #183e36;
+    letter-spacing: -0.034em;
+  }
+  .cardStudio
+    :is(
+      .cardFoot,
+      .cardPreview > p,
+      .cardPreview > details,
+      .cardPreview > .batchPicker
+    ) {
+    margin: 11px 14px;
+  }
+  .cardStudio .cardFoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px 12px;
+    flex-wrap: wrap;
+  }
+  .cardStudio .cardFoot p {
+    margin: 0;
+    color: var(--work-quiet);
+    font-size: 12px;
+  }
+  .cardStudio .cardFoot a {
+    color: var(--work-accent);
+    font-size: 12px;
+    font-weight: 750;
+  }
+}
+
+@media screen and (min-width: 1100px) {
+  #root:has(.aqbar) {
+    --rail: 189px;
+  }
+  .aqbar {
+    padding: 16px 11px 12px;
+    gap: 13px;
+  }
+  .aqbar .aqlogo {
+    padding: 7px 9px 18px;
+    letter-spacing: -0.85px;
+    font-size: 22px;
+  }
+  .aqbar .aqnav {
+    gap: 4px;
+  }
+  .aqbar .aqnav a {
+    height: 43px;
+    padding-inline: 11px;
+    gap: 10px;
+  }
+}
+@media screen and (max-width: 850px) {
+  main.fieldMain .rv[data-review="replay"] .rv-aerial {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main.fieldMain .rv[data-review="replay"] .rv-aerialMap {
+    min-height: clamp(340px, 58vh, 520px);
+  }
+  main.fieldMain .rv .rv-kitStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  main.fieldMain .rv .rv-kitStats > div:nth-child(3) {
+    border-inline-start: 0;
+  }
+  main.fieldMain .rv .rv-kitStats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--work-line);
+  }
+  main.fieldMain .cardStudio .cardPreviewHead label {
+    flex: 1 1 105px;
+  }
+  main.fieldMain .cardStudio .cardPreviewHead .cardActions {
+    margin-left: 0;
+  }
+}
+@media screen and (max-width: 560px) {
+  .intakeWorkspace .steps {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .rv-chart .rv-chartScroll {
+    display: block;
+    margin: 4px 0 7px;
+    font-size: 11px;
+    color: var(--work-quiet);
+  }
+  main.fieldMain .rv .verifyEmpty {
+    flex-direction: column;
+    gap: 9px;
+  }
+  .queueOutcome li {
+    padding: 9px 6px;
+  }
+  .queueOutcome li > b {
+    font-size: 14px;
+  }
+  .queueOutcome :is(small, a) {
+    font-size: 10px;
+  }
+  main.fieldMain .ov .ov-network {
+    padding-block: 13px;
+  }
+  main.fieldMain .cardStudio .cardStage {
+    padding: 11px;
+  }
+}

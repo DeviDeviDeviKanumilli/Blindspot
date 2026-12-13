@@ -25,17 +25,19 @@ import {
   type OfflineCacheStatus,
 } from "../engine/offlineCache";
 
+import { isAtlasHash } from "../data/atlasAdapter";
 const Globe = lazy(() => import("../views/Globe"));
+const GlobalAtlas = lazy(() => import("../views/GlobalAtlasView"));
 type Review = "replay" | "queue" | "calibration";
 type Page = "map" | "ingest" | "replay" | "overview" | "cards";
 const navigation = [
-  ["Overview", "Home", "#replay/overview", ChartNoAxesColumn],
-  ["Explore wells", "Explore", "#map", MapIcon],
-  ["Inspection planner", "Plan", "#map/bd-araihazar/plan", Route],
+  ["Monitoring", "Monitor", "#replay/overview", ChartNoAxesColumn],
+  ["Explore", "Explore", "#map", MapIcon],
+  ["Plan inspections", "Plan", "#map/bd-araihazar/plan", Route],
   ["Field cards", "Cards", "#cards", PanelsTopLeft],
-  ["Import readings", "Import", "#ingest", FileUp],
+  ["Import", "Import", "#ingest", FileUp],
   ["Verification", "Checks", "#replay/queue", ListChecks],
-  ["Research & analytics", "Research", "#replay", FlaskConical],
+  ["Field review", "Review", "#replay", FlaskConical],
 ] as const;
 async function checkOfflineCacheReady(): Promise<{
   status: OfflineCacheStatus;
@@ -174,7 +176,8 @@ export default function AppShell({
         : ["replay", "ingest", "cards", "overview", "map"].includes(route)
           ? (route as Page)
           : "map";
-  const planner = hash.startsWith("#map/") && hash.endsWith("/plan");
+  const isAtlas = isAtlasHash(hash);
+  const planner = !isAtlas && hash.startsWith("#map/") && hash.endsWith("/plan");
   const active =
     page === "overview"
       ? 0
@@ -222,7 +225,7 @@ export default function AppShell({
               aria-current={active === i ? "page" : undefined}
               href={i === 2 ? planUrl : url}
             >
-              <Icon />
+              <Icon aria-hidden />
               <span className="navFull">{label}</span>
               <span className="navCompact">{short}</span>
               {i === 5 && count > 0 && <b title="Open checks">{count}</b>}
@@ -362,10 +365,18 @@ export default function AppShell({
             <Globe />
           </Suspense>
         )}
+        {isAtlas && (
+          <Suspense fallback={<div className="spatial">Loading global atlas…</div>}>
+            <GlobalAtlas settings={settings} update={set} />
+          </Suspense>
+        )}
         {(Object.keys(pages) as Page[]).map((k) => (
-          <div key={k} hidden={page !== k || (k === "map" && hash === "#map")}>
+          <div
+            key={k}
+            hidden={page !== k || (k === "map" && (hash === "#map" || isAtlas))}
+          >
             {(page === k || k === "map" || k === "ingest" || k === "replay") &&
-              (k !== "map" || hash !== "#map") &&
+              (k !== "map" || (hash !== "#map" && !isAtlas)) &&
               (k === "replay" ? pages.replay(section) : pages[k])}
           </div>
         ))}

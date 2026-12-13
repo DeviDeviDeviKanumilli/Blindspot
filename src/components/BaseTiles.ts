@@ -37,20 +37,20 @@ export class BaseTiles extends L.GridLayer {
         const data = new VectorTile(new Pbf(await res.arrayBuffer()));
         const z = coords.z - 1;
         const colors: Record<string, string> = {
-          wood: "#dadada",
-          forest: "#dadada",
-          park: "#e0e0e0",
-          grass: "#e6e6e6",
-          farmland: "#ebebeb",
-          residential: "#eaeaea",
-          industrial: "#e3e3e3",
-          wetland: "#dfdfdf",
-          sand: "#ededed",
-          cemetery: "#e2e2e2",
-          scrub: "#e1e1e1",
-          agriculture: "#eaeaea",
+          wood: "#d9e4d3",
+          forest: "#d9e4d3",
+          park: "#dfe9d8",
+          grass: "#e5ebdb",
+          farmland: "#eeeede",
+          residential: "#eeebe3",
+          industrial: "#e8e4e0",
+          wetland: "#dce6df",
+          sand: "#f0efe6",
+          cemetery: "#dfe5d8",
+          scrub: "#e2e7d9",
+          agriculture: "#eeebe3",
         };
-        c.fillStyle = "#ededed";
+        c.fillStyle = "#f0efe6";
         c.fillRect(0, 0, 512, 512);
         function draw(name: string, outline = false) {
           const layer = data.layers[name];
@@ -64,19 +64,19 @@ export class BaseTiles extends L.GridLayer {
               width = 0;
             switch (name) {
               case "water":
-                color = "#bdbdbd";
+                color = "#a8c9d1";
                 break;
               case "waterway":
-                color = "#bdbdbd";
+                color = "#a8c9d1";
                 width = kind === "river" ? 4 : 1.7;
                 break;
               case "boundary":
-                if (Number(f.properties.admin_level) > 4) continue;
-                color = "#b8b8b8";
+                if (Number(f.properties.admin_level) > (z <= 4 ? 2 : 4)) continue;
+                color = "#a9afa3";
                 width = 1;
                 break;
               case "building":
-                color = "#dfdfdf";
+                color = "#dce6df";
                 break;
               case "transportation": {
                 const major = [
@@ -100,7 +100,7 @@ export class BaseTiles extends L.GridLayer {
                   (major ? 5.6 : kind === "tertiary" ? 3.9 : 2.3) *
                     (z < 10 ? 0.5 : Math.sqrt(factor)) +
                   (outline ? 1.4 : 0);
-                color = outline ? "#c6c6c6" : "#fff";
+                color = outline ? "#d3ccbd" : major ? "#f8edd2" : "#fffdfa";
                 break;
               }
             }
@@ -140,6 +140,7 @@ export class BaseTiles extends L.GridLayer {
               p["name:en"] || p["name:latin"] || p.name || "",
             );
             if (!text || f.type !== 1) continue;
+            if (z <= 3 && String(p.class) === "continent") continue;
             const pt = f.loadGeometry()[0][0],
               x = (pt.x * 512 * factor) / labels.extent - ox,
               y = (pt.y * 512 * factor) / labels.extent - oy;
@@ -164,7 +165,7 @@ export class BaseTiles extends L.GridLayer {
             c.lineWidth = 3;
             c.strokeStyle = "#ffffffda";
             c.strokeText(text, x, y);
-            c.fillStyle = "#606060";
+            c.fillStyle = "#52615c";
             c.fillText(text, x, y);
           }
         const names = data.layers.transportation_name;
@@ -193,7 +194,7 @@ export class BaseTiles extends L.GridLayer {
             c.roundRect(x - w / 2, y - 9, w, 18, 4);
             c.fillStyle = "#f8f8f8";
             c.fill();
-            c.strokeStyle = "#b8b8b8";
+            c.strokeStyle = "#a9afa3";
             c.lineWidth = 1;
             c.stroke();
             c.fillStyle = "#666666";

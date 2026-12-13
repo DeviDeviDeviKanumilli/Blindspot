@@ -22,8 +22,13 @@ import {
   ChevronRight,
   X,
   ArrowLeft,
+  Layers,
 } from "lucide-react";
 import { MAP_DATASETS } from "../data/registry";
+import {
+  markNavigatedFromAtlas,
+  seedAtlasCameraFromGlobe,
+} from "../data/atlasAdapter";
 import regions from "../data/hubeau_meta.json";
 import "./globe.css";
 
@@ -187,22 +192,22 @@ export default function Globe() {
     const [x, y] = center;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.shadowColor = "#244e6533";
-    ctx.shadowBlur = 32;
-    ctx.shadowOffsetY = 12;
-    ctx.fillStyle = "#bed9e6";
+    ctx.shadowColor = "#264e582b";
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = "#a9cbd3";
     ctx.fill();
     ctx.shadowColor = "transparent";
     ctx.beginPath();
     path(grid);
     ctx.lineWidth = 0.55;
-    ctx.strokeStyle = "#87afc488";
+    ctx.strokeStyle = "#6994a357";
     ctx.stroke();
     ctx.beginPath();
     path(shapes);
-    ctx.fillStyle = "#fafaf6";
+    ctx.fillStyle = "#f4f1e5";
     ctx.fill();
-    ctx.strokeStyle = "#a9b6b8";
+    ctx.strokeStyle = "#9daaa3";
     ctx.lineWidth = 0.65;
     ctx.stroke();
     for (const p of new Set([...covered, ...(q ? matches : [])])) {
@@ -210,9 +215,9 @@ export default function Globe() {
       ctx.beginPath();
       path(p.shape);
       ctx.fillStyle =
-        p === place || (q && matches.includes(p)) ? "#55b4a3" : "#cee0d9";
+        p === place || (q && matches.includes(p)) ? "#77b5a4" : "#d3e0cf";
       ctx.fill();
-      ctx.strokeStyle = "#7aa39e";
+      ctx.strokeStyle = "#739c93";
       ctx.stroke();
     }
     const shade = ctx.createRadialGradient(
@@ -231,7 +236,7 @@ export default function Globe() {
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
     const boxes: number[][] = [];
-    ctx.font = "600 12px Manrope, sans-serif";
+    ctx.font = "650 12px Manrope, sans-serif";
     ctx.lineWidth = 3;
     ctx.lineJoin = "round";
     for (const p of [place, ...pins, ...countries]) {
@@ -259,7 +264,7 @@ export default function Globe() {
     for (const p of pins) {
       const [a, b] = projection(p.point)!;
       ctx.beginPath();
-      ctx.arc(a, b, 5.5, 0, Math.PI * 2);
+      ctx.arc(a, b, p === place ? 6.5 : 4.5, 0, Math.PI * 2);
       ctx.fillStyle = "#076e6a";
       ctx.fill();
       ctx.strokeStyle = "white";
@@ -312,6 +317,19 @@ export default function Globe() {
             : browse || d.id.startsWith("global"),
         )
   ).filter((d) => !kind || d.method === kind);
+  function openGlobalAtlas() {
+    markNavigatedFromAtlas(false);
+    const targetLat = place ? place.point[1] : camera.lat;
+    const targetLng = place ? place.point[0] : camera.lon;
+    const targetZoom = place
+      ? place.name === "United States"
+        ? 4.25
+        : 6
+      : camera.z > 1.25
+        ? Math.min(7, 2.25 + Math.log2(camera.z))
+        : 2.25;
+    seedAtlasCameraFromGlobe(targetLat, targetLng, targetZoom);
+  }
   const show = browse || !!q || !!place;
   return (
     <section className="spatial atlas">
@@ -319,13 +337,22 @@ export default function Globe() {
         style={{ visibility: street ? "hidden" : "visible" }}
         className="atlasWorld"
       >
-        <button
-          className="streetToggle"
-          title="OpenStreetMap requests tiles for the visible area"
-          onClick={() => setStreet(true)}
-        >
-          <StreetIcon size={17} /> Street map
-        </button>
+        <div className="globeTopActions">
+          <a
+            className="atlasLaunchBtn"
+            href="#map/atlas"
+            onClick={openGlobalAtlas}
+          >
+            <Layers size={15} /> Global Atlas
+          </a>
+          <button
+            className="streetToggle"
+            title="OpenStreetMap requests tiles for the visible area"
+            onClick={() => setStreet(true)}
+          >
+            <StreetIcon size={17} /> Street map
+          </button>
+        </div>
         <canvas
           ref={canvas}
           tabIndex={0}
@@ -469,9 +496,9 @@ export default function Globe() {
                 <p>
                   {
                     [
-                      "Choose a survey to inspect historical readings.",
-                      "Adjust the site budget and radius in the planner.",
-                      "Create cards, import retests and review checks.",
+                      "Open historical arsenic readings in Araihazar.",
+                      "Set a travel radius and choose how many sites to inspect.",
+                      "Export field cards and review follow-up checks.",
                     ][guide - 1]
                   }
                 </p>
@@ -520,6 +547,20 @@ export default function Globe() {
                 {q && " · " + matches.length + " places"}
               </div>
             )}
+            {!q && !browse && !place && (
+              <a
+                className="atlasEntryRow"
+                href="#map/atlas"
+                onClick={openGlobalAtlas}
+              >
+                <Layers size={16} />
+                <span>
+                  Open Global Atlas
+                  <small>Explore all international datasets on one map</small>
+                </span>
+                <ChevronRight size={15} />
+              </a>
+            )}
             {place ? (
               <>
                 <button
@@ -533,7 +574,7 @@ export default function Globe() {
                 <h2>{place.name}</h2>
                 {!results.length && !kind && (
                   <p>
-                    No local map dataset here. Try the global layers or{" "}
+                    No survey for this location. Browse global layers or{" "}
                     <a href="#ingest">import records</a>.
                   </p>
                 )}
@@ -564,7 +605,7 @@ export default function Globe() {
                 ))}
                 {!q && !browse && (
                   <button className="allPlaces" onClick={() => list(true)}>
-                    All locations and datasets <ChevronRight size={15} />
+                    Browse all datasets <ChevronRight size={15} />
                   </button>
                 )}
                 <h3>{q || browse ? "Datasets" : "Global layers"}</h3>
@@ -585,7 +626,7 @@ export default function Globe() {
                       new Set(
                         d.collectionDatePrecision.match(/(?:19|20)\d{2}/g),
                       ),
-                    ).join("–") || "Dates vary or unknown"}
+                    ).join("–") || "Dates vary"}
                     {d.supportedModes.includes("spatial_optimization")
                       ? " · Planner"
                       : ""}
