@@ -64,9 +64,6 @@ export default function Landing() {
         <a className="riverExplore" href="#map">
           Explore wells <ArrowRight size={21} />
         </a>
-        <a className="demoLink" href="#replay/queue-demo">
-          Try the fictional scenario →
-        </a>
       </div>
       <div className="riverFoot">
         <span>

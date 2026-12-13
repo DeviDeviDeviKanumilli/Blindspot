@@ -321,12 +321,6 @@
     padding: 8px;
     font-size: 12px;
   }
-  .demoLink {
-    display: inline-block;
-    color: inherit;
-    margin: 12px;
-    font-weight: 700;
-  }
   .riverPanel input {
     width: 100%;
     padding: 12px;
