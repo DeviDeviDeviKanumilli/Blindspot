@@ -363,18 +363,22 @@ def main() -> None:
             "The input snapshot produced no retained groundwater wells; refusing to write empty outputs"
         )
 
-    nn_dists = (
-        sorted(
-            min(
-                haversine_m(float(a[1]), float(a[2]), float(b[1]), float(b[2]))
-                for j, b in enumerate(records)
-                if i != j
-            )
-            for i, a in enumerate(records)
-        )
-        if len(records) >= 2
-        else [0.0]
-    )
+    if len(records) >= 2:
+        # Each pair contributes to both sites' nearest-neighbor minima. Scan each
+        # unordered pair once to avoid computing the same Haversine distance twice.
+        nearest = [float("inf")] * len(records)
+        for i, a in enumerate(records[:-1]):
+            lat_a, lon_a = float(a[1]), float(a[2])
+            for j in range(i + 1, len(records)):
+                b = records[j]
+                distance = haversine_m(lat_a, lon_a, float(b[1]), float(b[2]))
+                if distance < nearest[i]:
+                    nearest[i] = distance
+                if distance < nearest[j]:
+                    nearest[j] = distance
+        nn_dists = sorted(nearest)
+    else:
+        nn_dists = [0.0]
 
     det_10 = latest_class_10["exceeds"] + latest_class_10["at_or_below"]
     det_50 = latest_class_50["exceeds"] + latest_class_50["at_or_below"]
