@@ -104,7 +104,10 @@ export default function Cards({ settings }: { settings: Settings }) {
         style={{ overflowWrap: "anywhere", breakInside: "avoid" }}
       >
         <strong>
-          Aquifer · {isDemo ? "FICTIONAL DEMO · " : ""}
+          Aquifer ·{" "}
+          {isDemo && !item.status.toUpperCase().includes("FICTIONAL")
+            ? "FICTIONAL DEMO · "
+            : ""}
           {item.status.toUpperCase()}
         </strong>
         {lang !== "English" && (

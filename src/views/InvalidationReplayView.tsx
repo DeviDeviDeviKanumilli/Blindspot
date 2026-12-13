@@ -187,17 +187,18 @@ export default function Replay({ settings }: { settings: Settings }) {
             {!pairs.length &&
               `Bundled view shows precomputed statistics (${meta.pre_monsoon_zero_count} pre / ${meta.post_monsoon_zero_count} post reported as 0.0 ppb, likely below detection limit). Supply the CSV locally for row-level replay.`}
           </p>
-          <a
-            href={meta.processed_csv_url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Download processed 2024 CSV ↗
-          </a>{" "}
-          ·{" "}
-          <a href={meta.official_url} target="_blank" rel="noreferrer">
-            CGWB official source ↗
-          </a>
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+            <a
+              href={meta.processed_csv_url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Download processed 2024 CSV ↗
+            </a>
+            <a href={meta.official_url} target="_blank" rel="noreferrer">
+              CGWB official source ↗
+            </a>
+          </div>
           <label>
             Open the complete 2024 CSV locally for row-level replay
             <input

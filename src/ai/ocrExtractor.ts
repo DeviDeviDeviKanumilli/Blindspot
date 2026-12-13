@@ -117,8 +117,8 @@ export async function extractText(file: File, signal?: AbortSignal) {
   if (signal?.aborted) throw new Error("OCR cancelled.");
 
   const base = location.origin + "/ocr";
-  // Verify bundled local OCR assets are reachable before spawning worker.
-  const probe = await fetch(base + "/worker.min.js", { method: "HEAD" }).catch(
+  // Verify bundled local OCR assets are reachable (GET so Workbox precache matches offline).
+  const probe = await fetch(base + "/worker.min.js", { method: "GET" }).catch(
     () => null,
   );
   if (!probe || !probe.ok) {

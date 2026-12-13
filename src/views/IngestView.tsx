@@ -398,7 +398,7 @@ export default function Ingest({
           <Table2 />
           <h2>Review readings</h2>
           <span className="tag">
-            {name || "Fictional sample preview (read-only)"}
+            {name || "Fictional sample"}
           </span>
           <button
             className="plain"
