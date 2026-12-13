@@ -1422,7 +1422,7 @@ export default function MapView({
           </span>
         )}
         <span>
-          <i />
+          <i className="belowKey" />
           {"≤ " + settings.threshold}
         </span>
         <span>
@@ -1431,7 +1431,7 @@ export default function MapView({
         </span>
         {indeterminateCount > 0 && (
           <span>
-            <i className="indeterminateKey" style={{ background: "#64748b" }} />
+            <i className="indeterminateKey" />
             Indeterminate ({fmt(indeterminateCount)})
           </span>
         )}

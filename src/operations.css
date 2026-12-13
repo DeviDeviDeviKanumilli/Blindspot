@@ -1,14 +1,14 @@
 :root {
-  --ink: #17283c;
-  --quiet: #546476;
-  --line: #d9e0e7;
-  --green: #125b9d;
-  --accent: #1574bb;
-  --hot: #d85a32;
+  --ink: #262626;
+  --quiet: #626262;
+  --line: #dfdfdf;
+  --green: #505050;
+  --accent: #646464;
+  --hot: #747474;
 }
 body {
   padding: 0;
-  background: #f4f6f8;
+  background: #f6f6f6;
   color: var(--ink);
   font:
     500 13px/1.5 Manrope,
@@ -19,7 +19,7 @@ body {
 }
 header {
   position: static;
-  background: #12263b;
+  background: #232323;
   width: 100%;
 }
 header .bar,
@@ -41,7 +41,7 @@ header strong {
 header strong svg {
   width: 25px;
   margin: 0;
-  color: #6fc8fe;
+  color: #b8b8b8;
 }
 header nav {
   order: 0;
@@ -59,12 +59,12 @@ header nav a {
   padding: 3px 16px 0;
   gap: 9px;
   font-size: 13px;
-  color: #ccdae9;
+  color: #d8d8d8;
 }
 header nav a:hover,
 header nav [aria-current] {
-  background: #213c58;
-  border-color: #74c3fe;
+  background: #383838;
+  border-color: #b6b6b6;
   color: white;
 }
 header .network {
@@ -73,7 +73,7 @@ header .network {
   padding: 0;
   white-space: nowrap;
   font-size: 12px;
-  color: #d3e0ec;
+  color: #dedede;
 }
 .strip .bar {
   height: 44px;
@@ -84,7 +84,7 @@ header .network {
 }
 .strip select,
 .strip .counter {
-  color: #223f60;
+  color: #3b3b3b;
 }
 .strip .counter {
   background: none;
@@ -126,7 +126,7 @@ main.wrap {
 }
 .intake button:not(.plain):enabled:hover,
 .intro a:hover {
-  background: #104577;
+  background: #3d3d3d;
   transform: none;
 }
 .intake button.plain,
@@ -151,7 +151,7 @@ main.wrap {
 .replay .readout,
 .intake .tag.low,
 .studio article p {
-  background: #eef4fa;
+  background: #f3f3f3;
   color: var(--ink);
 }
 .replay .tools aside h2,
@@ -172,7 +172,7 @@ main.wrap {
   color: var(--ink);
 }
 :focus-visible {
-  outline: 2px solid #278cec;
+  outline: 2px solid #7d7d7d;
   outline-offset: 2px;
 }
 button,
@@ -203,7 +203,7 @@ input {
 }
 .task.labels,
 .columns {
-  background: #f4f6f9;
+  background: #f6f6f6;
   color: var(--quiet);
   font-size: 12px;
   font-weight: 700;
@@ -236,12 +236,12 @@ input {
 
 .confidence {
   display: block;
-  color: #954208;
+  color: #505050;
   font-size: 11px;
 }
 .locked {
-  border: 1.5px solid #202a29;
-  color: #172821;
+  border: 1.5px solid #282828;
+  color: #232323;
   padding: 10px;
   font-size: 12px;
   font-weight: 650;
@@ -249,7 +249,7 @@ input {
 }
 .pack textarea {
   width: 100%;
-  border: 1px solid #aacbc6;
+  border: 1px solid #c3c3c3;
   padding: 6px;
   background: white;
 }

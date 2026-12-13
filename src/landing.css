@@ -8,13 +8,14 @@
   background:
     linear-gradient(
       180deg,
-      #06121d80,
+      #10101080,
       transparent 24%,
       transparent 70%,
-      #04111cc9
+      #0f0f0fc9
     ),
-    linear-gradient(90deg, #07151e80, transparent 78%),
-    #122633 url(/river.webp) center / cover;
+    linear-gradient(90deg, #13131380, transparent 78%),
+    #222222 url(/river.webp) center / cover;
+  background-blend-mode: normal, normal, luminosity;
   font:
     600 15px/1.5 Manrope,
     sans-serif;
@@ -49,7 +50,7 @@
   font: inherit;
 }
 .riverHome :focus-visible {
-  outline: 3px solid #58c7e0;
+  outline: 3px solid #888888;
   outline-offset: 4px;
 }
 .riverHome .riverTop {
@@ -63,7 +64,7 @@
   font-weight: 800;
 }
 .aqlogo svg {
-  color: #087870;
+  color: #111111;
 }
 .riverHome .riverLinks {
   gap: 36px;
@@ -72,12 +73,12 @@
   border: 1px solid #fffb;
   border-radius: 40px;
   padding: 12px 21px;
-  background: #0a243547;
+  background: #1f1f1f47;
   backdrop-filter: blur(10px);
 }
 .riverHome .riverLaunch:hover {
   background: white;
-  color: #10282c;
+  color: #232323;
 }
 .riverHome .riverMenu {
   display: none;
@@ -100,7 +101,7 @@
     italic 400 1.1em/1 Newsreader,
     serif;
   letter-spacing: -0.052em;
-  color: #acf1e7;
+  color: #dddddd;
   margin-top: 0.08em;
 }
 .riverIntro p {
@@ -108,7 +109,7 @@
   font-size: clamp(18px, 1.43vw, 24px);
   line-height: 1.55;
   font-weight: 500;
-  color: #eef4f6;
+  color: #f3f3f3;
   margin: 21px 0 35px;
   letter-spacing: -0.018em;
 }
@@ -116,14 +117,14 @@
   width: fit-content;
   padding: 17px 26px;
   border-radius: 45px;
-  background: #aff6e9;
-  color: #0b2528;
+  background: #ffffff;
+  color: #111111;
   gap: 28px;
   font-size: 16px;
   font-weight: 800;
 }
 .riverHome .riverExplore:hover {
-  background: white;
+  background: #dedede;
 }
 .riverHome .riverFoot {
   gap: 48px;
@@ -132,26 +133,27 @@
   font-size: 14px;
 }
 .riverHome .riverFoot span {
-  color: #d1dde0;
+  color: #dadada;
 }
 .riverHome .riverFoot div {
   gap: 38px;
 }
 .riverFoot a:hover,
 .riverLinks button:hover {
-  color: #aff6e9;
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 .riverHome dialog {
   margin: auto;
   width: min(520px, 92vw);
   max-height: 80dvh;
   background: white;
-  color: #162d34;
+  color: #282828;
   border-radius: 20px;
   padding: 0;
 }
 .riverHome dialog::backdrop {
-  background: #04132296;
+  background: #11111196;
   backdrop-filter: blur(6px);
 }
 .riverPanel {
@@ -174,14 +176,14 @@
 }
 .riverPanel > :is(a, button) {
   padding: 16px 0;
-  border-top: 1px solid #dde5e7;
+  border-top: 1px solid #e3e3e3;
   width: 100%;
   justify-content: space-between;
   text-align: left;
   font-weight: 800;
 }
 .riverPanel > :is(a, button):hover {
-  color: #07716a;
+  color: #575757;
 }
 .riverPanel svg {
   flex-shrink: 0;
@@ -190,7 +192,7 @@
 .riverPanel p {
   display: block;
   font: 500 14px/1.55 Manrope;
-  color: #49636c;
+  color: #5e5e5e;
   margin-top: 4px;
 }
 .riverPanel p {
@@ -217,13 +219,14 @@
     background-image:
       linear-gradient(
         180deg,
-        #06141f85,
-        #07172784 28%,
-        #06162092 60%,
-        #06162035 80%,
-        #04131dcc
+        #12121285,
+        #15151584 28%,
+        #13131392 60%,
+        #13131335 80%,
+        #101010cc
       ),
       url(/river.webp);
+    background-blend-mode: normal, luminosity;
     background-position: 55% center;
   }
   .riverHome .riverLinks {

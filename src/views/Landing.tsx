@@ -30,7 +30,7 @@ export default function Landing() {
     <main className="riverHome">
       <div className="riverTop">
         <div className="riverBrand">
-          <AquiferMark lines="#102633" />
+          <AquiferMark lines="#222222" />
           Aquifer
         </div>
         <div className="riverLinks">{links}</div>

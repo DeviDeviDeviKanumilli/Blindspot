@@ -37,20 +37,20 @@ export class BaseTiles extends L.GridLayer {
         const data = new VectorTile(new Pbf(await res.arrayBuffer()));
         const z = coords.z - 1;
         const colors: Record<string, string> = {
-          wood: "#c6e3cc",
-          forest: "#c6e3cc",
-          park: "#cfe9d2",
-          grass: "#dcecd2",
-          farmland: "#ebeddc",
-          residential: "#edeae4",
-          industrial: "#e5e3e3",
-          wetland: "#cfe6dc",
-          sand: "#f4eddc",
-          cemetery: "#d8e8ce",
-          scrub: "#d7e7ce",
-          agriculture: "#e6eed8",
+          wood: "#dadada",
+          forest: "#dadada",
+          park: "#e0e0e0",
+          grass: "#e6e6e6",
+          farmland: "#ebebeb",
+          residential: "#eaeaea",
+          industrial: "#e3e3e3",
+          wetland: "#dfdfdf",
+          sand: "#ededed",
+          cemetery: "#e2e2e2",
+          scrub: "#e1e1e1",
+          agriculture: "#eaeaea",
         };
-        c.fillStyle = "#e8eee4";
+        c.fillStyle = "#ededed";
         c.fillRect(0, 0, 512, 512);
         function draw(name: string, outline = false) {
           const layer = data.layers[name];
@@ -64,19 +64,19 @@ export class BaseTiles extends L.GridLayer {
               width = 0;
             switch (name) {
               case "water":
-                color = "#91cde7";
+                color = "#bdbdbd";
                 break;
               case "waterway":
-                color = "#91cde7";
+                color = "#bdbdbd";
                 width = kind === "river" ? 4 : 1.7;
                 break;
               case "boundary":
                 if (Number(f.properties.admin_level) > 4) continue;
-                color = "#bbb5c7";
+                color = "#b8b8b8";
                 width = 1;
                 break;
               case "building":
-                color = "#e2dfd9";
+                color = "#dfdfdf";
                 break;
               case "transportation": {
                 const major = [
@@ -100,7 +100,7 @@ export class BaseTiles extends L.GridLayer {
                   (major ? 5.6 : kind === "tertiary" ? 3.9 : 2.3) *
                     (z < 10 ? 0.5 : Math.sqrt(factor)) +
                   (outline ? 1.4 : 0);
-                color = outline ? "#d0d6ce" : major ? "#fff1bc" : "#fff";
+                color = outline ? "#c6c6c6" : "#fff";
                 break;
               }
             }
@@ -164,7 +164,7 @@ export class BaseTiles extends L.GridLayer {
             c.lineWidth = 3;
             c.strokeStyle = "#ffffffda";
             c.strokeText(text, x, y);
-            c.fillStyle = "#596459";
+            c.fillStyle = "#606060";
             c.fillText(text, x, y);
           }
         const names = data.layers.transportation_name;
@@ -191,12 +191,12 @@ export class BaseTiles extends L.GridLayer {
             const w = c.measureText(label).width + 10;
             c.beginPath();
             c.roundRect(x - w / 2, y - 9, w, 18, 4);
-            c.fillStyle = "#fff9dd";
+            c.fillStyle = "#f8f8f8";
             c.fill();
-            c.strokeStyle = "#c7b98c";
+            c.strokeStyle = "#b8b8b8";
             c.lineWidth = 1;
             c.stroke();
-            c.fillStyle = "#766542";
+            c.fillStyle = "#666666";
             c.fillText(label, x, y + 4);
           }
         done(undefined, tile);

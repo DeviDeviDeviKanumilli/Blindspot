@@ -1,12 +1,12 @@
 @media screen {
   :root {
     --bar: 52px;
-    --green: #076e6a;
-    --ink: #192d35;
-    --quiet: #56676e;
-    --line: #dce3e5;
-    --paper: #f5f7f8;
-    --lift: 0 0 0 1px #162d3517, 0 2px 4px #162d350c, 0 6px 20px #162d3512;
+    --green: #111111;
+    --ink: #171717;
+    --quiet: #555555;
+    --line: #dedede;
+    --paper: #f7f7f7;
+    --lift: 0 0 0 1px #28282817, 0 2px 4px #2828280c, 0 6px 20px #28282812;
     --glass: white;
     --surface: 10px;
     --edge: 16px;
@@ -65,11 +65,11 @@
     padding: 0 12px;
   }
   .aqnav a:hover {
-    background: #f3f6f6;
+    background: #f5f5f5;
   }
   .aqnav a[aria-current] {
-    color: var(--green);
-    background: #e2f2ef;
+    color: white;
+    background: #151515;
   }
   .aqnav svg,
   .spatial svg,
@@ -82,7 +82,7 @@
     flex-shrink: 0;
   }
   .aqnav b {
-    color: #ae4323;
+    color: #595959;
   }
   .offline {
     margin-left: auto;
@@ -142,7 +142,7 @@
     position: relative;
     isolation: isolate;
     height: calc(100dvh - var(--bar));
-    background: #eef1ed;
+    background: #f0f0f0;
     color: var(--ink);
     font:
       550 14px/1.45 Manrope,
@@ -176,7 +176,7 @@
     color: var(--quiet);
     text-align: center;
     width: 20px;
-    border: 1px solid #ccd6d6;
+    border: 1px solid #d4d4d4;
     border-radius: 5px;
   }
   .findBar:focus-within kbd {
@@ -185,8 +185,8 @@
   .mapRail button[aria-expanded="true"],
   .policyButton[aria-expanded="true"],
   .sourceBtn[aria-expanded="true"] {
-    background: #e2f2ef;
-    color: #055952;
+    background: #eaeaea;
+    color: #444444;
   }
   .mapRail button:focus-visible {
     outline-offset: -3px;
@@ -244,13 +244,16 @@
     position: absolute;
     inset: 0;
     z-index: 0;
-    background: #f0f1ea;
+    background: #f0f0f0;
+  }
+  .surveyBase img.leaflet-tile {
+    filter: grayscale(1);
   }
   .gridOnly {
-    background-color: #e6edef;
+    background-color: #ececec;
     background-image:
-      linear-gradient(#b6cad455 1px, transparent 1px),
-      linear-gradient(90deg, #b6cad455 1px, transparent 1px);
+      linear-gradient(#c6c6c655 1px, transparent 1px),
+      linear-gradient(90deg, #c6c6c655 1px, transparent 1px);
     background-size: 72px 72px;
   }
   .surveyInk {
@@ -271,11 +274,11 @@
   .spatial :is(button, .dataRow):hover:not(:disabled),
   .aqbar button:hover,
   .drawerTitle button:hover {
-    background-color: #edf4f3;
+    background-color: #f2f2f2;
   }
   .spatial [aria-pressed="true"] {
-    background: #e3f2f0;
-    color: #07635f;
+    background: #eeeeee;
+    color: #4d4d4d;
   }
   .floatTools,
   .planBtn,
@@ -325,7 +328,7 @@
     color: var(--ink);
   }
   .findBar input::placeholder {
-    color: #63717a;
+    color: #6f6f6f;
   }
   .findBar:focus-within {
     outline: 2px solid var(--green);
@@ -378,7 +381,7 @@
     font-size: 13px;
   }
   .spatial :is(.planBtn, .primaryMap, .export):hover:not(:disabled) {
-    background: #075452;
+    background: #333333;
   }
   .mapTools {
     right: var(--edge);
@@ -429,11 +432,18 @@
   .mapKey i {
     width: 10px;
     height: 10px;
-    background: #087bc2;
+    background: #ffffff;
     border-radius: 50%;
   }
+  .mapKey .belowKey {
+    border: 1.5px solid #222;
+  }
+  .mapKey .indeterminateKey {
+    border-radius: 0;
+    background: #797979;
+  }
   .mapKey .aboveKey {
-    background: #de5c2a;
+    background: #101010;
     transform: rotate(45deg);
     border-radius: 1px;
   }
@@ -443,7 +453,7 @@
     font: 500 11px/19px Manrope;
     background: #fffffff2;
     padding: 0 8px;
-    color: #39484e;
+    color: #454545;
   }
   .baseCredit a:hover {
     text-decoration: underline;
@@ -453,7 +463,7 @@
   }
   .surveyBase .leaflet-control-scale-line {
     font: 600 11px/13px Manrope;
-    color: #233237;
+    color: #2f2f2f;
     border-color: currentColor;
   }
   .mapNotice {
@@ -540,7 +550,7 @@
   .aqpolicy select {
     font: 600 13px Manrope;
     padding: 7px;
-    background: #f1f4f4;
+    background: #f3f3f3;
     border-radius: 6px;
     max-width: 60%;
   }
@@ -558,7 +568,7 @@
     text-align: left;
     padding: 7px 6px;
     font-weight: 650;
-    border-bottom: 1px solid #e9eeee;
+    border-bottom: 1px solid #ededed;
   }
   .hitList b {
     font: 600 13px Manrope;
@@ -822,9 +832,10 @@
     display: grid;
     place-content: center;
     color: white;
-    background: #173c46;
-    border: 2px solid #ff915f;
-    border-left-color: #43b6ee;
+    background: #141414;
+    border: 2px solid #101010;
+    border-left-color: #cecece;
+    box-shadow: inset 0 0 0 1px white;
     border-radius: 50%;
     font-size: 11px;
   }
@@ -837,12 +848,12 @@
   }
   .spatial .coverage > div > div {
     height: 6px;
-    background: #e4e9e9;
+    background: #e8e8e8;
     margin-top: 5px;
   }
   .spatial .coverage > div > div > div {
     height: 100%;
-    background: #8da3ac;
+    background: #9f9f9f;
   }
   .spatial .coverage > div:first-of-type > div > div {
     background: var(--green);
@@ -890,7 +901,7 @@
     outline: none;
   }
   :focus-visible {
-    outline: 2px solid #176ce1;
+    outline: 2px solid #333333;
     outline-offset: 2px;
   }
   @media (max-width: 759px) {
@@ -988,14 +999,14 @@
     border-radius: 7px;
   }
   .fieldMain .intake button:not(.plain):enabled:hover {
-    background: #075452;
+    background: #333333;
   }
   .fieldMain .readout {
-    background: #f2f6f6;
+    background: #f5f5f5;
   }
   .fieldMain .copy a,
   .fieldMain .sheet a {
-    color: #05635d;
+    color: #4c4c4c;
   }
   @media (max-width: 759px) {
     .spatial .jump {
