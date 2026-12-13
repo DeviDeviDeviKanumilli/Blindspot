@@ -22,23 +22,60 @@ const labels = {
 const icons = [LayoutGrid, MapPinned, Files, History, PanelsTopLeft];
 type Page = keyof typeof labels;
 
-type CacheStatus = "checking" | "cached" | "not_cached";
+type CacheStatus = "checking" | "cached" | "partial" | "not_cached";
 
+const REQUIRED_STATIC_ASSETS = [
+  "/index.html",
+  "/ocr/worker.min.js",
+  "/ocr/tesseract-core-lstm.wasm.js",
+  "/ocr/eng.traineddata.gz",
+  "/fonts/bengali.woff2",
+  "/fonts/devanagari.woff2",
+];
+
+/**
+ * Verifies that the active service worker and Cache Storage contain the current
+ * release's HTML shell, active JS/CSS bundle URLs from the live document, and
+ * bundled offline OCR + font assets — rather than merely checking non-empty cache.
+ */
 async function checkOfflineCacheReady(): Promise<CacheStatus> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
     return "not_cached";
   }
   try {
     const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg || !reg.active) return "not_cached";
-    if (typeof caches === "undefined") return "not_cached";
-    const keys = await caches.keys();
-    for (const key of keys) {
-      const cache = await caches.open(key);
-      const entries = await cache.keys();
-      if (entries.length > 0) return "cached";
+    if (!reg || !reg.active || reg.active.state !== "activated") {
+      return "not_cached";
     }
-    return "not_cached";
+    if (typeof caches === "undefined") return "not_cached";
+
+    const requiredUrls = new Set<string>(REQUIRED_STATIC_ASSETS);
+    if (typeof document !== "undefined") {
+      document
+        .querySelectorAll<HTMLScriptElement>('script[type="module"][src]')
+        .forEach((el) => {
+          const url = new URL(el.src, location.origin);
+          if (url.origin === location.origin) requiredUrls.add(url.pathname);
+        });
+      document
+        .querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href]')
+        .forEach((el) => {
+          const url = new URL(el.href, location.origin);
+          if (url.origin === location.origin) requiredUrls.add(url.pathname);
+        });
+    }
+
+    let matched = 0;
+    for (const assetPath of requiredUrls) {
+      const hit =
+        (await caches.match(assetPath, { ignoreSearch: true })) ??
+        (assetPath === "/index.html"
+          ? await caches.match("/", { ignoreSearch: true })
+          : undefined);
+      if (hit) matched++;
+    }
+    if (matched === requiredUrls.size) return "cached";
+    return matched > 0 ? "partial" : "not_cached";
   } catch {
     return "not_cached";
   }
@@ -101,9 +138,11 @@ export default function AppShell({
   const cacheLabel =
     cacheStatus === "cached"
       ? "Offline ready (cached)"
-      : cacheStatus === "checking"
-        ? "Checking cache…"
-        : "Not yet cached";
+      : cacheStatus === "partial"
+        ? "Partial cache (reload online)"
+        : cacheStatus === "checking"
+          ? "Checking cache…"
+          : "Not yet cached";
 
   return (
     <>

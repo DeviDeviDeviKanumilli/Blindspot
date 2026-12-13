@@ -36,6 +36,14 @@ export interface Measurement {
   readonly provenance?: string;
   readonly uncertainty_ug_l?: number;
   readonly data_scope?: DataScope;
+  /** Original analytical qualifier (e.g. '=', '<', 'ND', 'S'). */
+  readonly qualifier?: string;
+  /** True when the observation is left-censored / non-detect. */
+  readonly censored?: boolean;
+  /** Detection or reporting limit in ug/L when censored (null if absent in source). */
+  readonly detection_limit_ug_l?: number | null;
+  /** Optional bottle / sampling event identifier distinguishing independent samples from duplicate imports. */
+  readonly sample_event_id?: string;
 }
 
 export interface PlanHistoryEntry {

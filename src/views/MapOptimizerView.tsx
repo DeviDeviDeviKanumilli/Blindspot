@@ -17,10 +17,17 @@ import {
   type MapDatasetId,
 } from "../data/registry";
 import {
+  accessible,
+  classifyAtThreshold,
+  evaluateEvidence,
   freshnessDaysFrom,
+  hasRoutingCoordinates,
   isDemoSource,
+  isHistoricalSource,
+  isLowerArsenicEvidence,
   latest,
   stale,
+  type ThresholdClassification,
 } from "../engine/spatial";
 import { optimize } from "../engine/greedyCoverage";
 import { csv } from "../components/export";
@@ -33,6 +40,8 @@ export type Well = {
   lat: number;
   lng: number;
   rank?: number;
+  classification?: ThresholdClassification;
+  displayValue?: string;
 };
 
 type ExplorerMode = MapDatasetId | "local";
@@ -156,22 +165,49 @@ export default function MapView({
     const t0 = performance.now();
     const res = optimize(batch, budget, settings, {
       demandThreshold: demand,
-      mode: "historical",
+      mode: isLocal ? "pending_screening" : "historical",
     });
     return { result: res, optMs: performance.now() - t0 };
-  }, [supportsOptimization, batch, budget, settings, demand]);
+  }, [supportsOptimization, batch, budget, settings, demand, isLocal]);
+
+  const operationalEligibleCount = useMemo(() => {
+    if (!isLocal || !batch.sources.length) return 0;
+    const evMap = evaluateEvidence(batch.measurements, settings.threshold);
+    return batch.sources.filter(
+      (s) =>
+        !isDemoSource(s) &&
+        !isHistoricalSource(s) &&
+        accessible(s) &&
+        hasRoutingCoordinates(s, false) &&
+        isLowerArsenicEvidence(evMap.get(s.source_id), settings),
+    ).length;
+  }, [isLocal, batch, settings]);
 
   const sourceMap = useMemo(
     () => new Map(batch.sources.map((s) => [s.source_id, s])),
     [batch.sources],
   );
 
-  const rows = useMemo(() => {
+  const rows = useMemo<Well[]>(() => {
     const rankMap = new Map(result.source_ids.map((id, i) => [id, i + 1]));
     return batch.sources
       .filter((s) => levels.has(s.source_id))
       .map((s) => {
         const meta = loaded?.metaById.get(s.source_id);
+        const m = levels.get(s.source_id)!;
+        const classification = classifyAtThreshold(m, settings.threshold);
+        const isCensored = m.censored === true || meta?.censored === true;
+        const dl = m.detection_limit_ug_l;
+        const numericVal = Number.isFinite(m.normalized_ug_l)
+          ? m.normalized_ug_l
+          : typeof dl === "number" && Number.isFinite(dl)
+            ? dl
+            : -1;
+        const displayValue = isCensored
+          ? typeof dl === "number" && Number.isFinite(dl)
+            ? `<${dl}`
+            : m.qualifier || "ND"
+          : String(m.normalized_ug_l);
         return {
           id: s.source_id,
           place: isLocal
@@ -183,36 +219,52 @@ export default function MapView({
             : meta?.place || "",
           lat: s.latitude,
           lng: s.longitude,
-          value: levels.get(s.source_id)!.normalized_ug_l,
+          value: classification === "exceeds" ? numericVal : Math.min(numericVal, settings.threshold),
           rank: rankMap.get(s.source_id),
+          classification,
+          displayValue,
         };
       })
       .sort(
         (a, b) =>
           (a.rank ?? Infinity) - (b.rank ?? Infinity) || b.value - a.value,
       );
-  }, [batch, isLocal, loaded, levels, result]);
+  }, [batch, isLocal, loaded, levels, result, settings.threshold]);
 
   const regionalSummary = useMemo(() => {
     if (supportsOptimization || !rows.length) return [];
-    const groups = new Map<string, { name: string; total: number; above: number }>();
+    const groups = new Map<
+      string,
+      { name: string; total: number; above: number; indeterminate: number }
+    >();
     for (const r of rows) {
       const name = r.place || "Unrecorded";
-      const entry = groups.get(name) ?? { name, total: 0, above: 0 };
+      const entry = groups.get(name) ?? {
+        name,
+        total: 0,
+        above: 0,
+        indeterminate: 0,
+      };
       entry.total++;
-      if (r.value > settings.threshold) entry.above++;
+      if (r.classification === "exceeds") entry.above++;
+      else if (r.classification === "indeterminate") entry.indeterminate++;
       groups.set(name, entry);
     }
     return [...groups.values()].sort(
-      (a, b) => b.above - a.above || b.above / b.total - a.above / a.total,
+      (a, b) => b.above - a.above || b.above / Math.max(1, b.total - b.indeterminate) - a.above / Math.max(1, a.total - a.indeterminate),
     );
-  }, [supportsOptimization, rows, settings.threshold]);
+  }, [supportsOptimization, rows]);
 
   const chosen = rows.find((r) => r.id === selected);
   const chosenSource = chosen ? sourceMap.get(chosen.id) : undefined;
   const chosenMeta = chosen && !isLocal ? loaded?.metaById.get(chosen.id) : undefined;
   const chosenReading = chosen ? levels.get(chosen.id) : undefined;
-  const above = rows.filter((r) => r.value > settings.threshold).length;
+  const above = rows.filter((r) => r.classification === "exceeds").length;
+  const indeterminateCount = rows.filter(
+    (r) => r.classification === "indeterminate",
+  ).length;
+  const atOrBelow = rows.length - above - indeterminateCount;
+  const determinateTotal = rows.length - indeterminateCount;
 
   const matches = useMemo(() => {
     const text = query.toLowerCase().trim();
@@ -224,8 +276,8 @@ export default function MapView({
       if (!textHit) return false;
       if (scope === "all") return true;
       if (scope === "plan") return !!r.rank;
-      if (scope === "above") return r.value > settings.threshold;
-      return r.value <= settings.threshold;
+      if (scope === "above") return r.classification === "exceeds";
+      return r.classification === "at_or_below";
     });
     if (order !== "rank") {
       list.sort((a, b) =>
@@ -326,8 +378,12 @@ export default function MapView({
                     </em>
                   </span>
                   <span>
-                    {meta?.censored ? "<DL" : r.value}
-                    <i className={r.value > settings.threshold ? "exceed" : ""} />
+                    {r.displayValue ?? r.value}
+                    <i
+                      className={
+                        r.classification === "exceeds" ? "exceed" : ""
+                      }
+                    />
                   </span>
                 </button>
               );
@@ -427,8 +483,14 @@ export default function MapView({
             Above {settings.threshold} <b>{fmt(above)}</b>
           </span>
           <span>
-            <i />≤ {settings.threshold} µg/L <b>{fmt(rows.length - above)}</b>
+            <i />≤ {settings.threshold} µg/L <b>{fmt(atOrBelow)}</b>
           </span>
+          {indeterminateCount > 0 && (
+            <span>
+              Indeterminate (ND &gt; {settings.threshold} or no DL){" "}
+              <b>{fmt(indeterminateCount)}</b>
+            </span>
+          )}
           {supportsOptimization && (
             <span>
               <i className="planned" />
@@ -502,7 +564,19 @@ export default function MapView({
 
         {supportsOptimization ? (
           <>
-            <h2>Inspection screening</h2>
+            <h2>
+              {isLocal
+                ? "Pending-measurement screening"
+                : "Inspection screening"}
+            </h2>
+            {isLocal && (
+              <p className="notice" style={{ fontSize: 12, marginBottom: 8 }}>
+                <strong>Pending screening ≠ operational eligibility:</strong>{" "}
+                Local imports remain <code>pending_review</code> with unverified
+                access. Operationally eligible wells right now:{" "}
+                <strong>{operationalEligibleCount}</strong> of {rows.length}.
+              </p>
+            )}
             {descriptor?.method === "field_kit" && (
               <p className="notice" style={{ fontSize: 12, marginBottom: 8 }}>
                 <strong>Field-kit screening data:</strong> ITS Arsenic Econo
@@ -702,14 +776,18 @@ export default function MapView({
               <p>
                 {descriptor?.category === "global_pixel_synthesis"
                   ? "1 km² pixels"
-                  : "Wells"}{" "}
+                  : "Determinate wells"}{" "}
                 above {settings.threshold} µg/L:{" "}
                 <strong>
-                  {fmt(above)} / {fmt(rows.length)} (
-                  {rows.length ? ((100 * above) / rows.length).toFixed(1) : "0.0"}
+                  {fmt(above)} / {fmt(determinateTotal)} (
+                  {determinateTotal
+                    ? ((100 * above) / determinateTotal).toFixed(1)
+                    : "0.0"}
                   %)
                 </strong>
-                .
+                {indeterminateCount > 0
+                  ? ` · ${fmt(indeterminateCount)} indeterminate non-detect(s) excluded from denominator.`
+                  : "."}
               </p>
               <div style={{ maxHeight: 240, overflowY: "auto", marginTop: 8 }}>
                 <table style={{ width: "100%", fontSize: 12 }}>
@@ -730,7 +808,13 @@ export default function MapView({
                         <td style={{ textAlign: "right" }}>{fmt(d.total)}</td>
                         <td style={{ textAlign: "right" }}>{fmt(d.above)}</td>
                         <td style={{ textAlign: "right" }}>
-                          {((100 * d.above) / d.total).toFixed(1)}%
+                          {d.total - d.indeterminate
+                            ? (
+                                (100 * d.above) /
+                                (d.total - d.indeterminate)
+                              ).toFixed(1)
+                            : "—"}
+                          %
                         </td>
                       </tr>
                     ))}

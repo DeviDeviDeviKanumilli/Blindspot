@@ -7,13 +7,19 @@
   "license": "U.S. Government Public Domain (17 U.S.C. 105)",
   "method": "lab",
   "instrument": "USGS NWIS laboratory ICP-MS / filtered water assay (WQX 3.0)",
+  "censoring_policy": "Non-detects preserve original qualifier ('<'), original unit, and Censoring Level detection limit without zero substitution. Non-detects with DL > threshold or missing DL are classified as 'indeterminate' and excluded from threshold crossings.",
   "raw_rows": 3102,
   "retained_measurements": 2899,
   "retained_wells": 1997,
   "excluded_non_groundwater": 197,
   "excluded_systematic_contamination": 6,
+  "excluded_blank_or_unknown_unit": 0,
   "excluded_invalid_coord_or_value": 0,
   "non_detect_measurements": 256,
+  "indeterminate_observations": {
+    "10": 0,
+    "50": 0
+  },
   "provisional_measurements": 585,
   "date_range": [
     "2018-01-16",
@@ -40,7 +46,12 @@
   "latest_well_thresholds_ug_l": {
     "at_or_below_10": 1706,
     "above_10": 291,
-    "above_50": 72
+    "indeterminate_10": 0,
+    "determinate_pct_above_10": 14.6,
+    "at_or_below_50": 1925,
+    "above_50": 72,
+    "indeterminate_50": 0,
+    "determinate_pct_above_50": 3.6
   },
   "spatial_density_assessment": {
     "median_nearest_neighbor_m": 1903.5,

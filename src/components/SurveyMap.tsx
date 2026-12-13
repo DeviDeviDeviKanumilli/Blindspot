@@ -186,12 +186,21 @@ export function SurveyMap({
           radius: r.rank ? 5.5 : rows.length > 10000 ? 2.5 : 3,
           weight: r.rank ? 2 : 0.6,
           color: r.rank ? "#14253a" : "#fff",
-          fillColor: r.value > threshold ? "#d85a32" : "#1574bb",
+          fillColor:
+            r.classification === "indeterminate"
+              ? "#64748b"
+              : r.classification === "exceeds" || r.value > threshold
+                ? "#d85a32"
+                : "#1574bb",
           fillOpacity: 0.9,
         }).addTo(layer);
         marker.on("mouseover", () => {
           const el = document.createElement("span");
-          el.textContent = `${r.id} · ${r.value} µg/L`;
+          const label =
+            r.classification === "indeterminate"
+              ? `${r.displayValue ?? "ND"} (indeterminate)`
+              : `${r.displayValue ?? r.value} µg/L`;
+          el.textContent = `${r.id} · ${label}`;
           hoverTip.setLatLng([r.lat, r.lng]).setContent(el).addTo(map!);
         });
         marker.on("mouseout", () => {

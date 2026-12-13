@@ -26,6 +26,7 @@ Important joining & scientific rules:
 
 from __future__ import annotations
 
+import argparse
 import collections
 import json
 import math
@@ -75,12 +76,12 @@ def read_sheet_rows(
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
-        raise SystemExit(
-            "Usage: python3 scripts/preprocess_pakistan.py path/to/2724-3_ECL_Mushtaq_Well_individual_Dataset_v2.xlsx"
-        )
-
-    xlsx_path = Path(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("xlsx_path", type=Path)
+    parser.add_argument("--output-dir", type=Path, default=Path("src/data"))
+    parser.add_argument("--no-assert-full", action="store_true")
+    args = parser.parse_args()
+    xlsx_path = args.xlsx_path
     with zipfile.ZipFile(xlsx_path) as archive:
         ss_root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
         shared = [
@@ -234,14 +235,16 @@ def main() -> None:
         },
     }
 
-    assert len(records) == 20575, f"Expected 20575 retained records, got {len(records)}"
-    assert excluded_invalid_coords == 3
-    assert excluded_invalid_arsenic == 0
+    if not args.no_assert_full:
+        assert len(records) == 20575, f"Expected 20575 retained records, got {len(records)}"
+        assert excluded_invalid_coords == 3
+        assert excluded_invalid_arsenic == 0
 
-    Path("src/data/pk_2724.json").write_text(
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "pk_2724.json").write_text(
         json.dumps(records, separators=(",", ":")), encoding="utf-8"
     )
-    Path("src/data/pk_2724_meta.json").write_text(
+    (args.output_dir / "pk_2724_meta.json").write_text(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(metadata, indent=2))

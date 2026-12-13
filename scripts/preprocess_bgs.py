@@ -21,6 +21,7 @@ Required attribution:
 
 from __future__ import annotations
 
+import argparse
 import collections
 import csv
 import json
@@ -105,7 +106,7 @@ def read_bgs_csv(path: Path) -> tuple[list[str], list[str], list[dict[str, str]]
     return headers, units, rows
 
 
-def process_national(path: Path) -> None:
+def process_national(path: Path, output_dir: Path, assert_full: bool = True) -> None:
     _, _, raw_rows = read_bgs_csv(path)
     records: list[list[object]] = []
     districts: collections.Counter[str] = collections.Counter()
@@ -217,19 +218,21 @@ def process_national(path: Path) -> None:
         },
     }
 
-    assert len(records) == 3534, f"Expected 3534 BGS national records, got {len(records)}"
+    if assert_full:
+        assert len(records) == 3534, f"Expected 3534 BGS national records, got {len(records)}"
 
-    Path("src/data/bgs_national.json").write_text(
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "bgs_national.json").write_text(
         json.dumps(records, separators=(",", ":")), encoding="utf-8"
     )
-    Path("src/data/bgs_national_meta.json").write_text(
+    (output_dir / "bgs_national_meta.json").write_text(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
     )
     print("=== BGS NATIONAL ===")
     print(json.dumps(metadata, indent=2))
 
 
-def process_mandari(path: Path) -> None:
+def process_mandari(path: Path, output_dir: Path, assert_full: bool = True) -> None:
     _, _, raw_rows = read_bgs_csv(path)
     records: list[list[object]] = []
     censored_lab = 0
@@ -325,12 +328,14 @@ def process_mandari(path: Path) -> None:
         },
     }
 
-    assert len(records) == 236, f"Expected 236 Mandari records, got {len(records)}"
+    if assert_full:
+        assert len(records) == 236, f"Expected 236 Mandari records, got {len(records)}"
 
-    Path("src/data/bgs_mandari.json").write_text(
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "bgs_mandari.json").write_text(
         json.dumps(records, separators=(",", ":")), encoding="utf-8"
     )
-    Path("src/data/bgs_mandari_meta.json").write_text(
+    (output_dir / "bgs_mandari_meta.json").write_text(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
     )
     print("=== BGS MANDARI ===")
@@ -338,12 +343,14 @@ def process_mandari(path: Path) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) < 3:
-        raise SystemExit(
-            "Usage: python3 scripts/preprocess_bgs.py path/to/national.csv path/to/mandari.csv"
-        )
-    process_national(Path(sys.argv[1]))
-    process_mandari(Path(sys.argv[2]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("national_path", type=Path)
+    parser.add_argument("mandari_path", type=Path)
+    parser.add_argument("--output-dir", type=Path, default=Path("src/data"))
+    parser.add_argument("--no-assert-full", action="store_true")
+    args = parser.parse_args()
+    process_national(args.national_path, args.output_dir, assert_full=not args.no_assert_full)
+    process_mandari(args.mandari_path, args.output_dir, assert_full=not args.no_assert_full)
 
 
 if __name__ == "__main__":

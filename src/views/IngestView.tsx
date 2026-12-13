@@ -72,7 +72,7 @@ export default function Ingest({
   const [page, go] = useState(0);
 
   // Source identity & provenance metadata to prevent cross-survey ID collisions.
-  const [namespace, setNamespace] = useState("");
+  const [namespace, setNamespace] = useState("local-field");
   const [country, setCountry] = useState("");
   const [sourceType, setSourceType] =
     useState<WaterSource["source_type"]>("drinking_well");
@@ -294,7 +294,8 @@ export default function Ingest({
     lock(true);
     try {
       const batch = validateBatch(rows, {
-        namespace: namespace.trim() || undefined,
+        namespace: namespace.trim(),
+        requireNamespace: true,
         country: country.trim() || "unknown",
         source_type: sourceType,
         location_precision: precision,
@@ -418,13 +419,14 @@ export default function Ingest({
           }}
         >
           <label>
-            Dataset / org namespace{" "}
+            Dataset / org namespace (required){" "}
             <input
               aria-label="Dataset namespace"
-              placeholder="e.g. team-a-2026 (avoids ID collisions)"
+              placeholder="e.g. team-a-2026 (required)"
               value={namespace}
               onChange={(e) => setNamespace(e.target.value)}
               disabled={busy}
+              required
             />
           </label>
           <label>
@@ -631,7 +633,7 @@ export default function Ingest({
             "Avoid reserved DEMO-/BD- IDs. Reject censored strings (<1, BDL), future dates, and invalid coordinates."}
         </p>
         <button
-          disabled={!name || !!invalid || !rows.length || busy}
+          disabled={!name || !nsSlug || !!invalid || !rows.length || busy}
           onClick={submit}
         >
           <CheckCircle2 />

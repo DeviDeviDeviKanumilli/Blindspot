@@ -13,7 +13,7 @@ Aquifer is an **offline fieldwork prototype** that helps groundwater-testing tea
 2. Preserve append-only measurement history under explicit evidentiary authority and configurable freshness rules.
 3. Automatically suspend affected intervention plans, keep replacement candidates strictly pending field verification, and generate deterministic follow-up tasks when new measurements or policy settings change.
 
-Aquifer does **not** establish current drinking-water safety, claim demonstrated exposure reductions or households served, provide multi-device cloud synchronization, or claim a newly invented optimization algorithm.
+Aquifer does **not** establish current drinking-water safety, claim demonstrated exposure reductions or households served, provide multi-device cloud synchronization, implement real-world household plan creation, laboratory chain-of-custody authentication, or supervisory plan approval workflows, or claim a newly invented optimization algorithm.
 
 ## Cross-dataset empirical validation (9 real datasets, global coverage)
 
@@ -32,10 +32,10 @@ Aquifer does **not** establish current drinking-water safety, claim demonstrated
   - Quantifies screening reliability (`> 10 µg/L`: 97.2% sensitivity, 89.3% specificity; `> 50 µg/L`: 93.6% sensitivity, 85.0% specificity) and boundary uncertainty (`Kit=10`: 24.2% exceed 10 µg/L in lab; `Kit=50`: 19.3% exceed 50 µg/L in lab) with Wilson 95% CIs and an explicit non-transferability warning across different kit instruments.
 - **India CGWB 2024 Seasonal Monitoring (2,007 uniquely matched stations; aggregate bundled + local CSV replay)**:
   - At `10 µg/L`: **66** seasonal threshold crossings (**13 upward**, **53 downward**). At `50 µg/L`: **25** crossings (**6 upward**, **19 downward**). Monitoring stations only — not household drinking wells.
-- **California GAMA & DDW Public-Supply Wells (SWRCB via Data.CA.gov, 16,567 wells, 108,916 lab tests, 2002–2024)**:
-  - Distinguishes `14,126` Municipal & `2,031` Domestic supply wells from `217` Monitoring & `175` Irrigation wells. Across `10,936` multi-date Municipal wells (untreated raw groundwater), **895** crossed the `10 µg/L` EPA MCL across consecutive tests (`12.4%–15.4%` annual raw-water exceedance, 2010–2019). Local handpump switching disabled; raw well levels do not equate to treated tap water.
+- **California GAMA & DDW Public-Supply Wells (SWRCB via Data.CA.gov, 16,669 wells, 109,103 lab tests, 2002–2024)**:
+  - Preserves original qualifiers (`=`, `<`, `ND`, `S`) and detection limits without zero substitution (`131` indeterminate observations at `10 µg/L`, `92` latest indeterminate wells; determinate exceedance **7.3%** [`1,218 / 16,577`]). Distinguishes `14,175` Municipal & `2,073` Domestic supply wells from `222` Monitoring & `181` Irrigation wells. Across `10,956` multi-date Municipal wells (untreated raw groundwater), **895** crossed the `10 µg/L` EPA MCL across determinate consecutive tests (`12.4%–15.4%` annual raw-water exceedance, 2010–2019). Local handpump switching disabled; raw well levels do not equate to treated tap water.
 - **USGS Water Quality Portal WQX 3.0 (CA/NV/ME, 2018–2025, US Public Domain, 1,997 monitoring wells, 2,899 strict groundwater tests)**:
-  - Excludes 197 non-groundwater (produced/artificial/surface) and 6 QC-contaminated rows; tracks **396** multi-date NWIS monitoring wells (**6** crossing `10 µg/L`); local switching disabled (median 1,904 m spacing; monitoring wells only).
+  - Excludes 197 non-groundwater and 6 QC-contaminated rows, preserves all 256 `Censoring Level` detection limits without zero substitution, attributes same-day status strictly to the selected observation, and tracks **396** multi-date NWIS monitoring wells (**6** crossing `10 µg/L`; **14.6%** latest determinate exceedance). Local switching disabled (median 1,904 m spacing; monitoring wells only).
 - **Eawag Global Groundwater Arsenic Synthesis (Podgorski & Berg 2020, *Science*, CC0 1.0 Public Domain, 56,190 `1 km²` pixels)**:
   - Macro-regional global context (`10,737` [19.1%] > `10 µg/L`; South Asia 31.8%, South America 29.5%, East/SE Asia 26.5%). Strictly labeled as `1 km²` pixel averages (NOT individual wells) with local switching disabled.
 - **Isolated fictional invalidation demo + Offline PWA + Local OCR + Multilingual cards**:

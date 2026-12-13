@@ -3,33 +3,47 @@
 groundwater arsenic records.
 
 Usage (from repo root):
-    python3 scripts/preprocess_usgs_wqp.py path/to/wqp_us_2018_2025.csv
+    python3 scripts/preprocess_usgs_wqp.py path/to/wqp_us_2018_2025.csv [--output-dir src/data]
 
-Official API query (reproducible):
-    https://www.waterqualitydata.us/wqx3/Result/search?characteristicName=Arsenic&siteType=Well&statecode=US:06&statecode=US:32&statecode=US:23&startDateLo=01-01-2018&startDateHi=12-31-2025&providers=NWIS&mimeType=csv&dataProfile=basicPhysChem
-
-License:
-    U.S. Geological Survey (USGS) / U.S. Federal Government Public Domain (17 U.S.C. 105).
-
-Data hygiene rules:
-    - Retain ONLY Activity_MediaSubdivision == "Groundwater" (explicitly excluding
-      Produced water, Artificial, and Surface water samples that appear under siteType=Well).
+Data hygiene & censoring rules:
+    - Retain ONLY Activity_MediaSubdivision == "Groundwater" (excluding Produced water,
+      Artificial, and Surface water).
     - Exclude Result_ResultDetectionCondition == "Systematic Contamination".
-    - Preserve Not Detected censoring flags and detection limits (DetectionLimit_MeasureA).
-    - Normalize mg/L to ug/L (x 1000) where applicable.
-    - Classify as monitoring_well (USGS NWIS groundwater sites are monitoring/observation/mixed
-      wells and must not be assumed to be household drinking-water wells).
-    - Compute exact temporal series, repeated-measurement counts, and 10/50 ug/L crossings.
+    - Require explicit, recognized concentration/limit units (ug/L, ppb, mg/L). Never
+      silently assume a blank unit.
+    - Preserve non-detect qualifiers ('<'), original units, and numeric detection limits
+      (DetectionLimit_MeasureA / B). NEVER substitute zero for non-detects.
+    - Threshold-aware classification:
+        * Detected value v: "exceeds" if v > T else "at_or_below"
+        * Non-detect < DL:  "at_or_below" if (DL is not None and 0 < DL <= T) else "indeterminate"
+    - Same-day resolution selects one winning observation deterministically and attributes
+      status, qualifier, detection limit, and unit strictly from that selected observation.
+    - Temporal threshold crossings compare only determinate observations (indeterminate
+      non-detects never produce spurious crossings).
 """
 
 from __future__ import annotations
 
+import argparse
 import collections
 import csv
 import json
 import math
-import sys
+from dataclasses import dataclass
 from pathlib import Path
+
+STATUS_RANK = {"Accepted": 3, "Final": 3, "Validated": 3, "Historical": 2, "Provisional": 1}
+
+
+@dataclass(frozen=True)
+class Obs:
+    date: str
+    detected: bool
+    value_ug_l: float | None
+    detection_limit_ug_l: float | None
+    qualifier: str
+    original_unit: str
+    status: str
 
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -53,23 +67,64 @@ def parse_finite(raw: str | None) -> float | None:
     return v if math.isfinite(v) else None
 
 
-def main() -> None:
-    if len(sys.argv) < 2:
-        raise SystemExit("Usage: python3 scripts/preprocess_usgs_wqp.py path/to/wqp.csv")
+def unit_to_ug_l(val: float, unit_raw: str) -> tuple[float, str] | None:
+    u = unit_raw.strip()
+    low = u.lower()
+    if low == "mg/l":
+        return val * 1000.0, u
+    if low in ("ug/l", "µg/l", "μg/l", "ppb"):
+        return val, u
+    return None
 
-    csv_path = Path(sys.argv[1])
-    with csv_path.open(encoding="utf-8-sig", newline="") as f:
+
+def classify_obs(obs: Obs, threshold: float) -> str:
+    if obs.detected:
+        assert obs.value_ug_l is not None
+        return "exceeds" if obs.value_ug_l > threshold else "at_or_below"
+    if obs.detection_limit_ug_l is not None and 0 < obs.detection_limit_ug_l <= threshold:
+        return "at_or_below"
+    return "indeterminate"
+
+
+def select_same_day(items: list[Obs]) -> Obs:
+    """Conservatively pick one winning observation on a date and keep its exact metadata."""
+    # Detected takes precedence over non-detect; higher concentration/upper bound wins;
+    # exact ties prefer higher status rank then deterministic qualifier/status order.
+    def sort_key(o: Obs) -> tuple[int, float, int, str, str]:
+        if o.detected and o.value_ug_l is not None:
+            return (2, o.value_ug_l, STATUS_RANK.get(o.status, 0), o.status, o.qualifier)
+        # Non-detect with missing/zero DL is indeterminate -> treat upper bound as +inf among non-detects
+        bound = (
+            o.detection_limit_ug_l
+            if o.detection_limit_ug_l is not None and o.detection_limit_ug_l > 0
+            else float("inf")
+        )
+        return (1, bound, STATUS_RANK.get(o.status, 0), o.status, o.qualifier)
+
+    return max(items, key=sort_key)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("csv_path", type=Path)
+    parser.add_argument("--output-dir", type=Path, default=Path("src/data"))
+    args = parser.parse_args()
+
+    with args.csv_path.open(encoding="utf-8-sig", newline="") as f:
         raw_rows = list(csv.DictReader(f))
 
     excluded_non_groundwater = 0
     excluded_contaminated_qc = 0
+    excluded_blank_or_unknown_unit = 0
     excluded_invalid_coord_or_value = 0
     retained_measurements = 0
     non_detect_measurements = 0
+    indeterminate_obs_10 = 0
+    indeterminate_obs_50 = 0
     provisional_measurements = 0
 
     wells: dict[str, dict[str, object]] = {}
-    series_by_well: dict[str, list[tuple[str, float, bool, str]]] = collections.defaultdict(list)
+    series_by_well: dict[str, list[Obs]] = collections.defaultdict(list)
     states = collections.Counter()
 
     for r in raw_rows:
@@ -97,26 +152,71 @@ def main() -> None:
             excluded_invalid_coord_or_value += 1
             continue
 
-        unit = (r.get("Result_MeasureUnit") or "").strip()
         status = (r.get("Result_MeasureStatusIdentifier") or "").strip() or "Unknown"
         if det_cond == "Not Detected":
-            val = 0.0
-            censored = True
+            dl_a = parse_finite(r.get("DetectionLimit_MeasureA"))
+            unit_a = (r.get("DetectionLimit_MeasureUnitA") or "").strip()
+            dl_b = parse_finite(r.get("DetectionLimit_MeasureB"))
+            unit_b = (r.get("DetectionLimit_MeasureUnitB") or "").strip()
+
+            dl_ug_l: float | None = None
+            orig_unit = ""
+            if dl_a is not None and unit_a:
+                conv = unit_to_ug_l(dl_a, unit_a)
+                if conv is None:
+                    excluded_blank_or_unknown_unit += 1
+                    continue
+                dl_ug_l, orig_unit = conv
+            elif dl_b is not None and unit_b:
+                conv = unit_to_ug_l(dl_b, unit_b)
+                if conv is None:
+                    excluded_blank_or_unknown_unit += 1
+                    continue
+                dl_ug_l, orig_unit = conv
+            elif dl_a is not None or dl_b is not None:
+                # Numeric detection limit supplied with blank/unsupported unit -> cannot infer unit safely
+                excluded_blank_or_unknown_unit += 1
+                continue
+            else:
+                # Non-detect with no detection limit at all -> preserve as indeterminate
+                orig_unit = (r.get("Result_MeasureUnit") or "").strip() or "unspecified"
+
+            obs = Obs(
+                date=dt,
+                detected=False,
+                value_ug_l=None,
+                detection_limit_ug_l=dl_ug_l,
+                qualifier="<",
+                original_unit=orig_unit,
+                status=status,
+            )
             non_detect_measurements += 1
         else:
             raw_val = parse_finite(r.get("Result_Measure"))
+            unit_raw = (r.get("Result_MeasureUnit") or "").strip()
             if raw_val is None or raw_val < 0:
                 excluded_invalid_coord_or_value += 1
                 continue
-            if unit.lower() == "mg/l":
-                val = raw_val * 1000.0
-            elif unit.lower() in ("ug/l", "µg/l", "μg/l", "ppb"):
-                val = raw_val
-            else:
-                excluded_invalid_coord_or_value += 1
+            conv = unit_to_ug_l(raw_val, unit_raw)
+            if conv is None:
+                excluded_blank_or_unknown_unit += 1
                 continue
-            censored = False
+            ug_l, orig_unit = conv
+            qual = (r.get("Result_MeasureQualifierCode") or "").strip() or "="
+            obs = Obs(
+                date=dt,
+                detected=True,
+                value_ug_l=ug_l,
+                detection_limit_ug_l=parse_finite(r.get("DetectionLimit_MeasureA")),
+                qualifier=qual,
+                original_unit=orig_unit,
+                status=status,
+            )
 
+        if classify_obs(obs, 10.0) == "indeterminate":
+            indeterminate_obs_10 += 1
+        if classify_obs(obs, 50.0) == "indeterminate":
+            indeterminate_obs_50 += 1
         if status.lower() == "provisional":
             provisional_measurements += 1
 
@@ -133,80 +233,106 @@ def main() -> None:
                 "state": state,
                 "county": county,
             }
-        series_by_well[wid].append((dt, val, censored, status))
+        series_by_well[wid].append(obs)
 
-    # Summarize per-well latest, earliest, sample counts, and threshold crossings
     records: list[list[object]] = []
     multi_date_wells = 0
     crossings = {
         "10": {"first_to_last_up": 0, "first_to_last_down": 0, "any_consecutive": 0},
         "50": {"first_to_last_up": 0, "first_to_last_down": 0, "any_consecutive": 0},
     }
-    latest_values: list[float] = []
+    latest_class_10 = collections.Counter()
+    latest_class_50 = collections.Counter()
     all_dates: list[str] = []
 
     for wid in sorted(wells):
         info = wells[wid]
-        entries = series_by_well[wid]
-        by_date: dict[str, list[tuple[float, bool, str]]] = collections.defaultdict(list)
-        for dt, val, cens, status in entries:
-            by_date[dt].append((val, cens, status))
-            all_dates.append(dt)
+        by_date: dict[str, list[Obs]] = collections.defaultdict(list)
+        for obs in series_by_well[wid]:
+            by_date[obs.date].append(obs)
+            all_dates.append(obs.date)
 
         dates = sorted(by_date)
-        # Conservative same-date resolution: max value on that date
-        date_vals = [max(x[0] for x in by_date[d]) for d in dates]
-        first_val = date_vals[0]
-        latest_val = date_vals[-1]
-        latest_entries = by_date[dates[-1]]
-        latest_cens = 1 if all(x[1] for x in latest_entries) else 0
-        latest_status = (
-            "Accepted"
-            if any(x[2] == "Accepted" for x in latest_entries)
-            else latest_entries[0][2]
-        )
+        chosen_series = [select_same_day(by_date[d]) for d in dates]
+        first_obs = chosen_series[0]
+        latest_obs = chosen_series[-1]
+
+        latest_class_10[classify_obs(latest_obs, 10.0)] += 1
+        latest_class_50[classify_obs(latest_obs, 50.0)] += 1
 
         crossed_10 = 0
         if len(dates) >= 2:
             multi_date_wells += 1
             for th_str, th in (("10", 10.0), ("50", 50.0)):
-                if first_val <= th < latest_val:
-                    crossings[th_str]["first_to_last_up"] += 1
-                elif latest_val <= th < first_val:
-                    crossings[th_str]["first_to_last_down"] += 1
-                if any((date_vals[i] > th) != (date_vals[i + 1] > th) for i in range(len(date_vals) - 1)):
-                    crossings[th_str]["any_consecutive"] += 1
-                    if th == 10.0:
-                        crossed_10 = 1
+                # Only determinate classifications participate in threshold crossings
+                det_series = [
+                    c for c in (classify_obs(o, th) for o in chosen_series) if c != "indeterminate"
+                ]
+                if len(det_series) >= 2:
+                    if det_series[0] == "at_or_below" and det_series[-1] == "exceeds":
+                        crossings[th_str]["first_to_last_up"] += 1
+                    elif det_series[0] == "exceeds" and det_series[-1] == "at_or_below":
+                        crossings[th_str]["first_to_last_down"] += 1
+                    if any(det_series[i] != det_series[i + 1] for i in range(len(det_series) - 1)):
+                        crossings[th_str]["any_consecutive"] += 1
+                        if th == 10.0:
+                            crossed_10 = 1
 
-        latest_values.append(latest_val)
-        # Compact record:
-        # [well_id, lat, lon, latest_ug_l, latest_censored(0/1), county_state, latest_date, sample_dates_count, first_ug_l, crossed_10(0/1), status]
+        latest_num = (
+            round(latest_obs.value_ug_l, 3)
+            if latest_obs.detected and latest_obs.value_ug_l is not None
+            else (
+                round(latest_obs.detection_limit_ug_l, 3)
+                if latest_obs.detection_limit_ug_l is not None
+                else None
+            )
+        )
+        first_num = (
+            round(first_obs.value_ug_l, 3)
+            if first_obs.detected and first_obs.value_ug_l is not None
+            else (
+                round(first_obs.detection_limit_ug_l, 3)
+                if first_obs.detection_limit_ug_l is not None
+                else None
+            )
+        )
+
+        # Compact well record:
+        # [well_id, lat, lon, value_or_dl_ug_l, censored(0/1), county_state, latest_date,
+        #  sample_dates_count, first_value_or_dl, crossed_10(0/1), status, qualifier, orig_unit]
         records.append(
             [
                 wid,
                 info["lat"],
                 info["lon"],
-                round(latest_val, 3),
-                latest_cens,
+                latest_num,
+                0 if latest_obs.detected else 1,
                 f"{info['county']}, {info['state']}",
-                dates[-1],
+                latest_obs.date,
                 len(dates),
-                round(first_val, 3),
+                first_num,
                 crossed_10,
-                latest_status,
+                latest_obs.status,
+                latest_obs.qualifier,
+                latest_obs.original_unit,
             ]
         )
 
-    # Spatial spacing assessment
-    nn_dists = sorted(
-        min(
-            haversine_m(float(a[1]), float(a[2]), float(b[1]), float(b[2]))
-            for j, b in enumerate(records)
-            if i != j
+    nn_dists = (
+        sorted(
+            min(
+                haversine_m(float(a[1]), float(a[2]), float(b[1]), float(b[2]))
+                for j, b in enumerate(records)
+                if i != j
+            )
+            for i, a in enumerate(records)
         )
-        for i, a in enumerate(records)
+        if len(records) >= 2
+        else [0.0]
     )
+
+    det_10 = latest_class_10["exceeds"] + latest_class_10["at_or_below"]
+    det_50 = latest_class_50["exceeds"] + latest_class_50["at_or_below"]
 
     metadata = {
         "dataset_id": "usgs-wqp-wqx3-us-2018-2025",
@@ -225,22 +351,38 @@ def main() -> None:
         "license": "U.S. Government Public Domain (17 U.S.C. 105)",
         "method": "lab",
         "instrument": "USGS NWIS laboratory ICP-MS / filtered water assay (WQX 3.0)",
+        "censoring_policy": (
+            "Non-detects preserve original qualifier ('<'), original unit, and Censoring Level "
+            "detection limit without zero substitution. Non-detects with DL > threshold or missing "
+            "DL are classified as 'indeterminate' and excluded from threshold crossings."
+        ),
         "raw_rows": len(raw_rows),
         "retained_measurements": retained_measurements,
         "retained_wells": len(records),
         "excluded_non_groundwater": excluded_non_groundwater,
         "excluded_systematic_contamination": excluded_contaminated_qc,
+        "excluded_blank_or_unknown_unit": excluded_blank_or_unknown_unit,
         "excluded_invalid_coord_or_value": excluded_invalid_coord_or_value,
         "non_detect_measurements": non_detect_measurements,
+        "indeterminate_observations": {"10": indeterminate_obs_10, "50": indeterminate_obs_50},
         "provisional_measurements": provisional_measurements,
         "date_range": [min(all_dates), max(all_dates)] if all_dates else [],
         "measurements_by_state": dict(states),
         "multi_date_wells": multi_date_wells,
         "temporal_crossings": crossings,
         "latest_well_thresholds_ug_l": {
-            "at_or_below_10": sum(v <= 10.0 for v in latest_values),
-            "above_10": sum(v > 10.0 for v in latest_values),
-            "above_50": sum(v > 50.0 for v in latest_values),
+            "at_or_below_10": latest_class_10["at_or_below"],
+            "above_10": latest_class_10["exceeds"],
+            "indeterminate_10": latest_class_10["indeterminate"],
+            "determinate_pct_above_10": round(100.0 * latest_class_10["exceeds"] / det_10, 1)
+            if det_10
+            else 0.0,
+            "at_or_below_50": latest_class_50["at_or_below"],
+            "above_50": latest_class_50["exceeds"],
+            "indeterminate_50": latest_class_50["indeterminate"],
+            "determinate_pct_above_50": round(100.0 * latest_class_50["exceeds"] / det_50, 1)
+            if det_50
+            else 0.0,
         },
         "spatial_density_assessment": {
             "median_nearest_neighbor_m": round(nn_dists[len(nn_dists) // 2], 1),
@@ -249,16 +391,17 @@ def main() -> None:
             "supports_neighborhood_optimization": False,
             "reason": (
                 f"Regional USGS NWIS monitoring network (median {round(nn_dists[len(nn_dists) // 2]):,} m "
-                f"spacing across CA/NV/ME; monitoring/observation wells, not household drinking wells). "
+                "spacing across CA/NV/ME; monitoring/observation wells, not household drinking wells). "
                 "Neighborhood switching optimization is disabled."
             ),
         },
     }
 
-    Path("src/data/usgs_wqp.json").write_text(
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "usgs_wqp.json").write_text(
         json.dumps(records, separators=(",", ":")), encoding="utf-8"
     )
-    Path("src/data/usgs_wqp_meta.json").write_text(
+    (args.output_dir / "usgs_wqp_meta.json").write_text(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(metadata, indent=2))

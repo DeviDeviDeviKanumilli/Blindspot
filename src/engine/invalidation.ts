@@ -61,6 +61,9 @@ function canonical(value: unknown): string {
 /**
  * Semantic fingerprint for detecting identical repeated measurement imports even
  * when an importer supplies a fresh random measurement_id.
+ * Includes `sample_event_id` so legitimately independent sampling events (e.g. two
+ * distinct QA/duplicate bottles collected on the same date) are preserved rather
+ * than collapsed as duplicate imports.
  */
 export function measurementFingerprint(m: Measurement): string {
   return JSON.stringify([
@@ -71,6 +74,7 @@ export function measurementFingerprint(m: Measurement): string {
     m.original_unit.trim(),
     m.method,
     m.verification_status,
+    m.sample_event_id?.trim() ?? "",
   ]);
 }
 
@@ -862,8 +866,88 @@ export async function applyBatch(
 }
 
 /**
+ * Determines whether automatic freshness reassessment should run based on
+ * UTC calendar day rollover or elapsed wall-clock interval.
+ */
+export function needsFreshnessReassessment(
+  lastCheckedMs: number | null,
+  nowMs = Date.now(),
+  intervalMs = 3_600_000,
+): boolean {
+  if (lastCheckedMs === null || !Number.isFinite(lastCheckedMs)) return true;
+  if (nowMs - lastCheckedMs >= intervalMs) return true;
+  const prevDay = new Date(lastCheckedMs).toISOString().slice(0, 10);
+  const currDay = new Date(nowMs).toISOString().slice(0, 10);
+  return prevDay !== currDay;
+}
+
+/**
+ * Loads persisted Settings from IndexedDB, falling back to `defaults` if absent.
+ */
+export async function loadPersistedSettings(defaults: Settings): Promise<Settings> {
+  const entry = await db.appState.get("settings");
+  if (!entry?.value) return defaults;
+  return {
+    threshold: entry.value.threshold === 50 ? 50 : 10,
+    radius:
+      entry.value.radius === 50 || entry.value.radius === 200
+        ? entry.value.radius
+        : 100,
+    freshness_days:
+      typeof entry.value.freshness_days === "number" &&
+      Number.isFinite(entry.value.freshness_days) &&
+      entry.value.freshness_days > 0
+        ? entry.value.freshness_days
+        : defaults.freshness_days,
+  };
+}
+
+/**
+ * Atomically updates persisted Settings and reevaluates all non-suspended plans
+ * in a single Dexie transaction. If plan reevaluation or storage fails, BOTH the
+ * settings update and plan updates roll back together so UI state and stored plans
+ * cannot become inconsistent.
+ */
+export async function updateSettingsTransactionally(
+  settings: Settings,
+  options: PlanOptions = {},
+): Promise<{ settings: Settings; report: InvalidationReport }> {
+  const started = performance.now();
+  return db.transaction(
+    "rw",
+    db.waterSources,
+    db.measurements,
+    db.interventionPlans,
+    db.verificationTasks,
+    db.appState,
+    async () => {
+      const [sources, measurements, plans, tasks] = await Promise.all([
+        db.waterSources.toArray(),
+        db.measurements.toArray(),
+        db.interventionPlans.toArray(),
+        db.verificationTasks.toArray(),
+      ]);
+      const result = planReevaluation(
+        settings,
+        { sources, measurements, plans, tasks },
+        options,
+      );
+      if (result.plans.length) await db.interventionPlans.bulkPut(result.plans);
+      if (result.tasks.length) await db.verificationTasks.bulkPut(result.tasks);
+      await db.appState.put({
+        key: "settings",
+        value: settings,
+        updated_at: options.reviewedAt ?? new Date(options.now ?? Date.now()).toISOString(),
+      });
+      result.report.elapsed_ms = performance.now() - started;
+      return { settings, report: result.report };
+    },
+  );
+}
+
+/**
  * Atomically reevaluates all stored non-suspended plans after a settings change
- * (threshold, radius, or freshness policy).
+ * or lifecycle freshness check.
  */
 export async function reevaluatePlans(
   settings: Settings,
