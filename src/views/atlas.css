@@ -1,0 +1,1189 @@
+/* Scoped styles for Aquifer Global Atlas (.atlasWorkspace).
+   Harmonized with Sol's workspace tokens (--work-ink, --work-accent, --work-line)
+   without adding competing global overrides. */
+
+.spatial.atlasWorkspace {
+  --atlas-ink: #172f2c;
+  --atlas-quiet: #4c615b;
+  --atlas-faint: #758781;
+  --atlas-line: #d6e0da;
+  --atlas-line-soft: #e6ede8;
+  --atlas-surface: rgba(252, 253, 251, 0.94);
+  --atlas-surface-solid: #fcfdfb;
+  --atlas-hover: #edf3ee;
+  --atlas-accent: #195c51;
+  --atlas-accent-soft: #e3efe8;
+  --atlas-shadow:
+    0 1px 2px rgba(18, 41, 36, 0.06),
+    0 8px 24px rgba(18, 41, 36, 0.1);
+  --atlas-shadow-sm:
+    0 1px 2px rgba(18, 41, 36, 0.06),
+    0 4px 12px rgba(18, 41, 36, 0.07);
+  --atlas-radius: 11px;
+  background: #b7d3da;
+  color: var(--atlas-ink);
+  font-family: Manrope, system-ui, -apple-system, sans-serif;
+}
+
+.spatial.atlasWorkspace .atlasMapCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #b7d3da;
+}
+
+.spatial.atlasWorkspace .atlasBackdrop,
+.spatial.atlasWorkspace .atlasOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.spatial.atlasWorkspace .atlasMapCanvas img.leaflet-tile {
+  filter: saturate(0.85) contrast(0.96);
+}
+
+.spatial.atlasWorkspace .leaflet-control-scale {
+  margin: 0 16px 26px 0;
+}
+
+.spatial.atlasWorkspace .leaflet-control-scale-line {
+  font: 600 10.5px/13px Manrope, sans-serif;
+  color: #364b46;
+  border-color: rgba(54, 75, 70, 0.65);
+  background: rgba(252, 253, 251, 0.72);
+  padding: 1px 5px;
+}
+
+/* Reset generic .spatial svg sizing inside atlas so glyphs stay razor-crisp */
+.spatial.atlasWorkspace svg {
+  width: auto;
+  height: auto;
+  flex-shrink: 0;
+}
+
+/* ---------- Top-Left Unified Floating Command Surface ---------- */
+
+.spatial.atlasWorkspace .atlasCommandCluster {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+}
+
+.spatial.atlasWorkspace .atlasCommandCluster > * {
+  pointer-events: auto;
+}
+
+.spatial.atlasWorkspace .atlasTopRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.spatial.atlasWorkspace .atlasSearchBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  width: min(332px, calc(100vw - 140px));
+  padding: 0 8px 0 6px;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-line);
+  border-radius: var(--atlas-radius);
+  box-shadow: var(--atlas-shadow-sm);
+  backdrop-filter: blur(16px) saturate(140%);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.spatial.atlasWorkspace .atlasSearchBar:focus-within {
+  border-color: var(--atlas-accent);
+  box-shadow:
+    0 0 0 2px rgba(25, 92, 81, 0.14),
+    var(--atlas-shadow-sm);
+}
+
+.spatial.atlasWorkspace .atlasBackGlobe {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  color: var(--atlas-quiet);
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.spatial.atlasWorkspace .atlasBackGlobe:hover {
+  background: var(--atlas-hover);
+  color: var(--atlas-accent);
+}
+
+.spatial.atlasWorkspace .atlasDivider {
+  width: 1px;
+  height: 18px;
+  background: var(--atlas-line);
+  flex-shrink: 0;
+}
+
+.spatial.atlasWorkspace .atlasSearchIcon {
+  color: var(--atlas-faint);
+  margin-left: 2px;
+}
+
+.spatial.atlasWorkspace .atlasSearchBar input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--atlas-ink);
+  font: 550 13px/1.3 Manrope, sans-serif;
+  outline: none;
+  padding: 4px 2px;
+}
+
+.spatial.atlasWorkspace .atlasSearchBar input::placeholder {
+  color: var(--atlas-faint);
+  font-weight: 500;
+}
+
+.spatial.atlasWorkspace .atlasSearchBar kbd {
+  font: 600 11px/18px ui-monospace, SFMono-Regular, monospace;
+  color: var(--atlas-faint);
+  border: 1px solid var(--atlas-line);
+  border-radius: 5px;
+  width: 19px;
+  text-align: center;
+  background: rgba(246, 247, 243, 0.8);
+}
+
+.spatial.atlasWorkspace .atlasSearchBar:focus-within kbd {
+  display: none;
+}
+
+.spatial.atlasWorkspace .atlasLayersBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 12px;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-line);
+  border-radius: var(--atlas-radius);
+  box-shadow: var(--atlas-shadow-sm);
+  backdrop-filter: blur(16px) saturate(140%);
+  color: var(--atlas-ink);
+  font: 680 13px/1 Manrope, sans-serif;
+  white-space: nowrap;
+}
+
+.spatial.atlasWorkspace .atlasLayersBtn:hover {
+  background: var(--atlas-surface-solid);
+  border-color: #bdccc4;
+}
+
+.spatial.atlasWorkspace .atlasLayersBtn[aria-expanded="true"] {
+  background: var(--atlas-accent-soft);
+  border-color: #9ec0b2;
+  color: #134a40;
+}
+
+.spatial.atlasWorkspace .atlasLayerCount {
+  font: 700 11px/1 Manrope, sans-serif;
+  color: var(--atlas-quiet);
+  background: rgba(23, 47, 44, 0.06);
+  padding: 3px 6px;
+  border-radius: 999px;
+}
+
+.spatial.atlasWorkspace .atlasLayersBtn[aria-expanded="true"] .atlasLayerCount {
+  background: rgba(25, 92, 81, 0.14);
+  color: #134a40;
+}
+
+/* ---------- Unobtrusive Loading / Partial-Failure Pill ---------- */
+
+.spatial.atlasWorkspace .atlasStatusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-line);
+  border-radius: 999px;
+  box-shadow: var(--atlas-shadow-sm);
+  backdrop-filter: blur(12px);
+  font: 600 11.5px/1 Manrope, sans-serif;
+  color: var(--atlas-quiet);
+}
+
+.spatial.atlasWorkspace .atlasStatusPill.atlasStatusWarn {
+  background: #fff9ef;
+  border-color: #e4c797;
+  color: #7c4d12;
+}
+
+.spatial.atlasWorkspace .atlasStatusPill button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid #d9b274;
+  background: #fff;
+  color: #7c4d12;
+  font: 700 11px/1 Manrope, sans-serif;
+}
+
+.spatial.atlasWorkspace .atlasSpin {
+  animation: atlasSpin 0.9s linear infinite;
+}
+
+@keyframes atlasSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Shared Contextual Floating Card ---------- */
+
+.spatial.atlasWorkspace .atlasFloatingCard {
+  width: min(356px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--bar) - 138px);
+  display: flex;
+  flex-direction: column;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-line);
+  border-radius: 12px;
+  box-shadow: var(--atlas-shadow);
+  backdrop-filter: blur(20px) saturate(145%);
+  overflow: hidden;
+}
+
+.spatial.atlasWorkspace .atlasCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 10px 10px 14px;
+  border-bottom: 1px solid var(--atlas-line-soft);
+  flex-shrink: 0;
+}
+
+.spatial.atlasWorkspace .atlasCardHeader h2 {
+  margin: 0;
+  font: 740 13.5px/1.2 Manrope, sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--atlas-ink);
+}
+
+.spatial.atlasWorkspace .atlasHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spatial.atlasWorkspace .atlasIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--atlas-quiet);
+  padding: 0;
+}
+
+.spatial.atlasWorkspace .atlasIconBtn:hover {
+  background: var(--atlas-hover);
+  color: var(--atlas-ink);
+}
+
+.spatial.atlasWorkspace .atlasTextBtn {
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--atlas-accent);
+  font: 680 11.5px/1 Manrope, sans-serif;
+}
+
+.spatial.atlasWorkspace .atlasTextBtn:hover {
+  background: var(--atlas-accent-soft);
+}
+
+.spatial.atlasWorkspace .atlasGroupHeading {
+  padding: 10px 14px 4px;
+  font: 760 10.5px/1.2 Manrope, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--atlas-faint);
+}
+
+/* ---------- Search Results Dropdown ---------- */
+
+.spatial.atlasWorkspace .atlasSearchResults {
+  max-height: min(420px, calc(100dvh - var(--bar) - 140px));
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+
+.spatial.atlasWorkspace .atlasResultRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--atlas-ink);
+  font: 600 12.5px/1.3 Manrope, sans-serif;
+  text-align: left;
+  border-radius: 0;
+}
+
+.spatial.atlasWorkspace .atlasResultRow:hover {
+  background: var(--atlas-hover);
+}
+
+.spatial.atlasWorkspace .atlasResultText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.spatial.atlasWorkspace .atlasResultText strong {
+  font-weight: 680;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial.atlasWorkspace .atlasResultText small {
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--atlas-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial.atlasWorkspace .atlasResultVal {
+  font: 700 11.5px/1 Manrope, sans-serif;
+  color: var(--atlas-ink);
+  white-space: nowrap;
+}
+
+.spatial.atlasWorkspace .atlasEmptyHint {
+  padding: 16px 14px;
+  font-size: 12.5px;
+  color: var(--atlas-quiet);
+}
+
+/* ---------- Compact Layer Browser ---------- */
+
+.spatial.atlasWorkspace .atlasTypeStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--atlas-line-soft);
+  flex-shrink: 0;
+}
+
+.spatial.atlasWorkspace .atlasTypePill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid var(--atlas-line);
+  background: transparent;
+  color: var(--atlas-quiet);
+  font: 650 11px/1 Manrope, sans-serif;
+  white-space: nowrap;
+}
+
+.spatial.atlasWorkspace .atlasTypePill[aria-pressed="true"] {
+  background: var(--atlas-accent-soft);
+  border-color: #a6c7b9;
+  color: #154e44;
+}
+
+.spatial.atlasWorkspace .atlasTypePill:hover {
+  background: var(--atlas-hover);
+}
+
+.spatial.atlasWorkspace .atlasTypePill[aria-pressed="true"]:hover {
+  background: #d7e8df;
+}
+
+.spatial.atlasWorkspace .atlasLayerSearch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 12px 4px;
+  padding: 0 8px 0 10px;
+  height: 32px;
+  background: rgba(242, 245, 241, 0.85);
+  border: 1px solid var(--atlas-line-soft);
+  border-radius: 8px;
+  color: var(--atlas-faint);
+  flex-shrink: 0;
+}
+
+.spatial.atlasWorkspace .atlasLayerSearch:focus-within {
+  border-color: var(--atlas-accent);
+  background: #fff;
+}
+
+.spatial.atlasWorkspace .atlasLayerSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font: 550 12px/1.2 Manrope, sans-serif;
+  color: var(--atlas-ink);
+}
+
+.spatial.atlasWorkspace .atlasLayerScroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: 10px;
+}
+
+.spatial.atlasWorkspace .atlasLayerSection {
+  padding-bottom: 4px;
+}
+
+.spatial.atlasWorkspace .atlasLocalSection {
+  margin-top: 4px;
+  border-top: 1px solid var(--atlas-line-soft);
+}
+
+.spatial.atlasWorkspace .atlasDatasetRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 14px;
+  transition: background-color 0.12s;
+}
+
+.spatial.atlasWorkspace .atlasDatasetRow:hover {
+  background: var(--atlas-hover);
+}
+
+.spatial.atlasWorkspace .atlasDatasetRow[data-muted="true"] {
+  opacity: 0.55;
+}
+
+.spatial.atlasWorkspace .atlasDatasetMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.spatial.atlasWorkspace .atlasDatasetName {
+  font: 660 12.5px/1.25 Manrope, sans-serif;
+  color: var(--atlas-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial.atlasWorkspace .atlasDatasetMeta small {
+  margin-top: 1px;
+  font: 500 11px/1.25 Manrope, sans-serif;
+  color: var(--atlas-quiet);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial.atlasWorkspace .atlasChevronBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--atlas-quiet);
+}
+
+.spatial.atlasWorkspace .atlasChevronBtn:hover {
+  background: rgba(23, 47, 44, 0.08);
+}
+
+.spatial.atlasWorkspace .atlasFocusBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--atlas-faint);
+  opacity: 0.45;
+  transition: opacity 0.12s, background-color 0.12s, color 0.12s;
+}
+
+.spatial.atlasWorkspace .atlasDatasetRow:hover .atlasFocusBtn,
+.spatial.atlasWorkspace .atlasFocusBtn:focus-visible {
+  opacity: 1;
+}
+
+.spatial.atlasWorkspace .atlasFocusBtn:hover {
+  background: rgba(25, 92, 81, 0.12);
+  color: var(--atlas-accent);
+}
+
+.spatial.atlasWorkspace .atlasRowStatus {
+  color: var(--atlas-accent);
+}
+
+.spatial.atlasWorkspace .atlasRowRetry {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid #d9b274;
+  background: #fff9ef;
+  color: #8a5310;
+  font: 700 11px/1 Manrope, sans-serif;
+}
+
+.spatial.atlasWorkspace .atlasInlineLink {
+  font: 700 11.5px/1 Manrope, sans-serif;
+  color: var(--atlas-accent);
+  text-decoration: none;
+  padding: 4px 6px;
+  border-radius: 5px;
+}
+
+.spatial.atlasWorkspace .atlasInlineLink:hover {
+  background: var(--atlas-accent-soft);
+}
+
+/* Crisp Linear-style toggle switch */
+.spatial.atlasWorkspace .atlasSwitch {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #cbd5cf;
+  flex-shrink: 0;
+  transition: background-color 0.15s;
+}
+
+.spatial.atlasWorkspace .atlasSwitch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  transition: transform 0.15s;
+}
+
+.spatial.atlasWorkspace .atlasSwitch[aria-checked="true"] {
+  background: var(--atlas-accent);
+}
+
+.spatial.atlasWorkspace .atlasSwitch[aria-checked="true"]::after {
+  transform: translateX(13px);
+}
+
+.spatial.atlasWorkspace .atlasSwitch:hover:not(:disabled) {
+  background: #b5c3bc;
+}
+
+.spatial.atlasWorkspace .atlasSwitch[aria-checked="true"]:hover:not(:disabled) {
+  background: #134a40;
+}
+
+/* Nested country / ADES region filters */
+.spatial.atlasWorkspace .atlasSubList {
+  margin: 2px 12px 6px 26px;
+  padding: 4px 0 4px 10px;
+  border-left: 1.5px solid var(--atlas-line);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 200px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.spatial.atlasWorkspace .atlasSubRowWrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spatial.atlasWorkspace .atlasSubRow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font: 560 12px/1.2 Manrope, sans-serif;
+  color: var(--atlas-ink);
+  cursor: pointer;
+}
+
+.spatial.atlasWorkspace .atlasSubRow:hover {
+  background: var(--atlas-hover);
+}
+
+.spatial.atlasWorkspace .atlasSubRow input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--atlas-accent);
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.spatial.atlasWorkspace .atlasSubName {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial.atlasWorkspace .atlasSubCount {
+  font-size: 11px;
+  color: var(--atlas-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.spatial.atlasWorkspace .atlasSubFocus {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--atlas-faint);
+  opacity: 0.5;
+}
+
+.spatial.atlasWorkspace .atlasSubRowWrap:hover .atlasSubFocus {
+  opacity: 1;
+}
+
+.spatial.atlasWorkspace .atlasSubFocus:hover {
+  background: var(--atlas-accent-soft);
+  color: var(--atlas-accent);
+}
+
+/* ---------- Concise Observation Inspector ---------- */
+
+.spatial.atlasWorkspace .atlasInspectorBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 700 12px/1 Manrope, sans-serif;
+  color: var(--atlas-quiet);
+}
+
+.spatial.atlasWorkspace .atlasOverlapBar {
+  padding: 8px 14px;
+  background: #f3f7f4;
+  border-bottom: 1px solid var(--atlas-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.spatial.atlasWorkspace .atlasOverlapHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 680 11.5px/1 Manrope, sans-serif;
+  color: var(--atlas-quiet);
+}
+
+.spatial.atlasWorkspace .atlasOverlapNav {
+  display: flex;
+  gap: 4px;
+}
+
+.spatial.atlasWorkspace .atlasOverlapNav button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--atlas-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--atlas-ink);
+}
+
+.spatial.atlasWorkspace .atlasOverlapPills {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+
+.spatial.atlasWorkspace .atlasOverlapChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--atlas-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--atlas-quiet);
+  font: 600 11px/1 Manrope, sans-serif;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.spatial.atlasWorkspace .atlasOverlapChip b {
+  color: var(--atlas-ink);
+  font-weight: 740;
+}
+
+.spatial.atlasWorkspace .atlasOverlapChip[aria-pressed="true"] {
+  background: var(--atlas-accent-soft);
+  border-color: #93bba9;
+  color: #134a40;
+}
+
+.spatial.atlasWorkspace .atlasOverlapChip[aria-pressed="true"] b {
+  color: #134a40;
+}
+
+.spatial.atlasWorkspace .atlasInspectorBody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 15px 12px;
+  scrollbar-width: thin;
+}
+
+.spatial.atlasWorkspace .atlasReadingHero {
+  margin-bottom: 12px;
+}
+
+.spatial.atlasWorkspace .atlasReadingRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.spatial.atlasWorkspace .atlasReadingValue {
+  font: 780 24px/1.15 Manrope, sans-serif;
+  letter-spacing: -0.03em;
+  color: var(--atlas-ink);
+}
+
+.spatial.atlasWorkspace .atlasClassPill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: 720 11px/1 Manrope, sans-serif;
+  white-space: nowrap;
+}
+
+.spatial.atlasWorkspace .atlasClass-exceeds {
+  background: rgba(167, 73, 66, 0.12);
+  color: #8f352f;
+}
+
+.spatial.atlasWorkspace .atlasClass-at_or_below {
+  background: rgba(57, 117, 160, 0.12);
+  color: #255a80;
+}
+
+.spatial.atlasWorkspace .atlasClass-indeterminate {
+  background: rgba(130, 81, 185, 0.12);
+  color: #653b96;
+}
+
+.spatial.atlasWorkspace .atlasOriginalReading {
+  margin-top: 4px;
+  font: 550 11.5px/1.35 Manrope, sans-serif;
+  color: var(--atlas-quiet);
+}
+
+.spatial.atlasWorkspace .atlasCaveat {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #f2f5f2;
+  color: var(--atlas-quiet);
+  font: 580 11.5px/1.38 Manrope, sans-serif;
+}
+
+.spatial.atlasWorkspace .atlasDetailList {
+  margin: 0;
+  border-top: 1px solid var(--atlas-line-soft);
+}
+
+.spatial.atlasWorkspace .atlasDetailList > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--atlas-line-soft);
+  font-size: 12.5px;
+}
+
+.spatial.atlasWorkspace .atlasDetailList dt {
+  color: var(--atlas-faint);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.spatial.atlasWorkspace .atlasDetailList dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 640;
+  color: var(--atlas-ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.spatial.atlasWorkspace .atlasCoords {
+  display: block;
+  font: 500 11px/1.3 Manrope, sans-serif;
+  color: var(--atlas-faint);
+  margin-top: 1px;
+}
+
+.spatial.atlasWorkspace .atlasAttribution {
+  margin-top: 10px;
+  font: 500 11px/1.45 Manrope, sans-serif;
+  color: var(--atlas-faint);
+}
+
+.spatial.atlasWorkspace .atlasAttribution a {
+  color: var(--atlas-quiet);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.spatial.atlasWorkspace .atlasAttribution a:hover {
+  color: var(--atlas-accent);
+}
+
+.spatial.atlasWorkspace .atlasInspectorActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--atlas-line-soft);
+  background: rgba(246, 247, 243, 0.72);
+  flex-shrink: 0;
+}
+
+.spatial.atlasWorkspace .atlasPrimaryAction,
+.spatial.atlasWorkspace .atlasSecondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font: 680 12.5px/1 Manrope, sans-serif;
+  text-decoration: none;
+  transition: background-color 0.14s, border-color 0.14s;
+}
+
+.spatial.atlasWorkspace .atlasPrimaryAction {
+  flex: 1;
+  background: var(--atlas-accent);
+  color: #ffffff;
+}
+
+.spatial.atlasWorkspace .atlasPrimaryAction:hover {
+  background: #12483e;
+}
+
+.spatial.atlasWorkspace .atlasSecondaryAction {
+  background: #ffffff;
+  color: var(--atlas-ink);
+  border: 1px solid var(--atlas-line);
+}
+
+.spatial.atlasWorkspace .atlasSecondaryAction:hover {
+  background: var(--atlas-hover);
+  border-color: #bccac3;
+}
+
+/* ---------- Bottom-Left Minimal Legend & Threshold Pill ---------- */
+
+.spatial.atlasWorkspace .atlasLegendPill {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 8px 0 12px;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-line);
+  border-radius: 10px;
+  box-shadow: var(--atlas-shadow-sm);
+  backdrop-filter: blur(16px) saturate(140%);
+  font: 640 11.5px/1 Manrope, sans-serif;
+  color: var(--atlas-quiet);
+}
+
+.spatial.atlasWorkspace .atlasLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.spatial.atlasWorkspace .atlasLegendItem i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.spatial.atlasWorkspace .atlasLegendDivider {
+  width: 1px;
+  height: 16px;
+  background: var(--atlas-line);
+}
+
+.spatial.atlasWorkspace .atlasThresholdToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: rgba(23, 47, 44, 0.06);
+  border-radius: 7px;
+}
+
+.spatial.atlasWorkspace .atlasThresholdToggle button {
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--atlas-quiet);
+  font: 680 11px/1 Manrope, sans-serif;
+}
+
+.spatial.atlasWorkspace .atlasThresholdToggle button[aria-pressed="true"] {
+  background: #ffffff;
+  color: var(--atlas-accent);
+  box-shadow: 0 1px 2px rgba(18, 41, 36, 0.12);
+}
+
+/* ---------- Bottom-Right Map Controls ---------- */
+
+.spatial.atlasWorkspace .atlasMapControls {
+  position: absolute;
+  right: 16px;
+  bottom: 54px;
+  z-index: 550;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.spatial.atlasWorkspace .atlasControlGroup {
+  display: flex;
+  flex-direction: column;
+  background: var(--atlas-surface);
+  border: 1px solid var(--atlas-line);
+  border-radius: 10px;
+  box-shadow: var(--atlas-shadow-sm);
+  backdrop-filter: blur(16px) saturate(140%);
+  overflow: hidden;
+}
+
+.spatial.atlasWorkspace .atlasControlGroup button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--atlas-ink);
+}
+
+.spatial.atlasWorkspace .atlasControlGroup button + button {
+  border-top: 1px solid var(--atlas-line-soft);
+}
+
+.spatial.atlasWorkspace .atlasControlGroup button:hover {
+  background: var(--atlas-hover);
+  color: var(--atlas-accent);
+}
+
+.spatial.atlasWorkspace .atlasControlGroup button[aria-expanded="true"] {
+  background: var(--atlas-accent-soft);
+  color: var(--atlas-accent);
+}
+
+.spatial.atlasWorkspace .atlasBaseMenu {
+  position: absolute;
+  right: 48px;
+  bottom: 84px;
+  width: 176px;
+  padding: 6px;
+  background: var(--atlas-surface-solid);
+  border: 1px solid var(--atlas-line);
+  border-radius: 10px;
+  box-shadow: var(--atlas-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spatial.atlasWorkspace .atlasBaseMenuTitle {
+  padding: 4px 8px 6px;
+  font: 760 10.5px/1 Manrope, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--atlas-faint);
+}
+
+.spatial.atlasWorkspace .atlasBaseMenu button {
+  width: 100%;
+  justify-content: flex-start;
+  height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--atlas-ink);
+  font: 620 12.5px/1 Manrope, sans-serif;
+}
+
+.spatial.atlasWorkspace .atlasBaseMenu button:hover:not(:disabled) {
+  background: var(--atlas-hover);
+}
+
+.spatial.atlasWorkspace .atlasBaseMenu button[aria-pressed="true"] {
+  background: var(--atlas-accent-soft);
+  color: #134a40;
+  font-weight: 720;
+}
+
+.spatial.atlasWorkspace .atlasLocPill {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--atlas-line);
+  background: var(--atlas-surface-solid);
+  box-shadow: var(--atlas-shadow-sm);
+  color: var(--atlas-quiet);
+  font: 620 11.5px/1 Manrope, sans-serif;
+}
+
+.spatial.atlasWorkspace .atlasCredit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 540;
+  padding: 2px 9px;
+  background: rgba(252, 253, 251, 0.88);
+  border-top-left-radius: 6px;
+  font: 500 10.5px/16px Manrope, sans-serif;
+  color: var(--atlas-quiet);
+}
+
+.spatial.atlasWorkspace .atlasCredit a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.spatial.atlasWorkspace .atlasCredit a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Responsive Mobile / Narrow Layout ---------- */
+
+@media (max-width: 759px) {
+  .spatial.atlasWorkspace .atlasCommandCluster {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    max-width: none;
+  }
+
+  .spatial.atlasWorkspace .atlasTopRow {
+    width: 100%;
+  }
+
+  .spatial.atlasWorkspace .atlasSearchBar {
+    flex: 1;
+    width: auto;
+  }
+
+  .spatial.atlasWorkspace .atlasSearchBar kbd {
+    display: none;
+  }
+
+  .spatial.atlasWorkspace .atlasFloatingCard {
+    width: 100%;
+    max-height: calc(100dvh - var(--bar) - 180px);
+  }
+
+  .spatial.atlasWorkspace .atlasLegendPill {
+    left: 10px;
+    bottom: 24px;
+    gap: 7px;
+    padding: 0 6px 0 9px;
+    font-size: 11px;
+  }
+
+  .spatial.atlasWorkspace .atlasMapControls {
+    right: 10px;
+    bottom: 48px;
+  }
+}

@@ -3,6 +3,8 @@ const BASE_TITLE = "Aquifer";
 export function titleForHash(rawHash: string): string {
   const hash = (rawHash || "#map").trim();
   if (hash === "#home") return `${BASE_TITLE} — Groundwater Arsenic Fieldwork`;
+  if (hash === "#map/atlas" || hash.startsWith("#map/atlas/"))
+    return `Global Atlas · ${BASE_TITLE}`;
   if (hash.startsWith("#map/") && hash.endsWith("/plan"))
     return `Inspection planner · ${BASE_TITLE}`;
   if (hash === "#map" || hash.startsWith("#map/"))

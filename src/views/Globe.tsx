@@ -22,8 +22,13 @@ import {
   ChevronRight,
   X,
   ArrowLeft,
+  Layers,
 } from "lucide-react";
 import { MAP_DATASETS } from "../data/registry";
+import {
+  markNavigatedFromAtlas,
+  seedAtlasCameraFromGlobe,
+} from "../data/atlasAdapter";
 import regions from "../data/hubeau_meta.json";
 import "./globe.css";
 
@@ -312,6 +317,19 @@ export default function Globe() {
             : browse || d.id.startsWith("global"),
         )
   ).filter((d) => !kind || d.method === kind);
+  function openGlobalAtlas() {
+    markNavigatedFromAtlas(false);
+    const targetLat = place ? place.point[1] : camera.lat;
+    const targetLng = place ? place.point[0] : camera.lon;
+    const targetZoom = place
+      ? place.name === "United States"
+        ? 4.25
+        : 6
+      : camera.z > 1.25
+        ? Math.min(7, 2.25 + Math.log2(camera.z))
+        : 2.25;
+    seedAtlasCameraFromGlobe(targetLat, targetLng, targetZoom);
+  }
   const show = browse || !!q || !!place;
   return (
     <section className="spatial atlas">
@@ -319,13 +337,22 @@ export default function Globe() {
         style={{ visibility: street ? "hidden" : "visible" }}
         className="atlasWorld"
       >
-        <button
-          className="streetToggle"
-          title="OpenStreetMap requests tiles for the visible area"
-          onClick={() => setStreet(true)}
-        >
-          <StreetIcon size={17} /> Street map
-        </button>
+        <div className="globeTopActions">
+          <a
+            className="atlasLaunchBtn"
+            href="#map/atlas"
+            onClick={openGlobalAtlas}
+          >
+            <Layers size={15} /> Global Atlas
+          </a>
+          <button
+            className="streetToggle"
+            title="OpenStreetMap requests tiles for the visible area"
+            onClick={() => setStreet(true)}
+          >
+            <StreetIcon size={17} /> Street map
+          </button>
+        </div>
         <canvas
           ref={canvas}
           tabIndex={0}
@@ -519,6 +546,20 @@ export default function Globe() {
                 {results.length} datasets
                 {q && " · " + matches.length + " places"}
               </div>
+            )}
+            {!q && !browse && !place && (
+              <a
+                className="atlasEntryRow"
+                href="#map/atlas"
+                onClick={openGlobalAtlas}
+              >
+                <Layers size={16} />
+                <span>
+                  Open Global Atlas
+                  <small>Explore all international datasets on one map</small>
+                </span>
+                <ChevronRight size={15} />
+              </a>
             )}
             {place ? (
               <>

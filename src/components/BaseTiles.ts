@@ -71,7 +71,7 @@ export class BaseTiles extends L.GridLayer {
                 width = kind === "river" ? 4 : 1.7;
                 break;
               case "boundary":
-                if (Number(f.properties.admin_level) > 4) continue;
+                if (Number(f.properties.admin_level) > (z <= 4 ? 2 : 4)) continue;
                 color = "#a9afa3";
                 width = 1;
                 break;
@@ -140,6 +140,7 @@ export class BaseTiles extends L.GridLayer {
               p["name:en"] || p["name:latin"] || p.name || "",
             );
             if (!text || f.type !== 1) continue;
+            if (z <= 3 && String(p.class) === "continent") continue;
             const pt = f.loadGeometry()[0][0],
               x = (pt.x * 512 * factor) / labels.extent - ox,
               y = (pt.y * 512 * factor) / labels.extent - oy;

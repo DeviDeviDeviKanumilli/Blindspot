@@ -25,7 +25,9 @@ import {
   type OfflineCacheStatus,
 } from "../engine/offlineCache";
 
+import { isAtlasHash } from "../data/atlasAdapter";
 const Globe = lazy(() => import("../views/Globe"));
+const GlobalAtlas = lazy(() => import("../views/GlobalAtlasView"));
 type Review = "replay" | "queue" | "calibration";
 type Page = "map" | "ingest" | "replay" | "overview" | "cards";
 const navigation = [
@@ -174,7 +176,8 @@ export default function AppShell({
         : ["replay", "ingest", "cards", "overview", "map"].includes(route)
           ? (route as Page)
           : "map";
-  const planner = hash.startsWith("#map/") && hash.endsWith("/plan");
+  const isAtlas = isAtlasHash(hash);
+  const planner = !isAtlas && hash.startsWith("#map/") && hash.endsWith("/plan");
   const active =
     page === "overview"
       ? 0
@@ -362,10 +365,18 @@ export default function AppShell({
             <Globe />
           </Suspense>
         )}
+        {isAtlas && (
+          <Suspense fallback={<div className="spatial">Loading global atlas…</div>}>
+            <GlobalAtlas settings={settings} update={set} />
+          </Suspense>
+        )}
         {(Object.keys(pages) as Page[]).map((k) => (
-          <div key={k} hidden={page !== k || (k === "map" && hash === "#map")}>
+          <div
+            key={k}
+            hidden={page !== k || (k === "map" && (hash === "#map" || isAtlas))}
+          >
             {(page === k || k === "map" || k === "ingest" || k === "replay") &&
-              (k !== "map" || hash !== "#map") &&
+              (k !== "map" || (hash !== "#map" && !isAtlas)) &&
               (k === "replay" ? pages.replay(section) : pages[k])}
           </div>
         ))}

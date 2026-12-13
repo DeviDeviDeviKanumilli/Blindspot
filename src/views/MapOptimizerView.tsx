@@ -1,4 +1,9 @@
 import { remember } from "../data/session";
+import {
+  cameFromAtlas,
+  isAtlasHash,
+  markNavigatedFromAtlas,
+} from "../data/atlasAdapter";
 import { useCallback, useRef, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpDown,
@@ -67,6 +72,9 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 const pageSize = 30;
 
 function parseInitialMode(): { mode: ExplorerMode; wellId: string } {
+  if (isAtlasHash(location.hash)) {
+    return { mode: "bd-araihazar", wellId: "" };
+  }
   const parts = location.hash.startsWith("#map/")
     ? location.hash.split("/")
     : [];
@@ -187,6 +195,7 @@ export default function MapView({
   }
   useEffect(() => {
     const sync = () => {
+      if (isAtlasHash(location.hash)) return;
       if (location.hash.startsWith("#map/")) {
         const { mode, wellId } = parseInitialMode();
         switchTo(mode, wellId);
@@ -557,7 +566,8 @@ export default function MapView({
     if (
       supportsOptimization &&
       rows.length &&
-      location.hash.startsWith("#map/")
+      location.hash.startsWith("#map/") &&
+      !isAtlasHash(location.hash)
     ) {
       remember("aqPlanner", "#map/" + mode + "/plan");
       window.dispatchEvent(new Event("surveychange"));
@@ -829,7 +839,21 @@ export default function MapView({
             >
               {panel === "datasets" && (
                 <>
-                  <a className="dataRow" href="#map">
+                  <a
+                    className="dataRow"
+                    href="#map/atlas"
+                    onClick={() => markNavigatedFromAtlas(false)}
+                  >
+                    <span>
+                      Global Atlas
+                      <small>All datasets on one interactive map</small>
+                    </span>
+                  </a>
+                  <a
+                    className="dataRow"
+                    href="#map"
+                    onClick={() => markNavigatedFromAtlas(false)}
+                  >
                     Back to globe
                   </a>
                   {MAP_DATASETS.map((d) => (
@@ -991,6 +1015,23 @@ export default function MapView({
               )}
               {panel === "record" && chosen && (
                 <>
+                  {cameFromAtlas() && (
+                    <a
+                      className="dataRow"
+                      href="#map/atlas"
+                      style={{
+                        minHeight: 36,
+                        marginBottom: 8,
+                        fontSize: 12.5,
+                        color: "#195c51",
+                        textDecoration: "none",
+                      }}
+                    >
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <ArrowLeft size={14} /> Back to Global Atlas
+                      </span>
+                    </a>
+                  )}
                   <h3>{chosen.id}</h3>
                   <p>
                     {chosen.place} {chosenMeta?.sampleName}
