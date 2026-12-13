@@ -221,34 +221,35 @@ export default function Ingest({
         }}
       >
         <div className="copy">
-          <div className="intakeGlyph">
-            <Upload size={26} strokeWidth={1.6} aria-hidden />
-          </div>
-          <h2>Add a survey or lab report</h2>
-          <p>Drop a file here or browse your device.</p>
-          <p className="intakeFormats">
-            CSV, GeoJSON, single-page PDF or an English lab photo
-          </p>
-          <div className="actions">
-            <button disabled={busy} onClick={() => file.current?.click()}>
-              <Upload />
-              Choose file
-            </button>
-            {busy && abortRef.current && (
-              <button className="plain" onClick={cancelOcr}>
-                Cancel OCR
+          <div className="intakeDropRow">
+            <div>
+              <h2>Import a survey or lab report</h2>
+              <p className="intakeFormats">
+                Drop a file or choose CSV, GeoJSON, single-page PDF, or an
+                English lab photo. Processed locally on this device.
+              </p>
+            </div>
+            <div className="actions">
+              <button disabled={busy} onClick={() => file.current?.click()}>
+                <Upload size={15} aria-hidden />
+                Choose file
               </button>
-            )}
-            <input
-              type="file"
-              hidden
-              accept=".csv,.geojson,.json,.pdf,text/csv,image/png,image/jpeg"
-              ref={file}
-              onChange={(e) => {
-                load(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
+              {busy && abortRef.current && (
+                <button className="plain" onClick={cancelOcr}>
+                  Cancel OCR
+                </button>
+              )}
+              <input
+                type="file"
+                hidden
+                accept=".csv,.geojson,.json,.pdf,text/csv,image/png,image/jpeg"
+                ref={file}
+                onChange={(e) => {
+                  load(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </div>
           </div>
           <div className="intakeAlternatives">
             <button
@@ -265,7 +266,7 @@ export default function Ingest({
                 encodeURIComponent(INGEST_COLUMNS.join(",") + "\n")
               }
             >
-              <Download />
+              <Download size={14} aria-hidden />
               CSV template
             </a>
           </div>

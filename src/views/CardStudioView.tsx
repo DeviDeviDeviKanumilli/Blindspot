@@ -617,8 +617,8 @@ export default function Cards({ settings }: { settings: Settings }) {
                   }}
                 >
                   {m === "selected"
-                    ? "Selected records · " + selectedCards.length
-                    : "All records · " + cards.length}
+                    ? `Selected (${selectedCards.length.toLocaleString()})`
+                    : `All (${cards.length.toLocaleString()})`}
                 </button>
               ))}
             </div>
@@ -798,136 +798,135 @@ export default function Cards({ settings }: { settings: Settings }) {
                 <p className="cardNote">Select a record to preview its card.</p>
               )}
             </div>
-            {partCount > 1 && (
-              <label className="batchPicker">
-                Print / PDF batch
-                <select
-                  value={batchIndex}
-                  onChange={(e) => setPart(+e.target.value)}
-                >
-                  {Array.from({ length: partCount }, (_, i) => (
-                    <option key={i} value={i}>
-                      {i * MAX_PDF_CARDS + 1}–
-                      {Math.min((i + 1) * MAX_PDF_CARDS, selectedCards.length)}{" "}
-                      of {selectedCards.length}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <div className="cardFoot">
-              <p>
-                {selectedCards.length} cards ·{" "}
-                {Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))}{" "}
-                estimated pages · {paper}
-              </p>
-              <a href="#ingest">
-                Import retest readings <span aria-hidden>↗</span>
-              </a>
-            </div>
-            {draftLang && (
-              <p className="evidenceNote">
-                Unreviewed draft translation — exports include a draft notice.
-                Native-speaker review is required before distribution.
-              </p>
-            )}
-            {partCount > 1 && (
-              <p className="cardNote">
-                Print and PDF use the batch above. CSV includes all selected
-                records.
-              </p>
-            )}
-            {progress && <p role="status">{progress}</p>}
-            <details>
-              <summary>Draft another language</summary>
-              <p className="cardNote">
-                English, Bengali, and Hindi packs work offline. A browser
-                translation model is optional and stays marked unreviewed.
-              </p>
-              <label>
-                Language code
-                <input
-                  value={target}
-                  onChange={(e) => setTarget(e.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    setDraft(await draftLanguage(target, packs.English));
-                    setLocale(target);
-                    setReviewer("");
-                    setLang("Draft");
-                    setMessage(
-                      "Draft generated. Native-speaker review is required.",
-                    );
-                  } catch (err) {
-                    setMessage(
-                      err instanceof Error ? err.message : String(err),
-                    );
-                  }
-                }}
-              >
-                Translate on device
-              </button>
-              {draft &&
-                Object.entries(draft).map(([key, value]) => (
-                  <label key={key}>
-                    {key}
-                    <textarea
-                      value={value}
-                      onChange={(e) => {
-                        setReviewer("");
-                        setDraft({ ...draft, [key]: e.target.value });
-                      }}
-                    />
-                  </label>
-                ))}
-              {draft && (
-                <label>
-                  Reviewer name
-                  <input
-                    value={reviewer}
-                    onChange={(e) => setReviewer(e.target.value)}
-                  />
+            <div className="cardFooterBar">
+              {partCount > 1 && (
+                <label className="batchPicker">
+                  Print / PDF batch
+                  <select
+                    value={batchIndex}
+                    onChange={(e) => setPart(+e.target.value)}
+                  >
+                    {Array.from({ length: partCount }, (_, i) => (
+                      <option key={i} value={i}>
+                        {i * MAX_PDF_CARDS + 1}–
+                        {Math.min(
+                          (i + 1) * MAX_PDF_CARDS,
+                          selectedCards.length,
+                        )}{" "}
+                        of {selectedCards.length}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               )}
-              {message && <p role="status">{message}</p>}
-              {draft &&
-                reviewer.trim() &&
-                Object.values(draft).every((value) => value.trim()) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const a = document.createElement("a");
-                      a.download = "aquifer-language-draft.json";
-                      a.href = URL.createObjectURL(
-                        new Blob(
-                          [
-                            JSON.stringify(
-                              {
-                                locale,
-                                status: "draft_reviewed_locally",
-                                reviewer: reviewer.trim(),
-                                reviewed_at: new Date().toISOString(),
-                                labels: draft,
-                              },
-                              null,
-                              2,
-                            ),
-                          ],
-                          { type: "application/json" },
-                        ),
+              <div className="cardFoot">
+                <p>
+                  {selectedCards.length} selected ·{" "}
+                  {Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))}{" "}
+                  pages ({paper})
+                  {draftLang && " · Unreviewed draft translation"}
+                  {progress && ` · ${progress}`}
+                </p>
+                <a href="#ingest">
+                  Import retest readings <span aria-hidden>↗</span>
+                </a>
+              </div>
+              {progress && (
+                <span className="srOnly" role="status">
+                  {progress}
+                </span>
+              )}
+              <details>
+                <summary>Draft another language</summary>
+                <p className="cardNote">
+                  English, Bengali, and Hindi packs work offline. A browser
+                  translation model is optional and stays marked unreviewed.
+                </p>
+                <label>
+                  Language code
+                  <input
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      setDraft(await draftLanguage(target, packs.English));
+                      setLocale(target);
+                      setReviewer("");
+                      setLang("Draft");
+                      setMessage(
+                        "Draft generated. Native-speaker review is required.",
                       );
-                      a.click();
-                      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-                    }}
-                  >
-                    Export reviewed draft JSON
-                  </button>
+                    } catch (err) {
+                      setMessage(
+                        err instanceof Error ? err.message : String(err),
+                      );
+                    }
+                  }}
+                >
+                  Translate on device
+                </button>
+                {draft &&
+                  Object.entries(draft).map(([key, value]) => (
+                    <label key={key}>
+                      {key}
+                      <textarea
+                        value={value}
+                        onChange={(e) => {
+                          setReviewer("");
+                          setDraft({ ...draft, [key]: e.target.value });
+                        }}
+                      />
+                    </label>
+                  ))}
+                {draft && (
+                  <label>
+                    Reviewer name
+                    <input
+                      value={reviewer}
+                      onChange={(e) => setReviewer(e.target.value)}
+                    />
+                  </label>
                 )}
-            </details>
+                {message && <p role="status">{message}</p>}
+                {draft &&
+                  reviewer.trim() &&
+                  Object.values(draft).every((value) => value.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const a = document.createElement("a");
+                        a.download = "aquifer-language-draft.json";
+                        a.href = URL.createObjectURL(
+                          new Blob(
+                            [
+                              JSON.stringify(
+                                {
+                                  locale,
+                                  status: "draft_reviewed_locally",
+                                  reviewer: reviewer.trim(),
+                                  reviewed_at: new Date().toISOString(),
+                                  labels: draft,
+                                },
+                                null,
+                                2,
+                              ),
+                            ],
+                            { type: "application/json" },
+                          ),
+                        );
+                        a.click();
+                        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                      }}
+                    >
+                      Export reviewed draft JSON
+                    </button>
+                  )}
+              </details>
+            </div>
           </section>
         </div>
       </div>
