@@ -1,3 +1,4 @@
+import { remember } from "../data/session";
 import {
   AlertTriangle,
   ArrowRight,
@@ -14,7 +15,12 @@ import {
 } from "lucide-react";
 import hsPaired from "../data/hs_paired_validation.json";
 import { useEffect, useMemo, useState } from "react";
-import type { Settings, VerificationTask } from "../types/aquifer";
+import type {
+  Batch,
+  InvalidationReport,
+  Settings,
+  VerificationTask,
+} from "../types/aquifer";
 import { useWorkspace } from "../data/workspace";
 import { applyBatch } from "../engine/invalidation";
 import { csv } from "../components/export";
@@ -145,10 +151,12 @@ export default function Replay({
   section,
   settings,
   update,
+  onApplyBatch,
 }: {
   section: "replay" | "queue" | "calibration";
   settings: Settings;
   update?: (next: Settings) => void;
+  onApplyBatch?: (batch: Batch) => Promise<InvalidationReport>;
 }) {
   const local = useWorkspace();
   const threshold = settings.threshold;
@@ -325,23 +333,21 @@ export default function Replay({
       await db.measurements.where("source_id").equals(demo).toArray()
     ).sort((a, b) => a.collection_date.localeCompare(b.collection_date))[0];
     if (!m) return;
-    await applyBatch(
-      {
-        sources: [],
-        measurements: [
-          {
-            ...m,
-            value,
-            normalized_ug_l: value,
-            collection_date: new Date().toISOString().slice(0, 10),
-            measurement_id: `demo-${Date.now()}-${value}`,
-            provenance: "Fictional demonstration test entry",
-            data_scope: "demo",
-          },
-        ],
-      },
-      settings,
-    );
+    const batch: Batch = {
+      sources: [],
+      measurements: [
+        {
+          ...m,
+          value,
+          normalized_ug_l: value,
+          collection_date: new Date().toISOString().slice(0, 10),
+          measurement_id: `demo-${Date.now()}-${value}`,
+          provenance: "Fictional demonstration test entry",
+          data_scope: "demo",
+        },
+      ],
+    };
+    await (onApplyBatch ? onApplyBatch(batch) : applyBatch(batch, settings));
   }
 
   // Empty-state shortcut: seed the fictional scenario and record an elevated test.
@@ -758,7 +764,10 @@ export default function Replay({
               <li>
                 <span>Follow-up</span>
                 <b>{openTasks.length} open checks</b>
-                <a href="#replay/overview">
+                <a
+                  href="#replay/overview"
+                  onClick={() => remember("aqOpenDemo", "1")}
+                >
                   View plan history <ArrowRight size={13} aria-hidden />
                 </a>
               </li>

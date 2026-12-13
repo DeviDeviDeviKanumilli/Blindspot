@@ -230,42 +230,41 @@ test("operational cards isolate demo and historical records and preserve distinc
   );
 });
 
-test("card localization covers English, Bengali, and Hindi structural strings and status messages", async () => {
-  const { getCardLocale } = await import("../src/cards/cardLocale.ts");
-  const demoCard = buildDemoCards(settings)[0];
-  for (const [input, expected] of [
-    ["English", "en"],
-    ["en", "en"],
-    ["বাংলা", "bn"],
-    ["bn", "bn"],
-    ["हिन्दी", "hi"],
-    ["hi", "hi"],
+test("structural card labels localize Bengali and Hindi without leaking English form labels", async () => {
+  const { getStructuralLabels } = await import("../src/cards/labels.ts");
+  for (const [code, scriptRe] of [
+    ["bn", /[\u0980-\u09FF]/],
+    ["hi", /[\u0900-\u097F]/],
   ]) {
-    const loc = getCardLocale(input);
-    assert.equal(loc.lang, expected);
-    assert.ok(loc.observations.length > 0);
-    assert.ok(loc.classification.exceeds.length > 0);
-    assert.ok(loc.classification.at_or_below.length > 0);
-    assert.ok(loc.classification.indeterminate.length > 0);
-    assert.ok(loc.scopeBadge.historical.length > 0);
-    assert.ok(loc.scopeBadge.demo.length > 0);
-    assert.ok(loc.sampleBanner.length > 0);
-    assert.ok(loc.suspendedBanner.length > 0);
-    assert.ok(loc.verificationText(demoCard).length > 0);
-    assert.ok(loc.retestGuidance(demoCard).length > 0);
-    assert.ok(loc.pageOf(1, 3).includes("1"));
+    const L = getStructuralLabels(code);
+    for (const field of [
+      L.threshold,
+      L.coordinates,
+      L.verification,
+      L.unavailable,
+      L.observations,
+      L.retestDate,
+      L.retestReading,
+      L.inspector,
+      L.openRecord,
+      L.draftNotice,
+      L.cutLine,
+      L.classification.exceeds,
+      L.classification.at_or_below,
+      L.classification.indeterminate,
+      L.pageOf(1, 2),
+    ]) {
+      assert.match(field, scriptRe, `${code} field should use native script: ${field}`);
+    }
+    assert.match(L.draftNotice, /unreviewed draft/i);
   }
-  // Ensure Bengali uses Bengali script and Hindi uses Devanagari script
-  assert.match(getCardLocale("bn").observations, /[\u0980-\u09FF]/);
-  assert.match(getCardLocale("bn").classification.exceeds, /[\u0980-\u09FF]/);
-  assert.match(getCardLocale("hi").observations, /[\u0900-\u097F]/);
-  assert.match(getCardLocale("hi").classification.exceeds, /[\u0900-\u097F]/);
 });
 
 test("route title mapping produces distinct titles across workspace destinations", async () => {
   const { titleForHash } = await import("../src/titleSync.ts");
   assert.match(titleForHash("#home"), /Aquifer/);
   assert.match(titleForHash("#map"), /Explore wells/);
+  assert.match(titleForHash("#map/atlas"), /Global Atlas/);
   assert.match(titleForHash("#map/bd-araihazar/plan"), /Inspection planner/);
   assert.match(titleForHash("#cards/bd-araihazar"), /Field cards/);
   assert.match(titleForHash("#ingest"), /Import readings/);

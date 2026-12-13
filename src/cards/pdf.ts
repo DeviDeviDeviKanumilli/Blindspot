@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import QRCode from "qrcode";
 import { MAX_PDF_CARDS, type FieldCard } from "./model.ts";
-import { getCardLocale, type CardLang } from "./cardLocale.ts";
+import { getStructuralLabels, type CardLang } from "./labels.ts";
 
 // Bound memory on phones. The workspace exposes every batch in the selection.
 
@@ -24,16 +24,16 @@ export type CardPdfOptions = {
   onProgress?: (done: number, total: number) => void;
 };
 
-// Characters supported directly by jsPDF's built-in WinAnsi Helvetica font.
+// Characters supported directly by jsPDF's built-in WinAnsi Helvetica encoding.
 const NEEDS_CANVAS_RE =
   /[^\x20-\x7e\xA0-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2026]/;
 
 const INK = [22, 22, 21] as const;
-const INK_SOFT = [62, 68, 74] as const;
+const SOFT = [58, 64, 70] as const;
 const MUTED = [92, 100, 108] as const;
-const RULE = [206, 212, 218] as const;
-const RULE_DARK = [42, 46, 50] as const;
-const TINT = [245, 246, 248] as const;
+const RULE = [210, 216, 222] as const;
+const FRAME = [42, 46, 50] as const;
+const TINT = [245, 247, 248] as const;
 const WHITE = [255, 255, 255] as const;
 
 type RGB = readonly [number, number, number];
@@ -43,59 +43,44 @@ function rgbHex([r, g, b]: RGB): string {
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
-function drawAquiferMark(pdf: jsPDF, x: number, y: number, h: number) {
-  const s = h / 36;
-  const px = (vx: number) => x + vx * s;
-  const py = (vy: number) => y + vy * s;
-  const k = 14 * 0.55228475;
-
-  pdf.setFillColor(...INK);
-  pdf
-    .moveTo(px(17), py(1))
-    .curveTo(px(12), py(8), px(3), py(16), px(3), py(22))
-    .curveTo(px(3), py(22 + k), px(17 - k), py(36), px(17), py(36))
-    .curveTo(px(17 + k), py(36), px(31), py(22 + k), px(31), py(22))
-    .curveTo(px(31), py(16), px(22), py(8), px(17), py(1))
-    .close()
-    .fill();
-
-  // Geological strata wave lines clipped visually inside droplet silhouette
-  pdf.setDrawColor(...WHITE).setLineWidth(Math.max(0.28, 2.05 * s));
-  pdf
-    .moveTo(px(4.2), py(23))
-    .curveTo(px(14), py(23), px(15), py(14.5), px(26.2), py(13.4))
-    .stroke();
-  pdf
-    .moveTo(px(5.2), py(28.7))
-    .curveTo(px(16.8), py(27.8), px(18.2), py(19.3), px(30.1), py(19.2))
-    .stroke();
-  pdf
-    .moveTo(px(10.6), py(33.4))
-    .curveTo(px(19), py(31.8), px(22), py(25.2), px(29.8), py(25.1))
-    .stroke();
+function inferLang(options: CardPdfOptions): CardLang {
+  if (options.lang) return options.lang;
+  const sample = `${options.labels.title} ${options.labels.well} ${options.labels.warning}`;
+  if (/[\u0980-\u09FF]/.test(sample)) return "bn";
+  if (/[\u0900-\u097F]/.test(sample)) return "hi";
+  return "en";
 }
 
-function drawCheckbox(pdf: jsPDF, x: number, yTop: number, size = 2.4) {
-  pdf
-    .setDrawColor(...RULE_DARK)
-    .setLineWidth(0.25)
-    .rect(x, yTop, size, size, "S");
-}
-
-function createTextEngine(pdf: jsPDF) {
+function createTextRenderer(pdf: jsPDF) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
-  // 360 DPI rasterization for Indic/Unicode scripts so matras & conjuncts stay razor-sharp
-  const pxPerMm = 360 / 25.4;
+  // 300 DPI rasterization keeps Bengali and Devanagari conjuncts and vowel marks crisp.
+  const pxPerMm = 300 / 25.4;
   const ptToPx = (pt: number) => (pt * 25.4 * pxPerMm) / 72;
 
-  function canvasFont(pt: number, weight: "normal" | "bold") {
-    const px = ptToPx(pt);
-    const w = weight === "bold" ? "700" : "500";
-    return `${w} ${px.toFixed(2)}px Field, Bn, Hi, Manrope, sans-serif`;
+  function canvasFont(pt: number, weight: "normal" | "bold"): string {
+    return `${weight === "bold" ? "700" : "500"} ${ptToPx(pt).toFixed(2)}px Field, Bn, Hi, Manrope, sans-serif`;
   }
 
-  function wrapLines(
+  function lineStepMm(pt: number, unicode: boolean): number {
+    return pt * (unicode ? 0.54 : 0.43);
+  }
+
+  function measureWidthMm(
+    text: string,
+    pt: number,
+    weight: "normal" | "bold",
+  ): number {
+    if (!text) return 0;
+    if (!NEEDS_CANVAS_RE.test(text)) {
+      pdf.setFont("helvetica", weight).setFontSize(pt);
+      return pdf.getTextWidth(text);
+    }
+    ctx.font = canvasFont(pt, weight);
+    return ctx.measureText(text).width / pxPerMm;
+  }
+
+  function wrap(
     raw: string,
     maxWidthMm: number,
     pt: number,
@@ -113,16 +98,16 @@ function createTextEngine(pdf: jsPDF) {
     } else {
       ctx.font = canvasFont(pt, weight);
       const maxPx = maxWidthMm * pxPerMm;
-      const words = text.split(" ");
       let current = "";
-      for (const word of words) {
-        const candidate = current ? `${current} ${word}` : word;
-        if (ctx.measureText(candidate).width <= maxPx) {
-          current = candidate;
-        } else if (current) {
-          lines.push(current);
-          // Break single oversized token gracefully if wider than column
-          if (ctx.measureText(word).width > maxPx) {
+      for (const word of text.split(" ")) {
+        const next = current ? `${current} ${word}` : word;
+        if (ctx.measureText(next).width <= maxPx) {
+          current = next;
+        } else {
+          if (current) lines.push(current);
+          if (ctx.measureText(word).width <= maxPx) {
+            current = word;
+          } else {
             let chunk = "";
             for (const ch of [...word]) {
               if (chunk && ctx.measureText(chunk + ch).width > maxPx) {
@@ -133,20 +118,7 @@ function createTextEngine(pdf: jsPDF) {
               }
             }
             current = chunk;
-          } else {
-            current = word;
           }
-        } else {
-          let chunk = "";
-          for (const ch of [...word]) {
-            if (chunk && ctx.measureText(chunk + ch).width > maxPx) {
-              lines.push(chunk);
-              chunk = ch;
-            } else {
-              chunk += ch;
-            }
-          }
-          current = chunk;
         }
       }
       if (current) lines.push(current);
@@ -154,30 +126,11 @@ function createTextEngine(pdf: jsPDF) {
 
     if (maxLines && lines.length > maxLines) {
       lines = lines.slice(0, maxLines);
-      const last = lines[maxLines - 1];
+      const tail = lines[maxLines - 1];
       lines[maxLines - 1] =
-        last.length > 4 ? `${last.slice(0, Math.max(1, last.length - 1))}…` : last;
+        tail.length > 3 ? `${tail.slice(0, tail.length - 1)}…` : tail;
     }
     return { lines, unicode };
-  }
-
-  function lineHeightMm(pt: number, unicode: boolean): number {
-    // Generous leading for Bengali/Devanagari matras & descenders
-    return pt * (unicode ? 0.56 : 0.44);
-  }
-
-  function measureLineWidthMm(
-    line: string,
-    pt: number,
-    weight: "normal" | "bold",
-  ): number {
-    if (!line) return 0;
-    if (!NEEDS_CANVAS_RE.test(line)) {
-      pdf.setFont("helvetica", weight).setFontSize(pt);
-      return pdf.getTextWidth(line);
-    }
-    ctx.font = canvasFont(pt, weight);
-    return ctx.measureText(line).width / pxPerMm;
   }
 
   function drawLine(
@@ -191,8 +144,8 @@ function createTextEngine(pdf: jsPDF) {
     align: Align = "left",
   ): number {
     const unicode = NEEDS_CANVAS_RE.test(line);
-    const lh = lineHeightMm(pt, unicode);
-    if (!line) return lh;
+    const step = lineStepMm(pt, unicode);
+    if (!line) return step;
 
     if (!unicode) {
       pdf
@@ -207,7 +160,7 @@ function createTextEngine(pdf: jsPDF) {
             ? x + maxWidthMm / 2
             : x;
       pdf.text(line, drawX, baseline, { align });
-      return lh;
+      return step;
     }
 
     const font = canvasFont(pt, weight);
@@ -215,19 +168,27 @@ function createTextEngine(pdf: jsPDF) {
     const metrics = ctx.measureText(line);
     const fontPx = ptToPx(pt);
     const ascent = Math.max(
-      metrics.actualBoundingBoxAscent || fontPx * 0.85,
-      fontPx * 0.85,
+      metrics.actualBoundingBoxAscent || fontPx * 0.88,
+      fontPx * 0.88,
     );
     const descent = Math.max(
-      metrics.actualBoundingBoxDescent || fontPx * 0.35,
-      fontPx * 0.35,
+      metrics.actualBoundingBoxDescent || fontPx * 0.36,
+      fontPx * 0.36,
     );
     const padTop = fontPx * 0.16;
     const padBottom = fontPx * 0.18;
     const padSide = fontPx * 0.08;
-    const textW = Math.min(Math.ceil(metrics.width + padSide * 2), Math.ceil(maxWidthMm * pxPerMm));
-    const canvasW = Math.max(2, textW);
-    const canvasH = Math.max(2, Math.ceil(ascent + descent + padTop + padBottom));
+    const canvasW = Math.max(
+      2,
+      Math.min(
+        Math.ceil(metrics.width + padSide * 2),
+        Math.ceil(maxWidthMm * pxPerMm),
+      ),
+    );
+    const canvasH = Math.max(
+      2,
+      Math.ceil(ascent + descent + padTop + padBottom),
+    );
 
     canvas.width = canvasW;
     canvas.height = canvasH;
@@ -246,7 +207,7 @@ function createTextEngine(pdf: jsPDF) {
           ? x + Math.max(0, (maxWidthMm - imgW) / 2)
           : x;
     pdf.addImage(canvas, "PNG", drawX, yTop - padTop / pxPerMm, imgW, imgH);
-    return Math.max(lh, imgH * 0.92);
+    return Math.max(step, imgH * 0.92);
   }
 
   function drawParagraph(
@@ -257,11 +218,17 @@ function createTextEngine(pdf: jsPDF) {
     pt: number,
     weight: "normal" | "bold",
     color: RGB,
-    opts?: { maxLines?: number; align?: Align; gapMm?: number },
+    opts?: { maxLines?: number; align?: Align },
   ): number {
-    const { lines, unicode } = wrapLines(text, maxWidthMm, pt, weight, opts?.maxLines);
+    const { lines, unicode } = wrap(
+      text,
+      maxWidthMm,
+      pt,
+      weight,
+      opts?.maxLines,
+    );
     if (!lines.length) return 0;
-    const step = lineHeightMm(pt, unicode) + (opts?.gapMm ?? 0);
+    const step = lineStepMm(pt, unicode);
     let y = yTop;
     for (const line of lines) {
       drawLine(line, x, y, maxWidthMm, pt, weight, color, opts?.align ?? "left");
@@ -277,25 +244,16 @@ function createTextEngine(pdf: jsPDF) {
     weight: "normal" | "bold",
     maxLines?: number,
   ): number {
-    const { lines, unicode } = wrapLines(text, maxWidthMm, pt, weight, maxLines);
-    if (!lines.length) return 0;
-    return lines.length * lineHeightMm(pt, unicode);
+    const { lines, unicode } = wrap(text, maxWidthMm, pt, weight, maxLines);
+    return lines.length * lineStepMm(pt, unicode);
   }
 
   return {
     drawLine,
     drawParagraph,
     measureParagraphHeight,
-    measureLineWidthMm,
+    measureWidthMm,
   };
-}
-
-function inferLang(options: CardPdfOptions): CardLang {
-  if (options.lang) return options.lang;
-  const combined = `${options.labels.title} ${options.labels.well} ${options.labels.warning}`;
-  if (/[\u0980-\u09FF]/.test(combined)) return "bn";
-  if (/[\u0900-\u097F]/.test(combined)) return "hi";
-  return "en";
 }
 
 export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
@@ -307,7 +265,6 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
     throw Error("Export one evidence group at a time.");
   }
 
-  // Ensure all bundled Latin and Indic fonts are loaded before measuring or drawing
   if (typeof document !== "undefined" && document.fonts) {
     await Promise.allSettled([
       document.fonts.load("500 16px Field"),
@@ -322,39 +279,39 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
   }
 
   const lang = inferLang(options);
-  const L = getCardLocale(lang);
+  const L = getStructuralLabels(lang);
   const compact = paper === "A5";
-  const cardsPerPage = compact ? 1 : 2;
-  const totalPages = Math.ceil(cards.length / cardsPerPage);
+  const perPage = compact ? 1 : 2;
+  const totalPages = Math.ceil(cards.length / perPage);
 
   const pdf = new jsPDF({
     unit: "mm",
     format: paper.toLowerCase(),
     compress: true,
   });
-  const text = createTextEngine(pdf);
+  const text = createTextRenderer(pdf);
 
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();
-  const marginX = compact ? 8.5 : 10.5;
-  const marginTop = compact ? 8.5 : 9.5;
-  const footerReserve = 7;
-  const cutGap = compact ? 0 : 7;
+  const marginX = compact ? 8.5 : 10;
+  const marginTop = compact ? 8.5 : 9;
+  const footerH = 6.5;
+  const cutGap = compact ? 0 : 6.5;
   const cardW = pageW - marginX * 2;
-  const usableH = pageH - marginTop - marginTop - footerReserve;
+  const usableH = pageH - marginTop * 2 - footerH;
   const slotH = compact ? usableH : (usableH - cutGap) / 2;
 
-  function drawSheetFooter(pageNum: number) {
-    const fy = pageH - 5.2;
+  function drawPageFooter(pageNum: number) {
+    const fy = pageH - 4.8;
     pdf
       .setDrawColor(...RULE)
       .setLineWidth(0.15)
-      .line(marginX, fy - 2.4, pageW - marginX, fy - 2.4);
+      .line(marginX, fy - 2.3, pageW - marginX, fy - 2.3);
     text.drawLine(
-      L.sheetFooter(threshold),
+      `Aquifer · ${L.threshold} ${threshold} µg/L`,
       marginX,
-      fy - 1.4,
-      cardW * 0.72,
+      fy - 1.3,
+      cardW * 0.68,
       6.8,
       "normal",
       MUTED,
@@ -362,9 +319,9 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
     );
     text.drawLine(
       L.pageOf(pageNum, totalPages),
-      marginX + cardW * 0.72,
-      fy - 1.4,
-      cardW * 0.28,
+      marginX + cardW * 0.68,
+      fy - 1.3,
+      cardW * 0.32,
       6.8,
       "normal",
       MUTED,
@@ -372,201 +329,117 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
     );
   }
 
-  function drawCutGuide(cutY: number) {
-    pdf.setDrawColor(150, 156, 162).setLineWidth(0.2);
+  function drawCutLine(cutY: number) {
+    pdf.setDrawColor(162, 168, 174).setLineWidth(0.2);
     pdf.setLineDashPattern([1.6, 1.4], 0);
     pdf.line(marginX, cutY, pageW - marginX, cutY);
     pdf.setLineDashPattern([], 0);
-    const labelW = Math.min(44, text.measureLineWidthMm(L.cutLine, 6.2, "normal") + 6);
+    const labelW = Math.min(36, text.measureWidthMm(L.cutLine, 6.2, "normal") + 5);
     const cx = pageW / 2 - labelW / 2;
-    pdf.setFillColor(...WHITE).rect(cx, cutY - 1.7, labelW, 3.4, "F");
-    text.drawLine(L.cutLine, cx, cutY - 1.1, labelW, 6.2, "normal", MUTED, "center");
+    pdf.setFillColor(...WHITE).rect(cx, cutY - 1.6, labelW, 3.2, "F");
+    text.drawLine(
+      L.cutLine,
+      cx,
+      cutY - 1.05,
+      labelW,
+      6.2,
+      "normal",
+      MUTED,
+      "center",
+    );
   }
 
   for (let i = 0; i < cards.length; i++) {
     const c = cards[i];
-    const slot = i % cardsPerPage;
-    const pageNum = Math.floor(i / cardsPerPage) + 1;
-    if (i > 0 && slot === 0) {
-      pdf.addPage();
-    }
-    if (slot === 0) {
-      drawSheetFooter(pageNum);
-    } else if (slot === 1 && !compact) {
-      drawCutGuide(marginTop + slotH + cutGap / 2);
-    }
+    const slot = i % perPage;
+    const pageNum = Math.floor(i / perPage) + 1;
+    if (i > 0 && slot === 0) pdf.addPage();
+    if (slot === 0) drawPageFooter(pageNum);
+    else if (!compact) drawCutLine(marginTop + slotH + cutGap / 2);
 
     const cardX = marginX;
     const cardY = marginTop + slot * (slotH + cutGap);
-    const padX = compact ? 5 : 5.5;
+    const padX = compact ? 4.8 : 5.5;
     const innerX = cardX + padX;
     const innerW = cardW - padX * 2;
 
-    // Outer card frame — crisp monochrome border
     pdf
       .setFillColor(...WHITE)
-      .setDrawColor(...RULE_DARK)
-      .setLineWidth(0.32)
-      .roundedRect(cardX, cardY, cardW, slotH, 1.2, 1.2, "FD");
+      .setDrawColor(...FRAME)
+      .setLineWidth(0.3)
+      .roundedRect(cardX, cardY, cardW, slotH, 1.0, 1.0, "FD");
 
-    // ─── 1. HEADER BAND: Brand mark + Record ID + Scope Pill ───
-    let y = cardY + 3.6;
-    drawAquiferMark(pdf, innerX, y - 0.3, 5.2);
-    text.drawLine("AQUIFER", innerX + 6.4, y + 0.3, 24, 8, "bold", INK, "left");
-    // Vertical hairline separator
-    const sepX = innerX + 22.8;
-    pdf
-      .setDrawColor(...RULE)
-      .setLineWidth(0.25)
-      .line(sepX, y + 0.1, sepX, y + 4.7);
+    let y = cardY + 4.0;
 
-    const isSuspended = Boolean(c.planStatus?.startsWith("suspended"));
-    const isDemo = c.dataScope === "demo";
-    const badgeText = isSuspended
-      ? L.scopeBadge.operational
-      : L.scopeBadge[c.dataScope];
-    const badgePt = lang === "en" ? 6.6 : 7.0;
-    const badgeW = Math.min(
-      compact ? 42 : 48,
-      Math.max(26, text.measureLineWidthMm(badgeText, badgePt, "bold") + 5.2),
-    );
-    const badgeX = innerX + innerW - badgeW;
-
-    const titleAvailW = badgeX - (sepX + 3) - 2;
-    const headerTitle = `${labels.title} · ${c.id}`;
-    text.drawLine(
-      headerTitle,
-      sepX + 2.8,
-      y - 0.1,
-      titleAvailW,
-      compact ? 9.5 : 10.5,
-      "bold",
-      INK,
-      "left",
-    );
-
-    // Scope pill
-    const pillFilled = isDemo || isSuspended;
-    if (pillFilled) {
-      pdf.setFillColor(...INK).roundedRect(badgeX, y - 0.2, badgeW, 5.0, 0.8, 0.8, "F");
-    } else {
+    // 1. Draft translation notice (only when non-English or machine draft)
+    if (draft) {
+      const bH = 5.2;
       pdf
         .setFillColor(...TINT)
-        .setDrawColor(...RULE_DARK)
+        .setDrawColor(...FRAME)
         .setLineWidth(0.22)
-        .roundedRect(badgeX, y - 0.2, badgeW, 5.0, 0.8, 0.8, "FD");
-    }
-    text.drawLine(
-      badgeText,
-      badgeX,
-      y + (lang === "en" ? 0.9 : 0.4),
-      badgeW,
-      badgePt,
-      "bold",
-      pillFilled ? WHITE : INK,
-      "center",
-    );
-
-    y += 6.2;
-    pdf
-      .setDrawColor(...RULE_DARK)
-      .setLineWidth(0.35)
-      .line(innerX, y, innerX + innerW, y);
-    y += 2.2;
-
-    // ─── 2. CRITICAL STATUS BANNER (Demo / Suspended / Unreviewed Machine Draft) ───
-    const bannerText = isDemo
-      ? L.sampleBanner
-      : isSuspended
-        ? L.suspendedBanner
-        : draft
-          ? L.unreviewedBanner
-          : "";
-    if (bannerText) {
-      const bH = 5.4;
-      if (isDemo || isSuspended) {
-        pdf.setFillColor(...INK).rect(innerX, y, innerW, bH, "F");
-        text.drawLine(
-          bannerText,
-          innerX + 2,
-          y + (lang === "en" ? 1.2 : 0.6),
-          innerW - 4,
-          7.2,
-          "bold",
-          WHITE,
-          "center",
-        );
-      } else {
-        pdf
-          .setFillColor(...TINT)
-          .setDrawColor(...RULE_DARK)
-          .setLineWidth(0.25)
-          .rect(innerX, y, innerW, bH, "FD");
-        text.drawLine(
-          bannerText,
-          innerX + 2,
-          y + (lang === "en" ? 1.2 : 0.6),
-          innerW - 4,
-          7.0,
-          "bold",
-          INK,
-          "center",
-        );
-      }
-      y += bH + 2.2;
+        .rect(innerX, y, innerW, bH, "FD");
+      text.drawLine(
+        L.draftNotice,
+        innerX + 2,
+        y + (lang === "en" ? 1.1 : 0.65),
+        innerW - 4,
+        6.9,
+        "bold",
+        INK,
+        "center",
+      );
+      y += bH + 2.4;
     }
 
-    // ─── 3. ARSENIC MEASUREMENT HERO BLOCK ───
-    const heroH = compact ? 18.5 : 17.5;
-    pdf
-      .setFillColor(...TINT)
-      .setDrawColor(...RULE)
-      .setLineWidth(0.25)
-      .roundedRect(innerX, y, innerW, heroH, 1.0, 1.0, "FD");
-
-    const heroPad = 3.2;
-    const leftHeroW = innerW * 0.52;
-    const rightHeroX = innerX + leftHeroW + 2;
-    const rightHeroW = innerW - leftHeroW - heroPad - 2;
-
-    // Left: Label + Big Arsenic Reading + Method
-    const methodText = L.methodName[c.method] ?? L.methodName.unknown;
-    text.drawLine(
-      `${labels.level} · ${methodText}`,
-      innerX + heroPad,
-      y + 1.8,
-      leftHeroW - heroPad,
-      7.2,
-      "bold",
-      MUTED,
-      "left",
+    // 2. Header row: Evidence kicker + Title/ID on left, classification pill on right
+    const clsText = `${L.classification[c.classification]} (${threshold} µg/L)`;
+    const clsPt = lang === "en" ? 7.2 : 7.4;
+    const clsW = Math.min(
+      compact ? 48 : 58,
+      Math.max(36, text.measureWidthMm(clsText, clsPt, "bold") + 6.0),
     );
-    const readingPt = c.reading.length > 18 ? 11.5 : compact ? 15 : 16.5;
-    text.drawLine(
-      c.reading,
-      innerX + heroPad,
-      y + 6.4,
-      leftHeroW - heroPad,
-      readingPt,
+    const clsX = innerX + innerW - clsW;
+    const headerLeftW = clsX - innerX - 3.5;
+
+    const kicker = `${c.evidenceLabel} · ${c.datasetName}`;
+    const kh = text.drawParagraph(kicker, innerX, y, headerLeftW, 7.0, "bold", MUTED, {
+      maxLines: 1,
+    });
+    const th = text.drawParagraph(
+      `${labels.title} · ${c.id}`,
+      innerX,
+      y + kh + 0.6,
+      headerLeftW,
+      compact ? 11.5 : 12.5,
       "bold",
       INK,
-      "left",
+      { maxLines: 1 },
     );
+    const placeLine = [c.place, c.detail].filter(Boolean).join(" · ");
+    const ph = placeLine
+      ? text.drawParagraph(
+          placeLine,
+          innerX,
+          y + kh + th + 0.8,
+          headerLeftW,
+          7.6,
+          "normal",
+          SOFT,
+          { maxLines: 1 },
+        )
+      : 0;
 
-    // Right: Monochrome-distinct Threshold Classification Pill + Test Date
-    const clsText = `${L.classification[c.classification]} (${threshold} µg/L)`;
-    const clsPt = lang === "en" ? 7.4 : 7.6;
-    const clsPillH = 5.6;
-    const clsPillY = y + 2.2;
+    // Classification badge (distinguishable in monochrome print)
+    const pillH = 5.8;
+    const pillY = y + 0.4;
     if (c.classification === "exceeds") {
-      pdf
-        .setFillColor(...INK)
-        .roundedRect(rightHeroX, clsPillY, rightHeroW, clsPillH, 0.9, 0.9, "F");
+      pdf.setFillColor(...INK).roundedRect(clsX, pillY, clsW, pillH, 0.8, 0.8, "F");
       text.drawLine(
         clsText,
-        rightHeroX + 1.5,
-        clsPillY + (lang === "en" ? 1.2 : 0.6),
-        rightHeroW - 3,
+        clsX + 1.5,
+        pillY + (lang === "en" ? 1.3 : 0.8),
+        clsW - 3,
         clsPt,
         "bold",
         WHITE,
@@ -577,12 +450,12 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
         .setFillColor(...WHITE)
         .setDrawColor(...INK)
         .setLineWidth(0.35)
-        .roundedRect(rightHeroX, clsPillY, rightHeroW, clsPillH, 0.9, 0.9, "FD");
+        .roundedRect(clsX, pillY, clsW, pillH, 0.8, 0.8, "FD");
       text.drawLine(
         clsText,
-        rightHeroX + 1.5,
-        clsPillY + (lang === "en" ? 1.2 : 0.6),
-        rightHeroW - 3,
+        clsX + 1.5,
+        pillY + (lang === "en" ? 1.3 : 0.8),
+        clsW - 3,
         clsPt,
         "bold",
         INK,
@@ -591,16 +464,16 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
     } else {
       pdf
         .setFillColor(...WHITE)
-        .setDrawColor(...RULE_DARK)
+        .setDrawColor(...FRAME)
         .setLineWidth(0.3);
       pdf.setLineDashPattern([1.2, 1.0], 0);
-      pdf.roundedRect(rightHeroX, clsPillY, rightHeroW, clsPillH, 0.9, 0.9, "FD");
+      pdf.roundedRect(clsX, pillY, clsW, pillH, 0.8, 0.8, "FD");
       pdf.setLineDashPattern([], 0);
       text.drawLine(
         clsText,
-        rightHeroX + 1.5,
-        clsPillY + (lang === "en" ? 1.2 : 0.6),
-        rightHeroW - 3,
+        clsX + 1.5,
+        pillY + (lang === "en" ? 1.3 : 0.8),
+        clsW - 3,
         clsPt,
         "bold",
         INK,
@@ -608,249 +481,191 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
       );
     }
 
-    const dateVal = c.date || L.unavailable;
-    text.drawLine(
-      `${labels.date}: ${dateVal}`,
-      rightHeroX,
-      y + 10.4,
-      rightHeroW,
-      7.8,
-      "normal",
-      INK_SOFT,
-      "right",
-    );
+    y += Math.max(kh + th + ph + 1.2, pillH + 1.4) + 1.6;
+    pdf.setDrawColor(...FRAME).setLineWidth(0.3).line(innerX, y, innerX + innerW, y);
+    y += 2.6;
 
-    y += heroH + 3.0;
-
-    // ─── 4. TWO-COLUMN STRUCTURED METADATA GRID ───
-    const colGap = 5;
+    // 3. Structured two-column evidence table
+    const colGap = 5.5;
     const colW = (innerW - colGap) / 2;
     const col2X = innerX + colW + colGap;
 
-    const locationText = [c.datasetName, c.place].filter(Boolean).join(" · ");
+    // Row 1: Arsenic reading (prominent) | Well ID & Test date
+    const lblH = 3.2;
+    text.drawLine(labels.level, innerX, y, colW, 6.8, "bold", MUTED);
+    text.drawLine(labels.well, col2X, y, colW, 6.8, "bold", MUTED);
+    const readingPt = c.reading.length > 20 ? 10.5 : compact ? 13.5 : 14.5;
+    const rH = text.drawParagraph(
+      c.reading,
+      innerX,
+      y + lblH,
+      colW,
+      readingPt,
+      "bold",
+      INK,
+      { maxLines: 1 },
+    );
+    const wH = text.drawParagraph(
+      c.externalId,
+      col2X,
+      y + lblH + 0.6,
+      colW,
+      9.0,
+      "bold",
+      INK,
+      { maxLines: 2 },
+    );
+    y += lblH + Math.max(rH, wH + 0.6) + 1.6;
+
+    pdf.setDrawColor(...RULE).setLineWidth(0.15).line(innerX, y, innerX + innerW, y);
+    y += 1.6;
+
+    // Row 2: Test date | Coordinates
     const coordBase =
       c.latitude == null || c.longitude == null
         ? L.unavailable
         : `${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}`;
-    const coordText = c.coordinateNote
-      ? `${coordBase} · ${c.coordinateNote}`
-      : coordBase;
-    const verificationVal = L.verificationText(c);
-
-    // Row 1: Well ID | Location
-    const r1LabelH = 3.2;
-    text.drawLine(labels.well, innerX, y, colW, 6.8, "bold", MUTED);
-    text.drawLine(L.location, col2X, y, colW, 6.8, "bold", MUTED);
-    const wellH = text.drawParagraph(
-      c.externalId,
+    const coordVal = c.coordinateNote ? `${coordBase} · ${c.coordinateNote}` : coordBase;
+    text.drawLine(labels.date, innerX, y, colW, 6.8, "bold", MUTED);
+    text.drawLine(L.coordinates, col2X, y, colW, 6.8, "bold", MUTED);
+    const dH = text.drawParagraph(
+      c.date || L.unavailable,
       innerX,
-      y + r1LabelH,
-      colW,
-      8.5,
-      "bold",
-      INK,
-      { maxLines: 2 },
-    );
-    const locH = text.drawParagraph(
-      locationText,
-      col2X,
-      y + r1LabelH,
+      y + lblH,
       colW,
       8.2,
-      "normal",
+      "bold",
       INK,
+      { maxLines: 1 },
+    );
+    const cH = text.drawParagraph(
+      coordVal,
+      col2X,
+      y + lblH,
+      colW,
+      7.7,
+      "normal",
+      SOFT,
       { maxLines: 2 },
     );
-    y += r1LabelH + Math.max(wellH, locH) + 1.6;
+    y += lblH + Math.max(dH, cH) + 1.5;
 
-    pdf
-      .setDrawColor(...RULE)
-      .setLineWidth(0.15)
-      .line(innerX, y, innerX + innerW, y);
+    pdf.setDrawColor(...RULE).setLineWidth(0.15).line(innerX, y, innerX + innerW, y);
     y += 1.6;
 
-    // Row 2: Coordinates | Verification
-    text.drawLine(L.coordinates, innerX, y, colW, 6.8, "bold", MUTED);
-    text.drawLine(L.verification, col2X, y, colW, 6.8, "bold", MUTED);
-    const coordH = text.drawParagraph(
-      coordText,
+    // Row 3: Verification status (full width, authoritative English preserved)
+    text.drawLine(L.verification, innerX, y, innerW, 6.8, "bold", MUTED);
+    const vH = text.drawParagraph(
+      c.verification,
       innerX,
-      y + r1LabelH,
-      colW,
-      7.6,
-      "normal",
-      INK_SOFT,
-      { maxLines: 2 },
-    );
-    const verH = text.drawParagraph(
-      verificationVal,
-      col2X,
-      y + r1LabelH,
-      colW,
-      7.8,
+      y + lblH,
+      innerW,
+      8.3,
       "bold",
       INK,
       { maxLines: 2 },
     );
-    y += r1LabelH + Math.max(coordH, verH) + 1.4;
+    y += lblH + vH + 2.2;
 
-    if (c.detail && !compact) {
-      const detailText = `${L.details}: ${c.detail}`;
-      const detH = text.drawParagraph(
-        detailText,
-        innerX,
-        y,
-        innerW,
-        7.3,
-        "normal",
-        MUTED,
-        { maxLines: 1 },
-      );
-      y += detH + 1.2;
-    }
-
-    // ─── 5. PROVENANCE FOOTER + GUIDANCE + EXPANSIVE FIELD OBSERVATIONS ───
+    // 4. Bottom anchors: Provenance footer + Field observations + QR code
     const citeText = [c.provenance, c.license].filter(Boolean).join(" · ");
+    const citeMaxLines = compact ? 3 : 2;
     const citeH = Math.max(
       3.5,
-      text.measureParagraphHeight(citeText, innerW, 6.4, "normal", 2),
+      text.measureParagraphHeight(citeText, innerW, 6.4, "normal", citeMaxLines),
     );
     const citeY = cardY + slotH - 2.4 - citeH;
 
-    // ─── 6. SCIENTIFIC GUIDANCE & QUALIFICATION BAR ───
     const hasQr = Boolean(c.url);
-    const qrSize = compact ? 20 : 21.5;
-    const qrZoneW = hasQr ? qrSize + 7 : 0;
-    const minObsH = hasQr ? qrSize + 9.5 : 29;
-    const availGuidH = citeY - minObsH - 4.5 - y;
-    if (availGuidH >= 9) {
-      const guideText = L.retestGuidance(c);
-      const warnText = lang === "en" && !draft ? c.warning : labels.warning;
-      const gPadL = 3.0;
-      const gW = innerW - gPadL - 1.5;
-      const g1H = text.measureParagraphHeight(guideText, gW, 7.6, "bold", 2);
-      const g2H = text.measureParagraphHeight(warnText, gW, 7.2, "normal", 2);
-      const boxH = Math.min(availGuidH, g1H + g2H + 2.8);
+    const qrSize = compact ? 19.5 : 21;
+    const qrZoneW = hasQr ? qrSize + 6.5 : 0;
+    const obsH = hasQr ? qrSize + 9.5 : compact ? 36 : 31;
+    const obsTopY = citeY - obsH - 2.4;
 
-      pdf.setFillColor(...RULE_DARK).rect(innerX, y, 0.9, boxH, "F");
-      const drawn1 = text.drawParagraph(
-        guideText,
-        innerX + gPadL,
-        y + 0.4,
+    // 5. Guidance & qualification note (fits cleanly between facts and observations)
+    const availGuidH = obsTopY - y - 2.0;
+    if (availGuidH >= 8) {
+      const padL = 2.8;
+      const gW = innerW - padL - 1;
+      const retestH = text.measureParagraphHeight(c.retest, gW, 7.6, "normal", 3);
+      const warnText = draft ? labels.warning : c.warning;
+      const warnH = text.measureParagraphHeight(warnText, gW, 7.4, "bold", 2);
+      const barH = Math.min(availGuidH, retestH + warnH + 2.4);
+
+      pdf.setFillColor(...FRAME).rect(innerX, y, 0.8, barH, "F");
+      const drawnWarn = text.drawParagraph(
+        warnText,
+        innerX + padL,
+        y + 0.3,
         gW,
-        7.6,
+        7.4,
         "bold",
         INK,
         { maxLines: 2 },
       );
-      let drawn2 = 0;
-      if (y + drawn1 + 3.5 < citeY - minObsH - 2.5) {
-        drawn2 = text.drawParagraph(
-          warnText,
-          innerX + gPadL,
-          y + drawn1 + 1.0,
+      if (y + drawnWarn + 3.2 < obsTopY) {
+        text.drawParagraph(
+          c.retest,
+          innerX + padL,
+          y + drawnWarn + 1.0,
           gW,
-          7.2,
+          7.5,
           "normal",
-          INK_SOFT,
-          { maxLines: 2 },
+          SOFT,
+          { maxLines: 3 },
         );
       }
-      y += Math.max(boxH, drawn1 + drawn2 + 1.5) + 3.2;
     }
 
-    // Anchor field observations directly below guidance (never leaving a giant empty void)
-    const obsTopY = Math.min(y, citeY - minObsH - 2.2);
-
-    // ─── 7. STRUCTURED FIELD OBSERVATIONS + QR CODE ───
+    // 6. Field observations & QR block
     pdf
       .setDrawColor(...RULE)
-      .setLineWidth(0.25)
+      .setLineWidth(0.22)
       .line(innerX, obsTopY, innerX + innerW, obsTopY);
 
-    const obsX = innerX;
     const obsW = hasQr ? innerW - qrZoneW - 3.5 : innerW;
-    let oy = obsTopY + 2.6;
+    let oy = obsTopY + 2.2;
+    text.drawLine(L.observations, innerX, oy, obsW, 7.6, "bold", INK);
+    oy += 4.6;
 
-    text.drawLine(L.observations.toUpperCase(), obsX, oy, obsW, 7.2, "bold", INK);
-    oy += 4.8;
-
-    // Structured fill-in fields row: Date | Inspector | Retest (µg/L)
+    // Compact structured field-entry row: Date | Retest (µg/L) | Inspector
     const f1W = obsW * 0.28;
-    const f2W = obsW * 0.39;
+    const f2W = obsW * 0.34;
     const f3W = obsW - f1W - f2W - 5;
-    const fields: [string, number, number][] = [
-      [L.retestDate, obsX, f1W],
-      [L.inspector, obsX + f1W + 2.5, f2W],
-      [L.newResult, obsX + f1W + f2W + 5, f3W],
+    const entryFields: [string, number, number][] = [
+      [L.retestDate, innerX, f1W],
+      [L.retestReading, innerX + f1W + 2.5, f2W],
+      [L.inspector, innerX + f1W + f2W + 5, f3W],
     ];
-    for (const [lbl, fx, fw] of fields) {
-      const lw = Math.min(fw * 0.65, text.measureLineWidthMm(`${lbl}:`, 7.0, "normal") + 1.4);
-      text.drawLine(`${lbl}:`, fx, oy, lw + 1, 7.0, "normal", MUTED);
+    for (const [lbl, fx, fw] of entryFields) {
+      const lw = Math.min(fw * 0.65, text.measureWidthMm(`${lbl}:`, 6.9, "normal") + 1.4);
+      text.drawLine(`${lbl}:`, fx, oy, lw + 1, 6.9, "normal", MUTED);
       pdf
-        .setDrawColor(...RULE_DARK)
+        .setDrawColor(...FRAME)
         .setLineWidth(0.2)
-        .line(fx + lw, oy + 2.9, fx + fw, oy + 2.9);
+        .line(fx + lw, oy + 2.8, fx + fw, oy + 2.8);
     }
-    oy += 5.8;
+    oy += 5.4;
 
-    // Checkbox row: Access options + Method options
-    let cx = obsX;
-    const accessLblW = text.measureLineWidthMm(`${L.access}:`, 7.0, "bold") + 2.0;
-    text.drawLine(`${L.access}:`, cx, oy, accessLblW + 1, 7.0, "bold", MUTED);
-    cx += accessLblW;
-    const checkItems = [
-      L.accessShared,
-      L.accessRestricted,
-      L.accessClosed,
-      L.methodKit,
-      L.methodLab,
-    ];
-    for (let ci = 0; ci < checkItems.length; ci++) {
-      const item = checkItems[ci];
-      const itemW = text.measureLineWidthMm(item, 6.9, "normal") + 5.2;
-      if (cx + itemW > obsX + obsW) break;
-      if (ci === 3 && cx + 2 < obsX + obsW) {
+    // Ruled handwritten observation lines
+    const remainingH = citeY - 2.4 - oy;
+    const lineCount = Math.min(compact ? 4 : 3, Math.max(2, Math.floor(remainingH / 5.4)));
+    for (let li = 0; li < lineCount; li++) {
+      const ly = oy + 2.8 + li * 5.6;
+      if (ly < citeY - 2.0) {
         pdf
-          .setDrawColor(...RULE)
+          .setDrawColor(...FRAME)
           .setLineWidth(0.2)
-          .line(cx - 0.8, oy + 0.1, cx - 0.8, oy + 2.8);
-        cx += 1.6;
-      }
-      drawCheckbox(pdf, cx, oy + 0.35, 2.3);
-      text.drawLine(item, cx + 3.4, oy, itemW, 6.9, "normal", INK_SOFT);
-      cx += itemW + 1.4;
-    }
-    oy += 6.2;
-
-    // Generous pen-writable ruled note lines filling remaining card space
-    const notesLblW = text.measureLineWidthMm(`${L.notes}:`, 7.0, "normal") + 1.6;
-    text.drawLine(`${L.notes}:`, obsX, oy, notesLblW + 1, 7.0, "normal", MUTED);
-    pdf
-      .setDrawColor(...RULE_DARK)
-      .setLineWidth(0.2)
-      .line(obsX + notesLblW, oy + 2.9, obsX + obsW, oy + 2.9);
-
-    const lineStep = 6.8;
-    const remainingObsH = citeY - 3.0 - (oy + 2.9);
-    const extraLines = Math.min(compact ? 10 : 4, Math.max(1, Math.floor(remainingObsH / lineStep)));
-    for (let li = 1; li <= extraLines; li++) {
-      const ly = oy + 2.9 + li * lineStep;
-      if (ly < citeY - 2.6) {
-        pdf
-          .setDrawColor(...RULE_DARK)
-          .setLineWidth(0.2)
-          .line(obsX, ly, obsX + obsW, ly);
+          .line(innerX, ly, innerX + obsW, ly);
       }
     }
 
-    // QR Code block (clean framed module + caption)
     if (c.url) {
       const qrBoxX = innerX + innerW - qrZoneW;
       const qrImgX = qrBoxX + (qrZoneW - qrSize) / 2;
       const qrImgY = obsTopY + 2.2;
       const qr = await QRCode.toDataURL(c.url, {
-        width: 320,
+        width: 288,
         margin: 2,
         errorCorrectionLevel: "M",
         color: { dark: "#161615", light: "#ffffff" },
@@ -858,23 +673,23 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
       pdf
         .setDrawColor(...RULE)
         .setLineWidth(0.2)
-        .roundedRect(qrImgX - 0.8, qrImgY - 0.8, qrSize + 1.6, qrSize + 1.6, 0.8, 0.8, "S");
+        .roundedRect(qrImgX - 0.7, qrImgY - 0.7, qrSize + 1.4, qrSize + 1.4, 0.6, 0.6, "S");
       pdf.addImage(qr, "PNG", qrImgX, qrImgY, qrSize, qrSize);
       text.drawLine(
-        L.scanRecord,
+        L.openRecord,
         qrBoxX,
-        qrImgY + qrSize + 1.6,
+        qrImgY + qrSize + 1.4,
         qrZoneW,
-        6.1,
+        6.0,
         "bold",
-        INK_SOFT,
+        SOFT,
         "center",
       );
       const shortPath = c.url.replace(/^https?:\/\/[^/]+/, "");
       text.drawLine(
-        shortPath.length > 28 ? `${shortPath.slice(0, 27)}…` : shortPath,
+        shortPath.length > 26 ? `${shortPath.slice(0, 25)}…` : shortPath,
         qrBoxX,
-        qrImgY + qrSize + 4.3,
+        qrImgY + qrSize + 4.1,
         qrZoneW,
         5.5,
         "normal",
@@ -883,13 +698,13 @@ export async function buildCardPdf(options: CardPdfOptions): Promise<jsPDF> {
       );
     }
 
-    // ─── 8. PROVENANCE & LICENSE FOOTER ───
+    // 7. Provenance & license footer
     pdf
       .setDrawColor(...RULE)
       .setLineWidth(0.15)
-      .line(innerX, citeY - 1.4, innerX + innerW, citeY - 1.4);
+      .line(innerX, citeY - 1.3, innerX + innerW, citeY - 1.3);
     text.drawParagraph(citeText, innerX, citeY, innerW, 6.4, "normal", MUTED, {
-      maxLines: 2,
+      maxLines: citeMaxLines,
     });
 
     if (i % 4 === 0 || i === cards.length - 1) {

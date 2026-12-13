@@ -21,19 +21,18 @@ import {
   type CardFilters,
   type FieldCard,
 } from "../cards/model.ts";
+import { getStructuralLabels, type CardLang } from "../cards/labels.ts";
 import { CARD_DATASETS, parseCardDataset } from "../cards/catalog.ts";
 import { MAX_PDF_CARDS } from "../cards/model.ts";
 import {
   addToCards,
   clearCards,
+  getCardSelection,
   selectDataset,
   toggleCardId,
   useCardSelection,
 } from "../cards/selection.ts";
-import AquiferMark from "../components/AquiferMark";
-import { getCardLocale, type CardLang } from "../cards/cardLocale.ts";
 import "../cards/cards.css";
-import "../cards/print.css";
 
 const PAGE = 40;
 
@@ -46,8 +45,8 @@ function Qr({ url }: { url: string }) {
   useEffect(() => {
     let live = true;
     QRCode.toDataURL(url, {
-      margin: 2,
-      width: 240,
+      margin: 4,
+      width: 144,
       errorCorrectionLevel: "M",
       color: { dark: "#161615", light: "#ffffff" },
     }).then((next) => {
@@ -58,7 +57,7 @@ function Qr({ url }: { url: string }) {
     };
   }, [url]);
   if (!src) return null;
-  return <img src={src} width={78} height={78} alt="" />;
+  return <img src={src} width={72} height={72} alt="" />;
 }
 
 function CardFace({
@@ -80,158 +79,78 @@ function CardFace({
   draft: boolean;
   lang: CardLang;
 }) {
-  const L = getCardLocale(lang);
-  const isSuspended = Boolean(card.planStatus?.startsWith("suspended"));
-  const isDemo = card.dataScope === "demo";
-  const invertScope = isDemo || isSuspended;
-  const scopeText = isSuspended
-    ? L.scopeBadge.operational
-    : L.scopeBadge[card.dataScope];
-  const bannerText = isDemo
-    ? L.sampleBanner
-    : isSuspended
-      ? L.suspendedBanner
-      : draft
-        ? L.unreviewedBanner
-        : "";
-  const methodText = L.methodName[card.method] ?? L.methodName.unknown;
-  const warnText = lang === "en" && !draft ? card.warning : labels.warning;
-  const coordText =
-    card.latitude != null && card.longitude != null
-      ? `${card.latitude.toFixed(5)}, ${card.longitude.toFixed(5)}${card.coordinateNote ? ` · ${card.coordinateNote}` : ""}`
-      : L.unavailable;
-  const shortUrl = card.url ? card.url.replace(/^https?:\/\/[^/]+/, "") : "";
-
+  const L = getStructuralLabels(lang);
   return (
     <article className="cardFace" lang={lang}>
-      <div className="cfHeader">
-        <div className="cfBrandGroup">
-          <span className="cfBrand">
-            <AquiferMark />
-            AQUIFER
-          </span>
-          <span className="cfSep" aria-hidden="true" />
-          <h2 className="cfTitle">
+      {draft && <p className="draft">{L.draftNotice}</p>}
+      <div className="faceTitle">
+        <div className="faceHeading">
+          <p className="kicker">
+            {card.evidenceLabel} · {card.datasetName}
+          </p>
+          <h2>
             {labels.title} · {card.id}
           </h2>
+          {(card.place || card.detail) && (
+            <p className="place">
+              {[card.place, card.detail].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </div>
-        <span className="cfScopePill" data-invert={invertScope ? "true" : "false"}>
-          {scopeText}
+        <span className="cardBadge" data-kind={card.classification}>
+          {L.classification[card.classification]} ({threshold} µg/L)
         </span>
       </div>
-
-      {bannerText && (
-        <p className="cfBanner" data-tone={isDemo || isSuspended ? "solid" : "draft"}>
-          {bannerText}
-        </p>
-      )}
-
-      <section className="cfHero" aria-label={labels.level}>
-        <div>
-          <p className="cfHeroLabel">
-            {labels.level} · {methodText}
-          </p>
-          <p className="cfReading">{card.reading}</p>
-        </div>
-        <div className="cfHeroRight">
-          <span className="cfClassBadge" data-kind={card.classification}>
-            {L.classification[card.classification]} ({threshold} µg/L)
-          </span>
-          <p className="cfDate">
-            {labels.date}: {card.date ?? L.unavailable}
-          </p>
-        </div>
-      </section>
-
-      <dl className="cfMetaGrid">
-        <div className="cfMetaItem">
-          <dt>{labels.well}</dt>
-          <dd>{card.externalId}</dd>
-        </div>
-        <div className="cfMetaItem">
-          <dt>{L.location}</dt>
-          <dd>
-            {card.datasetName}
-            {card.place ? ` · ${card.place}` : ""}
-          </dd>
-        </div>
-        <div className="cfMetaItem">
-          <dt>{L.coordinates}</dt>
-          <dd className="cfSub">{coordText}</dd>
-        </div>
-        <div className="cfMetaItem">
-          <dt>{L.verification}</dt>
-          <dd>{L.verificationText(card)}</dd>
-        </div>
-        {card.detail && (
-          <div className="cfMetaItem cfMetaDetail">
-            <dt>{L.details}</dt>
-            <dd className="cfSub">{card.detail}</dd>
-          </div>
-        )}
+      <dl className="cardFacts">
+        <dt>{labels.level}</dt>
+        <dd className="readingVal">{card.reading}</dd>
+        <dt>{labels.well}</dt>
+        <dd>{card.externalId}</dd>
+        <dt>{labels.date}</dt>
+        <dd>{card.date ?? L.unavailable}</dd>
+        <dt>{L.coordinates}</dt>
+        <dd>
+          {card.latitude != null && card.longitude != null
+            ? `${card.latitude.toFixed(5)}, ${card.longitude.toFixed(5)}`
+            : L.unavailable}
+          {card.coordinateNote ? ` · ${card.coordinateNote}` : ""}
+        </dd>
+        <dt>{L.verification}</dt>
+        <dd>
+          <b>{card.verification}</b>
+        </dd>
       </dl>
-
-      <div className="cfGuidance">
-        <p className="cfRetest">{L.retestGuidance(card)}</p>
-        <p className="cfWarn">{warnText}</p>
+      <div className="cardGuidance">
+        <p className="warn">{draft ? labels.warning : card.warning}</p>
+        <p className="retest">{card.retest}</p>
       </div>
-
-      <div className="cfObsWrap" data-qr={card.url ? "true" : "false"}>
-        <div aria-hidden="true">
-          <p className="cfObsHead">{L.observations}</p>
-          <div className="cfObsFields">
-            <span className="cfFieldSlot">
+      <div className="cardBottom" data-qr={Boolean(card.url)}>
+        <div className="cardLines" aria-hidden>
+          <b>{L.observations}</b>
+          <div className="cardEntryRow">
+            <span>
               {L.retestDate}: <i />
             </span>
-            <span className="cfFieldSlot">
+            <span>
+              {L.retestReading}: <i />
+            </span>
+            <span>
               {L.inspector}: <i />
             </span>
-            <span className="cfFieldSlot">
-              {L.newResult}: <i />
-            </span>
           </div>
-          <div className="cfCheckRow">
-            <strong>{L.access}:</strong>
-            <span className="cfCheckItem">
-              <span className="cfBox" />
-              {L.accessShared}
-            </span>
-            <span className="cfCheckItem">
-              <span className="cfBox" />
-              {L.accessRestricted}
-            </span>
-            <span className="cfCheckItem">
-              <span className="cfBox" />
-              {L.accessClosed}
-            </span>
-            <span className="cfCheckSep" />
-            <span className="cfCheckItem">
-              <span className="cfBox" />
-              {L.methodKit}
-            </span>
-            <span className="cfCheckItem">
-              <span className="cfBox" />
-              {L.methodLab}
-            </span>
-          </div>
-          <div className="cfNotesRow">
-            {L.notes}: <i />
-          </div>
-          <span className="cfNoteLine" />
-          <span className="cfNoteLine" />
+          <span className="noteRule" />
+          <span className="noteRule" />
+          <span className="noteRule" />
         </div>
         {card.url && (
-          <div className="cfQrBox">
-            <div className="cfQrFrame">
-              <Qr url={card.url} />
-            </div>
-            <span className="cfQrCaption">{L.scanRecord}</span>
-            <span className="cfQrPath">{shortUrl}</span>
+          <div className="cardQr">
+            <Qr url={card.url} />
+            <strong>{L.openRecord}</strong>
+            <span>{card.url.replace(/^https?:\/\/[^/]+/, "")}</span>
           </div>
         )}
       </div>
-
-      <p className="cfCite">
+      <p className="cardCite">
         {card.provenance}
         {card.license ? ` · ${card.license}` : ""}
       </p>
@@ -339,12 +258,11 @@ export default function Cards({ settings }: { settings: Settings }) {
     const lookup = new Map(cards.map((c) => [c.key, c]));
     return selectedIds.flatMap((key) => lookup.get(key) ?? []);
   }, [cards, selectedIds]);
-  const [listMode, list] = useState<"selected" | "all" | null>(() =>
+  const [listMode, list] = useState<"selected" | "all">(() =>
     selection.selected[dataset]?.length ? "selected" : "all",
   );
   const [format, chooseFormat] = useState("pdf");
-  const selectedOnly =
-    (listMode ?? (selectedIds.length ? "selected" : "all")) === "selected";
+  const selectedOnly = listMode === "selected";
   const filtered = useMemo(
     () => filterCards(selectedOnly ? selectedCards : cards, filters),
     [selectedOnly, selectedCards, cards, filters],
@@ -362,10 +280,9 @@ export default function Cards({ settings }: { settings: Settings }) {
     lang === "Draft" && draft
       ? (draft as (typeof packs)["English"])
       : packs[lang as keyof typeof packs];
-  const draftLang = lang === "Draft";
+  const draftLang = lang !== "English";
   const cardLang: CardLang =
     lang === "বাংলা" ? "bn" : lang === "हिन्दी" ? "hi" : "en";
-  const langSlug = cardLang === "en" ? "" : `-${cardLang}`;
   const partCount = Math.ceil(selectedCards.length / MAX_PDF_CARDS);
   const batchIndex = Math.max(0, Math.min(partCount - 1, part));
   const start = batchIndex * MAX_PDF_CARDS;
@@ -375,6 +292,7 @@ export default function Cards({ settings }: { settings: Settings }) {
     setProgress("");
   }, [dataset, selection, lang, paper]);
   useEffect(() => {
+    list(getCardSelection().selected[dataset]?.length ? "selected" : "all");
     setFilters(EMPTY_FILTERS);
     setPage(0);
     setFocusId("");
@@ -462,7 +380,7 @@ export default function Cards({ settings }: { settings: Settings }) {
 
   return (
     <div className="cardStudio">
-      <style>{`@page{size:${paper.toLowerCase()};margin:9mm}`}</style>
+      <style>{`@page{size:${paper.toLowerCase()};margin:8mm}`}</style>
       <div className="cardChrome">
         <div className="cardHead">
           <div>
@@ -699,8 +617,8 @@ export default function Cards({ settings }: { settings: Settings }) {
                   }}
                 >
                   {m === "selected"
-                    ? "Selected records · " + selectedCards.length
-                    : "All records · " + cards.length}
+                    ? `Selected (${selectedCards.length.toLocaleString()})`
+                    : `All (${cards.length.toLocaleString()})`}
                 </button>
               ))}
             </div>
@@ -837,9 +755,7 @@ export default function Cards({ settings }: { settings: Settings }) {
                 <button
                   className="solid"
                   disabled={
-                    busy ||
-                    draftLang ||
-                    (format === "one" ? !focus : !printCards.length)
+                    busy || (format === "one" ? !focus : !printCards.length)
                   }
                   onClick={() =>
                     format === "csv"
@@ -849,21 +765,23 @@ export default function Cards({ settings }: { settings: Settings }) {
                         : format === "one" && focus
                           ? savePdf(
                               [focus],
-                              `field-card-${focus.id}${langSlug}.pdf`,
+                              "field-card-" +
+                                focus.id +
+                                (cardLang === "en" ? "" : "-" + cardLang) +
+                                ".pdf",
                             )
                           : savePdf(
                               printCards,
-                              `field-cards-${dataset}${langSlug}-${batchIndex + 1}.pdf`,
+                              "field-cards-" +
+                                dataset +
+                                (cardLang === "en" ? "" : "-" + cardLang) +
+                                "-" +
+                                (batchIndex + 1) +
+                                ".pdf",
                             )
                   }
                 >
-                  {busy
-                    ? "Preparing…"
-                    : format === "print"
-                      ? "Print batch"
-                      : format === "csv"
-                        ? "Export CSV"
-                        : "Export PDF"}
+                  Export
                 </button>
               </div>
             </div>
@@ -880,155 +798,149 @@ export default function Cards({ settings }: { settings: Settings }) {
                 <p className="cardNote">Select a record to preview its card.</p>
               )}
             </div>
-            {partCount > 1 && (
-              <label className="batchPicker">
-                Print / PDF batch
-                <select
-                  value={batchIndex}
-                  onChange={(e) => setPart(+e.target.value)}
-                >
-                  {Array.from({ length: partCount }, (_, i) => (
-                    <option key={i} value={i}>
-                      {i * MAX_PDF_CARDS + 1}–
-                      {Math.min((i + 1) * MAX_PDF_CARDS, selectedCards.length)}{" "}
-                      of {selectedCards.length}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <div className="cardFoot">
-              <p>
-                {selectedCards.length} cards ·{" "}
-                {Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))}{" "}
-                estimated pages · {paper}
-              </p>
-              <a href="#ingest">
-                Import retest readings <span aria-hidden>↗</span>
-              </a>
-            </div>
-            {draftLang && (
-              <p className="evidenceNote">
-                Preview only. Native-speaker review is required before
-                distribution.
-              </p>
-            )}
-            {partCount > 1 && (
-              <p className="cardNote">
-                Print and PDF use the batch above. CSV includes all selected
-                records.
-              </p>
-            )}
-            {progress && <p role="status">{progress}</p>}
-            <details>
-              <summary>Draft another language</summary>
-              <p className="cardNote">
-                English, Bengali, and Hindi packs work offline. A browser
-                translation model is optional and stays marked unreviewed.
-              </p>
-              <label>
-                Language code
-                <input
-                  value={target}
-                  onChange={(e) => setTarget(e.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    setDraft(await draftLanguage(target, packs.English));
-                    setLocale(target);
-                    setReviewer("");
-                    setLang("Draft");
-                    setMessage(
-                      "Draft generated. Native-speaker review is required.",
-                    );
-                  } catch (err) {
-                    setMessage(
-                      err instanceof Error ? err.message : String(err),
-                    );
-                  }
-                }}
-              >
-                Translate on device
-              </button>
-              {draft &&
-                Object.entries(draft).map(([key, value]) => (
-                  <label key={key}>
-                    {key}
-                    <textarea
-                      value={value}
-                      onChange={(e) => {
-                        setReviewer("");
-                        setDraft({ ...draft, [key]: e.target.value });
-                      }}
-                    />
-                  </label>
-                ))}
-              {draft && (
-                <label>
-                  Reviewer name
-                  <input
-                    value={reviewer}
-                    onChange={(e) => setReviewer(e.target.value)}
-                  />
+            <div className="cardFooterBar">
+              {partCount > 1 && (
+                <label className="batchPicker">
+                  Print / PDF batch
+                  <select
+                    value={batchIndex}
+                    onChange={(e) => setPart(+e.target.value)}
+                  >
+                    {Array.from({ length: partCount }, (_, i) => (
+                      <option key={i} value={i}>
+                        {i * MAX_PDF_CARDS + 1}–
+                        {Math.min(
+                          (i + 1) * MAX_PDF_CARDS,
+                          selectedCards.length,
+                        )}{" "}
+                        of {selectedCards.length}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               )}
-              {message && <p role="status">{message}</p>}
-              {draft &&
-                reviewer.trim() &&
-                Object.values(draft).every((value) => value.trim()) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const a = document.createElement("a");
-                      a.download = "aquifer-language-draft.json";
-                      a.href = URL.createObjectURL(
-                        new Blob(
-                          [
-                            JSON.stringify(
-                              {
-                                locale,
-                                status: "draft_reviewed_locally",
-                                reviewer: reviewer.trim(),
-                                reviewed_at: new Date().toISOString(),
-                                labels: draft,
-                              },
-                              null,
-                              2,
-                            ),
-                          ],
-                          { type: "application/json" },
-                        ),
+              <div className="cardFoot">
+                <p>
+                  {selectedCards.length} selected ·{" "}
+                  {Math.ceil(selectedCards.length / (paper === "A5" ? 1 : 2))}{" "}
+                  pages ({paper})
+                  {draftLang && " · Unreviewed draft translation"}
+                  {progress && ` · ${progress}`}
+                </p>
+                <a href="#ingest">
+                  Import retest readings <span aria-hidden>↗</span>
+                </a>
+              </div>
+              {progress && (
+                <span className="srOnly" role="status">
+                  {progress}
+                </span>
+              )}
+              <details>
+                <summary>Draft another language</summary>
+                <p className="cardNote">
+                  English, Bengali, and Hindi packs work offline. A browser
+                  translation model is optional and stays marked unreviewed.
+                </p>
+                <label>
+                  Language code
+                  <input
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      setDraft(await draftLanguage(target, packs.English));
+                      setLocale(target);
+                      setReviewer("");
+                      setLang("Draft");
+                      setMessage(
+                        "Draft generated. Native-speaker review is required.",
                       );
-                      a.click();
-                      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-                    }}
-                  >
-                    Export reviewed draft JSON
-                  </button>
+                    } catch (err) {
+                      setMessage(
+                        err instanceof Error ? err.message : String(err),
+                      );
+                    }
+                  }}
+                >
+                  Translate on device
+                </button>
+                {draft &&
+                  Object.entries(draft).map(([key, value]) => (
+                    <label key={key}>
+                      {key}
+                      <textarea
+                        value={value}
+                        onChange={(e) => {
+                          setReviewer("");
+                          setDraft({ ...draft, [key]: e.target.value });
+                        }}
+                      />
+                    </label>
+                  ))}
+                {draft && (
+                  <label>
+                    Reviewer name
+                    <input
+                      value={reviewer}
+                      onChange={(e) => setReviewer(e.target.value)}
+                    />
+                  </label>
                 )}
-            </details>
+                {message && <p role="status">{message}</p>}
+                {draft &&
+                  reviewer.trim() &&
+                  Object.values(draft).every((value) => value.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const a = document.createElement("a");
+                        a.download = "aquifer-language-draft.json";
+                        a.href = URL.createObjectURL(
+                          new Blob(
+                            [
+                              JSON.stringify(
+                                {
+                                  locale,
+                                  status: "draft_reviewed_locally",
+                                  reviewer: reviewer.trim(),
+                                  reviewed_at: new Date().toISOString(),
+                                  labels: draft,
+                                },
+                                null,
+                                2,
+                              ),
+                            ],
+                            { type: "application/json" },
+                          ),
+                        );
+                        a.click();
+                        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                      }}
+                    >
+                      Export reviewed draft JSON
+                    </button>
+                  )}
+              </details>
+            </div>
           </section>
         </div>
       </div>
       <div className="cardPaper" data-size={paper} aria-hidden="true">
-        {!draftLang &&
-          printCards.map((card) => (
-            <div key={card.key} className="cfCardSlot">
-              <CardFace
-                card={card}
-                threshold={settings.threshold}
-                labels={labels}
-                draft={draftLang}
-                lang={cardLang}
-              />
-              <div className="cfCutLine">
-                <span>{getCardLocale(cardLang).cutLine}</span>
-              </div>
-            </div>
-          ))}
+        {printCards.map((card) => (
+          <CardFace
+            key={card.key}
+            card={card}
+            threshold={settings.threshold}
+            labels={labels}
+            draft={draftLang}
+            lang={cardLang}
+          />
+        ))}
       </div>
     </div>
   );

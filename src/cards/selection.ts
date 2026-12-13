@@ -93,6 +93,7 @@ export function openCards(
   dataset: CardDatasetId,
   ids?: string[],
   replace = false,
+  batchContext = "",
 ) {
   if (ids?.length)
     setCardIds(dataset, [
@@ -100,6 +101,7 @@ export function openCards(
       ...(replace ? [] : (store.selected[dataset] ?? [])),
     ]);
   else selectDataset(dataset);
+  if (batchContext) remember("aqBatch", batchContext);
   const next = `#cards/${dataset}`;
   if (location.hash !== next) location.hash = next;
 }

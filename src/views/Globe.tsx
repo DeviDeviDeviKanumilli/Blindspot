@@ -23,6 +23,7 @@ import {
   X,
   ArrowLeft,
   Layers,
+  HelpCircle,
 } from "lucide-react";
 import { MAP_DATASETS } from "../data/registry";
 import {
@@ -111,7 +112,7 @@ export default function Globe() {
   const [camera, move] = useState(initial);
   const [place, select] = useState<Place>();
   const [kind, setKind] = useState("");
-  const [guide, step] = useState(() => (recall("aqGuide") ? 0 : 1));
+  const [guide, step] = useState(0);
   const [query, search] = useState("");
   const [browse, list] = useState(false);
   const touches = useRef(new Map<number, Point>());
@@ -119,9 +120,17 @@ export default function Globe() {
   const [w, h] = size;
   const narrow = window.innerWidth <= 950;
   const radius =
-    Math.min(narrow ? w * 0.45 : w * 0.44, narrow ? h * 0.32 : h * 0.445) *
-    camera.z;
-  const center: Point = [w / 2, h * (narrow ? 0.44 : 0.49)];
+    Math.max(
+      1,
+      Math.min(
+        narrow ? w * 0.45 : Math.max(1, w - 300) * 0.46,
+        narrow ? h * 0.32 : h * 0.45,
+      ),
+    ) * camera.z;
+  const center: Point = [
+    narrow ? w / 2 : 162 + w / 2,
+    h * (narrow ? 0.44 : 0.5),
+  ];
   const projection = geoOrthographic()
     .rotate([-camera.lon, -camera.lat])
     .translate(center)
@@ -645,6 +654,17 @@ export default function Globe() {
               </a>
             )}
           </div>
+          {!show && (
+            <button
+              type="button"
+              className="atlasGuideBtn"
+              aria-expanded={guide > 0}
+              onClick={() => step(guide > 0 ? 0 : 1)}
+            >
+              <HelpCircle size={14} aria-hidden />
+              {guide > 0 ? "Hide quick guide" : "Quick guide"}
+            </button>
+          )}
         </div>
         <div className="atlasTools">
           <button aria-label="Reset globe" onClick={() => focus()}>
