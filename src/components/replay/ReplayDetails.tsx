@@ -3,11 +3,11 @@ import type {
   Measurement,
   VerificationTask,
 } from "../../types/aquifer";
-import { measurementTime } from "../../engine/spatial";
+import { measurementOrderingTime } from "../../engine/spatial";
 
 const reasons: Record<VerificationTask["reason"], string> = {
   threshold_exceeded: "Review elevated reading",
-  verify_alternative: "Verify proposed alternative",
+  conflicting_evidence:"Review conflicting evidence", unresolved_location:"Resolve location",
   stale_test: "Verify supporting evidence",
   missing_permission: "Confirm permission or availability",
   no_alternative: "Locate an alternative",
@@ -104,7 +104,7 @@ export function MeasurementHistory({
       </h3>
       <ul>
         {[...measurements]
-          .sort((a, b) => measurementTime(b) - measurementTime(a))
+          .sort((a, b) => measurementOrderingTime(b.collection_date) - measurementOrderingTime(a.collection_date))
           .map((reading) => (
             <li key={reading.measurement_id}>
               <b>

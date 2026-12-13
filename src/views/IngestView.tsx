@@ -1,6 +1,4 @@
-import { stale } from "../engine/spatial";
-import { extractText } from "../ai/ocrExtractor";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Upload,
   Download,
@@ -11,8 +9,26 @@ import {
   RotateCcw,
 } from "lucide-react";
 import Papa from "papaparse";
-import type { Settings, Batch } from "../types/aquifer";
-import { rowSchema, validateBatch } from "../engine/validation";
+import type { Settings, Batch, WaterSource } from "../types/aquifer";
+import {
+  LOW_CONFIDENCE_THRESHOLD,
+  extractText,
+  parseOcrDraft,
+} from "../ai/ocrExtractor";
+import {
+  freshnessDaysFrom,
+  stale,
+} from "../engine/spatial";
+import {
+  rowSchema,
+  slugNamespace,
+  unitFactorToUgL,
+  validateBatch,
+  type AllowedUnit,
+} from "../engine/validation";
+import { useWorkspace } from "../data/workspace";
+
+const MAX_DATA_FILE_BYTES = 10 * 1024 * 1024;
 
 const columns = [
   "source_id",
@@ -23,6 +39,7 @@ const columns = [
   "collection_date",
 ] as const;
 type Row = Record<(typeof columns)[number], string>;
+
 const sample = ["4", "18", "7.5", "52", "9"].map((arsenic, i) => ({
   source_id: "SAMPLE-0" + (i + 1),
   latitude: "23.78" + (102 + i * 17),
@@ -31,6 +48,7 @@ const sample = ["4", "18", "7.5", "52", "9"].map((arsenic, i) => ({
   unit: "µg/L",
   collection_date: "2026-10-0" + (i + 1),
 }));
+
 export default function Ingest({
   settings,
   onApprove,
@@ -38,21 +56,47 @@ export default function Ingest({
   settings: Settings;
   onApprove: (batch: Batch) => Promise<void>;
 }) {
+  const workspace = useWorkspace();
   const [words, confidence] = useState<{ text: string; confidence: number }[]>(
     [],
   );
   const [ocr, show] = useState("");
+  const [ocrWarnings, setOcrWarnings] = useState<string[]>([]);
   const [notes, note] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const [rows, set] = useState<Row[]>(sample);
   const [name, title] = useState("");
   const [msg, say] = useState("");
   const [busy, lock] = useState(false);
   const [page, go] = useState(0);
+
+  // Source identity & provenance metadata to prevent cross-survey ID collisions.
+  const [namespace, setNamespace] = useState("");
+  const [country, setCountry] = useState("");
+  const [sourceType, setSourceType] =
+    useState<WaterSource["source_type"]>("drinking_well");
+  const [precision, setPrecision] = useState("unknown");
+
   const start = page * 10;
+  const freshnessDays = freshnessDaysFrom(settings);
   const invalid = rows.filter((r) => !rowSchema.safeParse(r).success).length;
+
+  const existingIds = useMemo(
+    () => new Set(workspace.sources.map((s) => s.source_id)),
+    [workspace.sources],
+  );
+  const nsSlug = slugNamespace(namespace);
+  const matchedExisting = useMemo(() => {
+    if (!name) return [];
+    return rows
+      .map((r) => (nsSlug ? `${nsSlug}:${r.source_id.trim()}` : r.source_id.trim()))
+      .filter((id) => id && existingIds.has(id));
+  }, [rows, nsSlug, existingIds, name]);
+
   function replace(next: Row[], label: string) {
     show("");
+    setOcrWarnings([]);
     confidence([]);
     note("");
     set(next);
@@ -60,65 +104,95 @@ export default function Ingest({
     go(0);
     say("");
   }
+
+  function cancelOcr() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+  }
+
   async function load(f?: File) {
     if (!f || busy) return;
+    if (f.size === 0) {
+      say("The selected file is empty. Previous rows unchanged.");
+      return;
+    }
     lock(true);
     try {
       if (f.type.startsWith("image/") || /\.pdf$/i.test(f.name)) {
-        say("Reading the image on this device…");
-        const scan = await extractText(f);
-        const find = (re: RegExp) => scan.text.match(re)?.[1] || "";
+        const controller = new AbortController();
+        abortRef.current = controller;
+        say("Reading document locally on this device…");
+        const scan = await extractText(f, controller.signal);
+        const draft = parseOcrDraft(scan.text);
         replace(
           [
             {
-              source_id: find(
-                /(?:well|source)[ _]*(?:id)?[:# ]+([a-z0-9_-]+)/i,
-              ),
-              latitude: find(/lat(?:itude)?[: ]+(-?[0-9.]+)/i),
-              longitude: find(/lon(?:gitude)?[: ]+(-?[0-9.]+)/i),
-              arsenic: find(/(?:arsenic|As)[: ]+(-?[0-9.]+)/i),
-              unit: find(/([umµμ]g\/L)/),
-              collection_date: find(/(\d{4}-\d{2}-\d{2})/),
+              source_id: draft.source_id,
+              latitude: draft.latitude,
+              longitude: draft.longitude,
+              arsenic: draft.arsenic,
+              unit: draft.unit,
+              collection_date: draft.collection_date,
             },
           ],
-          f.name,
+          `OCR draft: ${f.name}`,
         );
         confidence(scan.words);
+        setOcrWarnings(draft.warnings);
         show(scan.text || "No text detected. Fill in the row manually.");
         note(
-          "OCR confidence " +
-            scan.confidence +
-            "% · Check every field against the image.",
+          `OCR draft (overall ${scan.confidence}% confidence) · Verify every digit, decimal point, and unit against the original document before approving.`,
         );
         return;
       }
+
+      if (f.size > MAX_DATA_FILE_BYTES) {
+        throw new Error(
+          "File exceeds the 10 MB browser upload limit. Split large surveys before importing.",
+        );
+      }
+
       let content = await f.text();
+      if (!content.trim()) {
+        throw new Error("The selected file contains no records.");
+      }
+
       if (/\.(geojson|json)$/i.test(f.name)) {
-        const geo = JSON.parse(content);
+        let geo: { type?: string; features?: unknown[] };
+        try {
+          geo = JSON.parse(content);
+        } catch {
+          throw new Error("Malformed JSON/GeoJSON file. Previous rows unchanged.");
+        }
         if (
           geo.type !== "FeatureCollection" ||
           !Array.isArray(geo.features) ||
           !geo.features.length
-        )
-          throw Error("Use a GeoJSON FeatureCollection of well points.");
+        ) {
+          throw new Error("Use a GeoJSON FeatureCollection of well points.");
+        }
         content = Papa.unparse(
           geo.features.map(
-            (item: {
-              geometry: { type: string; coordinates: number[] };
-              properties: Record<string, unknown>;
-            }) => {
+            (item: unknown) => {
+              const feat = item as {
+                geometry?: { type?: string; coordinates?: number[] };
+                properties?: Record<string, unknown>;
+              };
               if (
-                item.geometry?.type !== "Point" ||
-                !item.geometry.coordinates.slice(0, 2).every(Number.isFinite)
-              )
-                throw Error(
-                  "Use Point geometry with numeric longitude and latitude.",
+                feat.geometry?.type !== "Point" ||
+                !Array.isArray(feat.geometry.coordinates) ||
+                feat.geometry.coordinates.length < 2 ||
+                !feat.geometry.coordinates.slice(0, 2).every(Number.isFinite)
+              ) {
+                throw new Error(
+                  "Use Point geometry with finite numeric longitude and latitude.",
                 );
+              }
               return {
-                longitude: item.geometry.coordinates[0],
-                latitude: item.geometry.coordinates[1],
+                longitude: feat.geometry.coordinates[0],
+                latitude: feat.geometry.coordinates[1],
                 ...Object.fromEntries(
-                  Object.entries(item.properties ?? {}).filter(
+                  Object.entries(feat.properties ?? {}).filter(
                     ([key]) =>
                       !/^(lat|latitude|lng|lon|longitude|gps_n|gps_e)$/i.test(
                         key,
@@ -130,6 +204,7 @@ export default function Ingest({
           ),
         );
       }
+
       const result = Papa.parse<Record<string, string>>(content, {
         header: true,
         skipEmptyLines: "greedy",
@@ -155,30 +230,36 @@ export default function Ingest({
         !result.data.length ||
         !mapping.source_id ||
         !mapping.arsenic
-      )
-        throw Error(
+      ) {
+        throw new Error(
           "Check headers against the CSV template. Previous rows unchanged.",
         );
+      }
       if (
         new Set(Object.values(mapping).filter(Boolean)).size !==
         Object.values(mapping).filter(Boolean).length
-      )
-        throw Error("Ambiguous column mapping. Check your headers.");
+      ) {
+        throw new Error("Ambiguous column mapping. Check your headers.");
+      }
       const inferred = /mg.?l/i.test(mapping.arsenic)
         ? "mg/L"
-        : /([µμu]g.?l|ppb)/i.test(mapping.arsenic)
-          ? "µg/L"
-          : "";
+        : /ppb/i.test(mapping.arsenic)
+          ? "ppb"
+          : /[µμu]g.?l/i.test(mapping.arsenic)
+            ? "µg/L"
+            : "";
       if (
         inferred &&
         mapping.unit &&
         result.data.some(
           (r) =>
             r[mapping.unit] &&
-            r[mapping.unit].replace(/[μµ]/, "u") !== inferred.replace("µ", "u"),
+            r[mapping.unit].replace(/[μµ]/, "u").toLowerCase() !==
+              inferred.replace("µ", "u").toLowerCase(),
         )
-      )
-        throw Error("The arsenic header and unit column disagree.");
+      ) {
+        throw new Error("The arsenic header and unit column disagree.");
+      }
       replace(
         result.data.map(
           (r) =>
@@ -202,26 +283,37 @@ export default function Ingest({
           .join(" · "),
       );
     } catch (e) {
-      say(String(e));
+      say(String(e instanceof Error ? e.message : e));
     } finally {
+      abortRef.current = null;
       lock(false);
     }
   }
+
   async function submit() {
     lock(true);
     try {
-      const batch = validateBatch(rows);
+      const batch = validateBatch(rows, {
+        namespace: namespace.trim() || undefined,
+        country: country.trim() || "unknown",
+        source_type: sourceType,
+        location_precision: precision,
+        provenance: ocr
+          ? `OCR transcription reviewed by user (${name})`
+          : `Local import (${name || "manual"})`,
+      });
       await onApprove(batch);
       replace(sample, "");
-      say("Saved locally for verification. See Replay for the review queue.");
-    } catch (e) {
       say(
-        `Could not save readings. ${e instanceof Error ? e.message : String(e)} Your edits are still here.`,
+        "Transcription saved locally as pending verification (not lab-authenticated). See Replay for the verification queue.",
       );
+    } catch (e) {
+      say(String(e instanceof Error ? e.message : e));
     } finally {
       lock(false);
     }
   }
+
   return (
     <div className="intake">
       <section
@@ -235,14 +327,20 @@ export default function Ingest({
         <div className="copy">
           <h1>Import well data</h1>
           <p>
-            Drop a CSV, GeoJSON, single-page PDF or lab photo here. Check each
-            reading before saving.
+            Drop a CSV, GeoJSON, single-page PDF or English lab photo here.
+            Approving commits a draft transcription for verification — it does
+            not authenticate laboratory provenance.
           </p>
           <div className="actions">
             <button disabled={busy} onClick={() => file.current?.click()}>
               <Upload />
               Choose file
             </button>
+            {busy && abortRef.current && (
+              <button className="plain" onClick={cancelOcr}>
+                Cancel OCR
+              </button>
+            )}
             <input
               type="file"
               hidden
@@ -288,13 +386,20 @@ export default function Ingest({
         </div>
       </section>
       {notes && <p className="notice">{notes}</p>}
+      {ocrWarnings.length > 0 && (
+        <div className="notice" role="alert">
+          <strong>OCR review flags:</strong> {ocrWarnings.join(" · ")}
+        </div>
+      )}
       {ocr && <pre style={{ whiteSpace: "pre-wrap" }}>{ocr}</pre>}
       {msg && <p role="status">{msg}</p>}
       <section className="sheet">
         <div className="head">
           <Table2 />
           <h2>Review readings</h2>
-          <span className="tag">{name || "Sample data"}</span>
+          <span className="tag">
+            {name || "Fictional sample"}
+          </span>
           <button
             className="plain"
             disabled={busy}
@@ -304,6 +409,71 @@ export default function Ingest({
             Reset sample
           </button>
         </div>
+        <div
+          className="foot"
+          style={{
+            flexWrap: "wrap",
+            gap: 12,
+            borderBottom: "1px solid var(--line, #e2e8f0)",
+          }}
+        >
+          <label>
+            Dataset / org namespace{" "}
+            <input
+              aria-label="Dataset namespace"
+              placeholder="e.g. team-a-2026 (avoids ID collisions)"
+              value={namespace}
+              onChange={(e) => setNamespace(e.target.value)}
+              disabled={busy}
+            />
+          </label>
+          <label>
+            Country / region{" "}
+            <input
+              aria-label="Country or region"
+              placeholder="e.g. Bangladesh"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              disabled={busy}
+            />
+          </label>
+          <label>
+            Source type{" "}
+            <select
+              aria-label="Source type"
+              value={sourceType}
+              onChange={(e) =>
+                setSourceType(e.target.value as WaterSource["source_type"])
+              }
+              disabled={busy}
+            >
+              <option value="drinking_well">Drinking well</option>
+              <option value="monitoring_well">Monitoring station</option>
+            </select>
+          </label>
+          <label>
+            Location precision{" "}
+            <select
+              aria-label="Location precision"
+              value={precision}
+              onChange={(e) => setPrecision(e.target.value)}
+              disabled={busy}
+            >
+              <option value="unknown">Unknown</option>
+              <option value="gps_field">Field GPS (verified)</option>
+              <option value="reported">Reported coordinates</option>
+              <option value="approximate">Approximate / village centroid</option>
+            </select>
+          </label>
+        </div>
+        {matchedExisting.length > 0 && (
+          <p className="notice" role="status">
+            Source identity check: {matchedExisting.length} ID(s) match existing
+            local source(s) ({matchedExisting.slice(0, 3).join(", ")}). New
+            measurements will append to history if coordinates agree within 1 m;
+            use a distinct namespace if these are unrelated wells.
+          </p>
+        )}
         <div className="scroll">
           <table>
             <thead>
@@ -327,48 +497,57 @@ export default function Ingest({
                 const parsed = rowSchema.safeParse(r);
                 const above =
                   parsed.success &&
-                  parsed.data.arsenic * (r.unit === "mg/L" ? 1000 : 1) >
+                  parsed.data.arsenic *
+                    unitFactorToUgL(parsed.data.unit as AllowedUnit) >
                     settings.threshold;
                 return (
                   <tr key={i}>
-                    {columns.map((c) => (
-                      <td key={c}>
-                        <input
-                          aria-label={c + " row " + (start + i + 1)}
-                          disabled={busy}
-                          aria-invalid={parsed.error?.issues.some(
-                            (x) => x.path[0] === c,
+                    {columns.map((c) => {
+                      const matchedWord = ocr
+                        ? words.find((w) => w.text === r[c])
+                        : undefined;
+                      const lowConf =
+                        matchedWord != null &&
+                        matchedWord.confidence < LOW_CONFIDENCE_THRESHOLD;
+                      return (
+                        <td key={c}>
+                          <input
+                            aria-label={c + " row " + (start + i + 1)}
+                            disabled={busy}
+                            aria-invalid={parsed.error?.issues.some(
+                              (x) => x.path[0] === c,
+                            )}
+                            value={r[c]}
+                            onChange={(e) => {
+                              say("");
+                              set(
+                                rows.map((row, j) =>
+                                  j === start + i
+                                    ? { ...row, [c]: e.target.value }
+                                    : row,
+                                ),
+                              );
+                            }}
+                          />
+                          {ocr && (
+                            <small className="confidence">
+                              {r[c]
+                                ? matchedWord != null
+                                  ? `OCR ${matchedWord.confidence}%${lowConf ? " (low — check!)" : " · Review"}`
+                                  : "Verify manually"
+                                : "Missing"}
+                            </small>
                           )}
-                          value={r[c]}
-                          onChange={(e) => {
-                            say("");
-                            set(
-                              rows.map((row, j) =>
-                                j === start + i
-                                  ? { ...row, [c]: e.target.value }
-                                  : row,
-                              ),
-                            );
-                          }}
-                        />
-                        {ocr && (
-                          <small className="confidence">
-                            {r[c]
-                              ? words.find((w) => w.text === r[c])
-                                  ?.confidence != null
-                                ? "OCR " +
-                                  words.find((w) => w.text === r[c])!
-                                    .confidence +
-                                  "% · Review"
-                                : "Review"
-                              : "Missing"}
-                          </small>
-                        )}
-                        {c === "collection_date" && r[c] && stale(r[c]) && (
-                          <small className="confidence">Retest needed</small>
-                        )}
-                      </td>
-                    ))}
+                          {c === "collection_date" &&
+                            r[c] &&
+                            stale(r[c], Date.now(), freshnessDays) && (
+                              <small className="confidence">
+                                Outside {freshnessDays}d policy
+                              </small>
+                            )}
+                        </td>
+                      );
+                    })}
                     <td>
                       <span
                         className={
@@ -447,16 +626,16 @@ export default function Ingest({
         <p>
           {!name
             ? "Sample rows are fictional and cannot be submitted."
-            : "Check each cell before approval. Readings remain pending verification."}{" "}
+            : "Approving commits your transcription as pending_review (does not authenticate lab provenance). Units: µg/L, mg/L, or ppb (dilute water 1:1 with µg/L)."}{" "}
           {invalid > 0 &&
-            "Avoid reserved DEMO- IDs. Check coordinates, nonnegative values, units (µg/L or mg/L) and dates (YYYY-MM-DD)."}
+            "Avoid reserved DEMO-/BD- IDs. Reject censored strings (<1, BDL), future dates, and invalid coordinates."}
         </p>
         <button
           disabled={!name || !!invalid || !rows.length || busy}
           onClick={submit}
         >
           <CheckCircle2 />
-          Approve & lock
+          Approve transcription
         </button>
       </div>
     </div>

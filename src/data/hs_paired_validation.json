@@ -1,0 +1,360 @@
+{
+  "dataset_id": "hydroshare-arai-2021-dataset-1",
+  "title": "Paired field-kit and laboratory arsenic measurements from Araihazar, Bangladesh (Dataset 1)",
+  "citation": "Jameel, M. Y. (2021). Groundwater arsenic measurements from Araihazar, Bangladesh. HydroShare. https://doi.org/10.4211/hs.8e1373d87419447c945625af13f0a2ea",
+  "doi": "https://doi.org/10.4211/hs.8e1373d87419447c945625af13f0a2ea",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "raw_rows": 944,
+  "valid_pairs": 943,
+  "excluded_missing_or_invalid": 1,
+  "geolocated_pairs": 943,
+  "lab_detection_note": "Lab minimum reported concentration is 0.0 ppb (41 records at 0.1 ppb, 1 at 0.0 ppb). Kit category 999 (n=30) appears alongside 1000 (n=6) as an upper-range visual cap.",
+  "transferability_warning": "Empirical exceedance frequencies are specific to this Araihazar paired cohort and must NOT be transferred automatically to Pakistan (ITS Econo Quick) or other field kits without instrument- and site-specific paired laboratory validation.",
+  "thresholds": {
+    "10": {
+      "threshold_ug_l": 10,
+      "rule": "kit > 10 vs lab > 10",
+      "tp": 716,
+      "fn": 21,
+      "fp": 22,
+      "tn": 184,
+      "sensitivity": 0.9715,
+      "sensitivity_ci95": [
+        0.9568,
+        0.9813
+      ],
+      "specificity": 0.8932,
+      "specificity_ci95": [
+        0.8436,
+        0.9284
+      ],
+      "fnr": 0.0285,
+      "fnr_ci95": [
+        0.0187,
+        0.0432
+      ],
+      "fpr": 0.1068,
+      "fpr_ci95": [
+        0.0716,
+        0.1564
+      ],
+      "ppv": 0.9702,
+      "ppv_ci95": [
+        0.9553,
+        0.9802
+      ],
+      "npv": 0.8976,
+      "npv_ci95": [
+        0.8485,
+        0.932
+      ]
+    },
+    "10_kit_ge": {
+      "threshold_ug_l": 10,
+      "rule": "kit >= 10 vs lab > 10",
+      "tp": 731,
+      "fn": 6,
+      "fp": 69,
+      "tn": 137,
+      "sensitivity": 0.9919,
+      "sensitivity_ci95": [
+        0.9824,
+        0.9963
+      ],
+      "specificity": 0.665,
+      "specificity_ci95": [
+        0.5981,
+        0.726
+      ],
+      "fnr": 0.0081,
+      "fnr_ci95": [
+        0.0037,
+        0.0176
+      ],
+      "fpr": 0.335,
+      "fpr_ci95": [
+        0.274,
+        0.4019
+      ],
+      "ppv": 0.9137,
+      "ppv_ci95": [
+        0.8923,
+        0.9313
+      ],
+      "npv": 0.958,
+      "npv_ci95": [
+        0.9115,
+        0.9806
+      ]
+    },
+    "50": {
+      "threshold_ug_l": 50,
+      "rule": "kit > 50 vs lab > 50",
+      "tp": 421,
+      "fn": 29,
+      "fp": 74,
+      "tn": 419,
+      "sensitivity": 0.9356,
+      "sensitivity_ci95": [
+        0.909,
+        0.9548
+      ],
+      "specificity": 0.8499,
+      "specificity_ci95": [
+        0.8157,
+        0.8787
+      ],
+      "fnr": 0.0644,
+      "fnr_ci95": [
+        0.0452,
+        0.091
+      ],
+      "fpr": 0.1501,
+      "fpr_ci95": [
+        0.1213,
+        0.1843
+      ],
+      "ppv": 0.8505,
+      "ppv_ci95": [
+        0.8164,
+        0.8792
+      ],
+      "npv": 0.9353,
+      "npv_ci95": [
+        0.9086,
+        0.9546
+      ]
+    },
+    "50_kit_ge": {
+      "threshold_ug_l": 50,
+      "rule": "kit >= 50 vs lab > 50",
+      "tp": 447,
+      "fn": 3,
+      "fp": 183,
+      "tn": 310,
+      "sensitivity": 0.9933,
+      "sensitivity_ci95": [
+        0.9806,
+        0.9977
+      ],
+      "specificity": 0.6288,
+      "specificity_ci95": [
+        0.5853,
+        0.6703
+      ],
+      "fnr": 0.0067,
+      "fnr_ci95": [
+        0.0023,
+        0.0194
+      ],
+      "fpr": 0.3712,
+      "fpr_ci95": [
+        0.3297,
+        0.4147
+      ],
+      "ppv": 0.7095,
+      "ppv_ci95": [
+        0.6729,
+        0.7436
+      ],
+      "npv": 0.9904,
+      "npv_ci95": [
+        0.9722,
+        0.9967
+      ]
+    }
+  },
+  "by_kit_category": [
+    {
+      "kit_ug_l": 0,
+      "n": 143,
+      "lab_median_ug_l": 0.49,
+      "lab_min_ug_l": 0.0,
+      "lab_max_ug_l": 28.38,
+      "lab_gt_10_count": 6,
+      "lab_gt_10_rate": 0.042,
+      "lab_gt_10_ci95": [
+        0.0194,
+        0.0885
+      ],
+      "lab_gt_50_count": 0,
+      "lab_gt_50_rate": 0.0,
+      "lab_gt_50_ci95": [
+        0.0,
+        0.0262
+      ]
+    },
+    {
+      "kit_ug_l": 10,
+      "n": 62,
+      "lab_median_ug_l": 6.67,
+      "lab_min_ug_l": 0.1,
+      "lab_max_ug_l": 34.11,
+      "lab_gt_10_count": 15,
+      "lab_gt_10_rate": 0.2419,
+      "lab_gt_10_ci95": [
+        0.1525,
+        0.3615
+      ],
+      "lab_gt_50_count": 0,
+      "lab_gt_50_rate": 0.0,
+      "lab_gt_50_ci95": [
+        0.0,
+        0.0583
+      ]
+    },
+    {
+      "kit_ug_l": 25,
+      "n": 108,
+      "lab_median_ug_l": 17.61,
+      "lab_min_ug_l": 0.09,
+      "lab_max_ug_l": 79.19,
+      "lab_gt_10_count": 92,
+      "lab_gt_10_rate": 0.8519,
+      "lab_gt_10_ci95": [
+        0.7728,
+        0.9067
+      ],
+      "lab_gt_50_count": 3,
+      "lab_gt_50_rate": 0.0278,
+      "lab_gt_50_ci95": [
+        0.0095,
+        0.0785
+      ]
+    },
+    {
+      "kit_ug_l": 50,
+      "n": 135,
+      "lab_median_ug_l": 33.53,
+      "lab_min_ug_l": 0.1,
+      "lab_max_ug_l": 112.99,
+      "lab_gt_10_count": 131,
+      "lab_gt_10_rate": 0.9704,
+      "lab_gt_10_ci95": [
+        0.9263,
+        0.9884
+      ],
+      "lab_gt_50_count": 26,
+      "lab_gt_50_rate": 0.1926,
+      "lab_gt_50_ci95": [
+        0.135,
+        0.2672
+      ]
+    },
+    {
+      "kit_ug_l": 100,
+      "n": 196,
+      "lab_median_ug_l": 59.57,
+      "lab_min_ug_l": 9.15,
+      "lab_max_ug_l": 397.0,
+      "lab_gt_10_count": 195,
+      "lab_gt_10_rate": 0.9949,
+      "lab_gt_10_ci95": [
+        0.9717,
+        0.9991
+      ],
+      "lab_gt_50_count": 132,
+      "lab_gt_50_rate": 0.6735,
+      "lab_gt_50_ci95": [
+        0.605,
+        0.7352
+      ]
+    },
+    {
+      "kit_ug_l": 200,
+      "n": 118,
+      "lab_median_ug_l": 108.27,
+      "lab_min_ug_l": 1.37,
+      "lab_max_ug_l": 423.92,
+      "lab_gt_10_count": 117,
+      "lab_gt_10_rate": 0.9915,
+      "lab_gt_10_ci95": [
+        0.9536,
+        0.9985
+      ],
+      "lab_gt_50_count": 112,
+      "lab_gt_50_rate": 0.9492,
+      "lab_gt_50_ci95": [
+        0.8935,
+        0.9765
+      ]
+    },
+    {
+      "kit_ug_l": 300,
+      "n": 74,
+      "lab_median_ug_l": 172.38,
+      "lab_min_ug_l": 36.31,
+      "lab_max_ug_l": 473.34,
+      "lab_gt_10_count": 74,
+      "lab_gt_10_rate": 1.0,
+      "lab_gt_10_ci95": [
+        0.9507,
+        1.0
+      ],
+      "lab_gt_50_count": 73,
+      "lab_gt_50_rate": 0.9865,
+      "lab_gt_50_ci95": [
+        0.9273,
+        0.9976
+      ]
+    },
+    {
+      "kit_ug_l": 500,
+      "n": 71,
+      "lab_median_ug_l": 299.58,
+      "lab_min_ug_l": 100.65,
+      "lab_max_ug_l": 543.84,
+      "lab_gt_10_count": 71,
+      "lab_gt_10_rate": 1.0,
+      "lab_gt_10_ci95": [
+        0.9487,
+        1.0
+      ],
+      "lab_gt_50_count": 71,
+      "lab_gt_50_rate": 1.0,
+      "lab_gt_50_ci95": [
+        0.9487,
+        1.0
+      ]
+    },
+    {
+      "kit_ug_l": 999,
+      "n": 30,
+      "lab_median_ug_l": 375.87,
+      "lab_min_ug_l": 13.36,
+      "lab_max_ug_l": 799.38,
+      "lab_gt_10_count": 30,
+      "lab_gt_10_rate": 1.0,
+      "lab_gt_10_ci95": [
+        0.8865,
+        1.0
+      ],
+      "lab_gt_50_count": 27,
+      "lab_gt_50_rate": 0.9,
+      "lab_gt_50_ci95": [
+        0.7438,
+        0.9654
+      ]
+    },
+    {
+      "kit_ug_l": 1000,
+      "n": 6,
+      "lab_median_ug_l": 541.76,
+      "lab_min_ug_l": 128.29,
+      "lab_max_ug_l": 1182.91,
+      "lab_gt_10_count": 6,
+      "lab_gt_10_rate": 1.0,
+      "lab_gt_10_ci95": [
+        0.6097,
+        1.0
+      ],
+      "lab_gt_50_count": 6,
+      "lab_gt_50_rate": 1.0,
+      "lab_gt_50_ci95": [
+        0.6097,
+        1.0
+      ]
+    }
+  ]
+}

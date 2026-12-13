@@ -2,13 +2,31 @@
   "10": {
     "total": 2007,
     "before": 85,
+    "after": 45,
     "up": 13,
-    "down": 53
+    "down": 53,
+    "total_crossings": 66
   },
   "50": {
     "total": 2007,
     "before": 28,
+    "after": 15,
     "up": 6,
-    "down": 19
+    "down": 19,
+    "total_crossings": 25
+  },
+  "meta": {
+    "source_agency": "Central Ground Water Board (CGWB), India",
+    "official_url": "https://cgwb.gov.in/en/ground-water-quality",
+    "processed_csv_url": "https://github.com/josharu/Ground-Water-Analysis-in-India/blob/main/data/processed/CGWB_Groundwater_Quality_2024_Cleaned.csv",
+    "raw_rows": 15185,
+    "matched_pairs": 2007,
+    "excluded_missing_identity": 713,
+    "excluded_ambiguous_groups": 42,
+    "excluded_unpaired_or_invalid": 7896,
+    "pre_monsoon_zero_count": 516,
+    "post_monsoon_zero_count": 760,
+    "pairing_rule": "Exact trimmed (State, Station, Latitude, Longitude) with exactly one Pre-Monsoon and one Post-Monsoon numeric As_ppb observation; ambiguous groups excluded. Monitoring stations only; not household drinking wells.",
+    "zero_value_note": "Reported 0.0 ppb values likely include non-detect or below-detection-limit entries and are preserved as reported without imputation."
   }
 }

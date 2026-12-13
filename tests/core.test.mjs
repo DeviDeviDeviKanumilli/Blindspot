@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { latestArsenic } from "../src/engine/spatial.ts";
-import { optimizeHistoricalSurvey } from "../src/engine/greedyCoverage.ts";
+import { latestVerifiedArsenic } from "../src/engine/spatial.ts";
+import { optimize } from "../src/engine/greedyCoverage.ts";
 import { planBatch } from "../src/engine/invalidation.ts";
 import { demoBatch, demoSnapshot } from "../src/components/replay/demo.ts";
 
@@ -20,16 +20,16 @@ function load(prefix) {
 test("historical coverage uses the year-marked cohort", () => {
   const batch = load("bangladesh");
   assert.equal(batch.sources.length, 6593);
-  const result = optimizeHistoricalSurvey(batch, 20, settings);
+  const result = optimize(batch, 20, settings,50);
   assert.deepEqual(
     [result.greedy, result.density, +result.random_mean.toFixed(1)],
-    [497, 314, 91],
+    [497, 313, 91],
   );
 });
 
 test("station replay matches aggregate transitions at both thresholds", () => {
-  const pre = latestArsenic(load("india-pre").measurements);
-  const post = latestArsenic(load("india-post").measurements);
+  const pre = latestVerifiedArsenic(load("india-pre").measurements);
+  const post = latestVerifiedArsenic(load("india-post").measurements);
   assert.equal(pre.size, 2007);
   assert.equal(post.size, 2007);
   for (const [threshold, up, down] of [
@@ -52,7 +52,7 @@ test("suspension retains evidence and excludes unconfirmed backups", () => {
   const result = planBatch(demoBatch, settings, demoSnapshot);
   assert.equal(result.report.suspended_plan_ids.length, 2);
   assert.ok(result.report.replacements.length);
-  const visits = result.tasks.filter((t) => t.reason === "verify_alternative");
+  const visits = result.tasks.filter((t) => t.source_id === "demo-backup");
   assert.equal(visits.length, 1);
   assert.equal(
     visits[0].affected_plans_count,
@@ -92,5 +92,5 @@ test("lower authority cannot clear lab evidence in either input order", () => {
     [field, lab],
     [lab, field],
   ])
-    assert.equal(latestArsenic(rows).get(lab.source_id), lab);
+    assert.equal(latestVerifiedArsenic(rows).get(lab.source_id), lab);
 });

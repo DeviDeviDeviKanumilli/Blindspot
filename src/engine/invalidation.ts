@@ -4,21 +4,27 @@ import type {
   InvalidationReport,
   InterventionPlan,
   Measurement,
+  PlanHistoryEntry,
   Settings,
+  VerificationReason,
   VerificationTask,
   WaterSource,
-} from "../types/aquifer";
-import type { Alternative } from "./spatial.ts";
+} from "../types/aquifer.ts";
 import {
-  canShare,
+  accessible,
   distanceMeters,
+  evaluateEvidence,
+  findAlternatives,
+  freshnessDaysFrom,
+  hasCoordinates,
   hasRoutingCoordinates,
+  isDemoSource,
+  isHistoricalSource,
   isLowerArsenicEvidence,
-  latestArsenic,
-  pendingElevatedSources,
+  stale,
+  type SourceEvidence,
 } from "./spatial.ts";
 
-/** A read-only view of the current database, accepted by the pure planner. */
 export interface InvalidationSnapshot {
   sources: readonly WaterSource[];
   measurements: readonly Measurement[];
@@ -26,7 +32,6 @@ export interface InvalidationSnapshot {
   tasks: readonly VerificationTask[];
 }
 
-/** Rows to persist. Measurements are append-only; plans and tasks are changed rows only. */
 export interface BatchPlan {
   sources: WaterSource[];
   measurements: Measurement[];
@@ -35,13 +40,17 @@ export interface BatchPlan {
   report: InvalidationReport;
 }
 
-type WithId = { source_id: string } | { measurement_id: string };
+export interface PlanOptions {
+  now?: number;
+  reviewedAt?: string;
+}
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     return `{${Object.keys(record)
+      .filter((key) => record[key] !== undefined)
       .sort()
       .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`)
       .join(",")}}`;
@@ -49,7 +58,23 @@ function canonical(value: unknown): string {
   return JSON.stringify(value) ?? "undefined";
 }
 
-function uniqueRows<T extends WithId>(
+/**
+ * Semantic fingerprint for detecting identical repeated measurement imports even
+ * when an importer supplies a fresh random measurement_id.
+ */
+export function measurementFingerprint(m: Measurement): string {
+  return JSON.stringify([
+    m.source_id,
+    m.analyte.trim().toLowerCase(),
+    m.collection_date.trim(),
+    m.normalized_ug_l,
+    m.original_unit.trim(),
+    m.method,
+    m.verification_status,
+  ]);
+}
+
+function uniqueRows<T extends { source_id: string } | { measurement_id: string }>(
   rows: readonly T[],
   idField: "source_id" | "measurement_id",
   kind: string,
@@ -57,8 +82,9 @@ function uniqueRows<T extends WithId>(
   const byId = new Map<string, T>();
   for (const row of rows) {
     const id = (row as Record<string, string>)[idField];
-    if (!id.trim())
+    if (!id || !id.trim()) {
       throw new Error(`${kind} rows must have a non-empty ${idField}.`);
+    }
     const previous = byId.get(id);
     if (previous && canonical(previous) !== canonical(row)) {
       throw new Error(`Batch contains conflicting ${kind} rows for ${id}.`);
@@ -68,74 +94,98 @@ function uniqueRows<T extends WithId>(
   return [...byId.values()];
 }
 
-function taskId(
+export function deterministicTaskId(
   sourceId: string,
-  reason: VerificationTask["reason"],
+  reason: VerificationReason,
   evidenceId: string,
 ): string {
   return `verify:${encodeURIComponent(sourceId)}:${reason}:${encodeURIComponent(evidenceId)}`;
 }
 
-function measurementChanged(
-  a: Measurement | undefined,
-  b: Measurement | undefined,
-): boolean {
-  return a?.measurement_id !== b?.measurement_id;
-}
-
-function samePlan(a: InterventionPlan, b: InterventionPlan): boolean {
-  return canonical(a) === canonical(b);
-}
-
-function addVerificationTask(
+function addTask(
   pending: Map<string, VerificationTask>,
   existing: ReadonlyMap<string, VerificationTask>,
   sourceId: string,
-  reason: VerificationTask["reason"],
+  reason: VerificationReason,
   evidenceId: string,
   priority: number,
   affectedPlansCount: number,
+  detail?: string,
+  dataScope?: "operational" | "demo",
 ): void {
-  const id = taskId(sourceId, reason, evidenceId);
-  const previous = pending.get(id) ?? existing.get(id);
-  // Completed tasks remain historical records and are never reopened by replay.
+  const task_id = deterministicTaskId(sourceId, reason, evidenceId);
+  const previous = pending.get(task_id) ?? existing.get(task_id);
+  // Completed tasks remain historical records and are never silently reopened by replay.
   if (previous?.status === "completed") return;
   const task: VerificationTask = {
-    task_id: id,
+    task_id,
     source_id: sourceId,
     reason,
-    priority,
+    priority: previous ? Math.min(previous.priority, priority) : priority,
     affected_plans_count: Math.max(
       previous?.affected_plans_count ?? 0,
       affectedPlansCount,
     ),
     status: "open",
+    evidence_id: evidenceId,
+    ...(detail ? { detail } : previous?.detail ? { detail: previous.detail } : {}),
+    ...(dataScope ? { data_scope: dataScope } : {}),
   };
-  if (!previous || canonical(previous) !== canonical(task))
-    pending.set(id, task);
+  if (!previous || canonical(previous) !== canonical(task)) {
+    pending.set(task_id, task);
+  }
 }
 
-function mergePendingSource(
+function mergeSourceMetadata(
   existing: WaterSource,
   incoming: WaterSource,
+  isVerifiedBatchForSource: boolean,
 ): WaterSource {
-  // A pending reading can carry only the upload form's placeholder metadata.
-  // Preserve established source details where the upload supplies no evidence.
-  const hasLocation = hasRoutingCoordinates(incoming);
-  return {
+  // Never silently merge records whose coordinates diverge significantly (> 1 m).
+  if (
+    hasCoordinates(existing) &&
+    hasCoordinates(incoming) &&
+    distanceMeters(existing, incoming) > 1
+  ) {
+    throw new Error(
+      `Coordinates differ by more than 1 m for ${incoming.source_id}. Check well ID or use a distinct dataset namespace.`,
+    );
+  }
+
+  // Never allow a less-complete import to erase previously established metadata.
+  const incomingIsDemo = isDemoSource(incoming);
+  const existingIsDemo = isDemoSource(existing);
+  if (incomingIsDemo !== existingIsDemo) {
+    throw new Error(
+      `Cannot mix demo and non-demo records under source_id ${incoming.source_id}.`,
+    );
+  }
+
+  const keepPrecision =
+    !incoming.location_precision ||
+    incoming.location_precision === "unknown" ||
+    (!hasRoutingCoordinates(incoming, incomingIsDemo) &&
+      hasRoutingCoordinates(existing, existingIsDemo));
+
+  const merged: WaterSource = {
+    ...existing,
     ...incoming,
+    external_id: incoming.external_id || existing.external_id,
     country:
-      incoming.country === "unknown" ? existing.country : incoming.country,
-    latitude: hasLocation ? incoming.latitude : existing.latitude,
-    longitude: hasLocation ? incoming.longitude : existing.longitude,
-    location_precision: hasLocation
-      ? incoming.location_precision
-      : existing.location_precision,
-    source_type: existing.source_type,
+      !incoming.country || incoming.country === "unknown"
+        ? existing.country
+        : incoming.country,
+    latitude: hasCoordinates(incoming) ? incoming.latitude : existing.latitude,
+    longitude: hasCoordinates(incoming) ? incoming.longitude : existing.longitude,
+    location_precision: keepPrecision
+      ? existing.location_precision
+      : incoming.location_precision,
+    // Pending uploads never silently overwrite confirmed source classification.
+    source_type: isVerifiedBatchForSource
+      ? incoming.source_type
+      : existing.source_type,
     ownership:
-      incoming.ownership === "unknown"
-        ? existing.ownership
-        : incoming.ownership,
+      incoming.ownership === "unknown" ? existing.ownership : incoming.ownership,
     sharing_status:
       incoming.sharing_status === "unknown"
         ? existing.sharing_status
@@ -144,406 +194,640 @@ function mergePendingSource(
       incoming.operational_status === "unknown"
         ? existing.operational_status
         : incoming.operational_status,
-    preferred_language: ["unknown", "und"].includes(incoming.preferred_language)
-      ? existing.preferred_language
-      : incoming.preferred_language,
+    preferred_language:
+      !incoming.preferred_language ||
+      incoming.preferred_language === "unknown" ||
+      incoming.preferred_language === "und"
+        ? existing.preferred_language
+        : incoming.preferred_language,
+  };
+  const ns = incoming.namespace ?? existing.namespace;
+  if (ns !== undefined) merged.namespace = ns;
+  else delete merged.namespace;
+  const prov = incoming.provenance ?? existing.provenance;
+  if (prov !== undefined) merged.provenance = prov;
+  else delete merged.provenance;
+  const scope = existing.data_scope ?? incoming.data_scope;
+  if (scope !== undefined) merged.data_scope = scope;
+  else delete merged.data_scope;
+  return merged;
+}
+
+function appendHistory(
+  plan: InterventionPlan,
+  entry: PlanHistoryEntry,
+): PlanHistoryEntry[] {
+  const existing = plan.status_history ?? [
+    {
+      status: plan.status,
+      at: plan.last_reviewed,
+      measurement_id: plan.supporting_measurement_id,
+    },
+  ];
+  return [...existing, entry];
+}
+
+function isPlanDemo(
+  plan: InterventionPlan,
+  sources: ReadonlyMap<string, WaterSource>,
+): boolean {
+  if (plan.data_scope === "demo") return true;
+  if (
+    plan.plan_id.startsWith("DEMO-") ||
+    plan.demand_location_id.startsWith("DEMO-") ||
+    plan.candidate_source_id.startsWith("DEMO-")
+  ) {
+    return true;
+  }
+  const candidate = sources.get(plan.candidate_source_id);
+  const demand = sources.get(plan.demand_location_id);
+  return (
+    (candidate !== undefined && isDemoSource(candidate)) ||
+    (demand !== undefined && isDemoSource(demand))
+  );
+}
+
+interface PlanEvaluationResult {
+  changedPlans: Map<string, InterventionPlan>;
+  replacements: InterventionPlan[];
+  suspendedPlanIds: string[];
+  suspendedCountBySource: Map<string, number>;
+  taskWrites: Map<string, VerificationTask>;
+}
+
+function evaluatePlansAgainstState(
+  targetPlans: readonly InterventionPlan[],
+  sources: ReadonlyMap<string, WaterSource>,
+  evidence: ReadonlyMap<string, SourceEvidence>,
+  existingPlans: ReadonlyMap<string, InterventionPlan>,
+  existingTasks: ReadonlyMap<string, VerificationTask>,
+  settings: Settings,
+  now: number,
+  reviewedAt: string,
+): PlanEvaluationResult {
+  const changedPlans = new Map<string, InterventionPlan>();
+  const replacements: InterventionPlan[] = [];
+  const suspendedPlanIds: string[] = [];
+  const suspendedCountBySource = new Map<string, number>();
+  const noAlternativeBySource = new Map<
+    string,
+    { count: number; evidenceId: string; scope: "operational" | "demo" }
+  >();
+  const taskWrites = new Map<string, VerificationTask>();
+  const allSourcesList = [...sources.values()];
+  const freshnessDays = freshnessDaysFrom(settings);
+
+  for (const plan of targetPlans) {
+    // Previously suspended plans NEVER reactivate silently.
+    if (plan.status === "suspended") continue;
+
+    const demoMode = isPlanDemo(plan, sources);
+    const scope: "operational" | "demo" = demoMode ? "demo" : "operational";
+    const sourceId = plan.candidate_source_id;
+    const candidate = sources.get(sourceId);
+    const demand = sources.get(plan.demand_location_id);
+    const ev = evidence.get(sourceId);
+
+    // 1. Check demand-origin coordinates (missing or approximate coordinates cannot validate routing).
+    const demandCanRoute =
+      demand !== undefined && hasRoutingCoordinates(demand, demoMode);
+    if (!demandCanRoute) {
+      const reason =
+        "Demand origin is missing or lacks verified routing coordinates";
+      const suspended: InterventionPlan = {
+        ...plan,
+        previous_supporting_measurement_id: plan.supporting_measurement_id,
+        access_verified: false,
+        geographical_status: "unresolved",
+        status: "suspended",
+        suspension_reason: reason,
+        status_history: appendHistory(plan, {
+          status: "suspended",
+          at: reviewedAt,
+          reason,
+          measurement_id: plan.supporting_measurement_id,
+        }),
+        last_reviewed: reviewedAt,
+        data_scope: scope,
+      };
+      changedPlans.set(plan.plan_id, suspended);
+      suspendedPlanIds.push(plan.plan_id);
+      suspendedCountBySource.set(
+        sourceId,
+        (suspendedCountBySource.get(sourceId) ?? 0) + 1,
+      );
+      addTask(
+        taskWrites,
+        existingTasks,
+        plan.demand_location_id,
+        "unresolved_location",
+        plan.plan_id,
+        1,
+        1,
+        reason,
+        scope,
+      );
+      continue;
+    }
+
+    // 2. Check candidate source existence, scope isolation, accessibility, routing, and distance.
+    const scopeValid =
+      candidate !== undefined &&
+      isDemoSource(candidate) === demoMode &&
+      (demoMode || !isHistoricalSource(candidate));
+    const candidateShareable = candidate !== undefined && accessible(candidate);
+    const candidateCanRoute =
+      candidate !== undefined && hasRoutingCoordinates(candidate, demoMode);
+    const sameCountry =
+      candidate !== undefined &&
+      candidate.country === demand.country &&
+      (demoMode || candidate.country !== "unknown");
+    const refreshedDistance =
+      candidate && candidateCanRoute
+        ? distanceMeters(demand, candidate)
+        : Infinity;
+    const withinRadius = sameCountry && refreshedDistance <= settings.radius;
+    const evidenceValid = isLowerArsenicEvidence(ev, settings, now);
+
+    if (
+      scopeValid &&
+      candidateShareable &&
+      candidateCanRoute &&
+      withinRadius &&
+      evidenceValid &&
+      ev?.verified
+    ) {
+      const updated: InterventionPlan = {
+        ...plan,
+        supporting_measurement_id: ev.verified.measurement_id,
+        distance_m: refreshedDistance,
+        geographical_status: "verified",
+        // Pending plans stay pending until explicitly approved by a fieldworker.
+        status: plan.status === "pending" ? "pending" : plan.status,
+        access_verified: plan.status === "pending" ? false : plan.access_verified,
+        last_reviewed:
+          plan.supporting_measurement_id !== ev.verified.measurement_id ||
+          Math.abs(plan.distance_m - refreshedDistance) > 0.01
+            ? reviewedAt
+            : plan.last_reviewed,
+        data_scope: scope,
+      };
+      if (canonical(plan) !== canonical(updated)) {
+        changedPlans.set(plan.plan_id, updated);
+      }
+      continue;
+    }
+
+    // Determine explicit suspension reason.
+    let suspensionReason = "Supporting evidence or access no longer valid";
+    let taskReason: VerificationReason = "stale_test";
+    let evidenceId =
+      ev?.conflictingElevated?.measurement_id ??
+      ev?.verified?.measurement_id ??
+      ev?.pending?.measurement_id ??
+      plan.supporting_measurement_id;
+
+    if (ev?.conflictingElevated) {
+      suspensionReason =
+        ev.conflictReason ??
+        `Conflicting elevated reading (${ev.conflictingElevated.normalized_ug_l} µg/L)`;
+      taskReason =
+        ev.conflictingElevated.verification_status === "pending_review"
+          ? "conflicting_evidence"
+          : "conflicting_evidence";
+    } else if (ev?.hasConflict) {
+      suspensionReason =
+        ev.conflictReason ?? "Equal-authority conflicting measurements require review";
+      taskReason = "conflicting_evidence";
+    } else if (ev?.verified && ev.verified.normalized_ug_l > settings.threshold) {
+      suspensionReason = `Verified arsenic (${ev.verified.normalized_ug_l} µg/L) exceeds ${settings.threshold} µg/L threshold`;
+      taskReason = "threshold_exceeded";
+    } else if (
+      !ev?.verified ||
+      stale(ev.verified.collection_date, now, freshnessDays)
+    ) {
+      suspensionReason = `Supporting test is missing, undated, or older than ${freshnessDays} days`;
+      taskReason = "stale_test";
+    } else if (!candidateShareable || !scopeValid) {
+      suspensionReason = "Candidate source access, ownership, or operational status changed";
+      taskReason = "missing_permission";
+      evidenceId = candidate
+        ? `${candidate.ownership}:${candidate.sharing_status}:${candidate.operational_status}:${candidate.source_type}`
+        : "source-missing";
+    } else if (!candidateCanRoute || !withinRadius) {
+      suspensionReason = `Candidate source is outside ${settings.radius} m radius or lacks routing coordinates`;
+      taskReason = "unresolved_location";
+      evidenceId = `radius:${settings.radius}`;
+    }
+
+    const suspended: InterventionPlan = {
+      ...plan,
+      previous_supporting_measurement_id: plan.supporting_measurement_id,
+      access_verified: false,
+      geographical_status: candidateCanRoute ? "verified" : "unresolved",
+      status: "suspended",
+      suspension_reason: suspensionReason,
+      status_history: appendHistory(plan, {
+        status: "suspended",
+        at: reviewedAt,
+        reason: suspensionReason,
+        measurement_id: evidenceId,
+      }),
+      last_reviewed: reviewedAt,
+      data_scope: scope,
+    };
+    changedPlans.set(plan.plan_id, suspended);
+    suspendedPlanIds.push(plan.plan_id);
+    const nextSuspendedCount = (suspendedCountBySource.get(sourceId) ?? 0) + 1;
+    suspendedCountBySource.set(sourceId, nextSuspendedCount);
+
+    addTask(
+      taskWrites,
+      existingTasks,
+      sourceId,
+      taskReason,
+      evidenceId,
+      1,
+      nextSuspendedCount,
+      suspensionReason,
+      scope,
+    );
+
+    // Search for eligible replacement alternatives (strictly pending verification!).
+    const alternatives = findAlternatives(
+      demand,
+      allSourcesList,
+      evidence,
+      settings,
+      {
+        now,
+        excludeSourceId: sourceId,
+        allowDemo: demoMode,
+      },
+    );
+    const alternative = alternatives[0];
+    if (alternative) {
+      const replacementId = `${plan.plan_id}::replacement::${alternative.source.source_id}::${alternative.measurement.measurement_id}`;
+      if (!existingPlans.has(replacementId) && !changedPlans.has(replacementId)) {
+        const replacement: InterventionPlan = {
+          plan_id: replacementId,
+          demand_location_id: plan.demand_location_id,
+          candidate_source_id: alternative.source.source_id,
+          supporting_measurement_id: alternative.measurement.measurement_id,
+          previous_supporting_measurement_id: plan.supporting_measurement_id,
+          distance_m: alternative.distance_m,
+          // Replacements NEVER auto-authorize; fieldworker must verify access and approve.
+          access_verified: false,
+          geographical_status: "verified",
+          status: "pending",
+          status_history: [
+            {
+              status: "pending",
+              at: reviewedAt,
+              reason: `Proposed replacement after ${plan.plan_id} was suspended`,
+              measurement_id: alternative.measurement.measurement_id,
+            },
+          ],
+          last_reviewed: reviewedAt,
+          data_scope: scope,
+        };
+        changedPlans.set(replacementId, replacement);
+        replacements.push(replacement);
+        addTask(
+          taskWrites,
+          existingTasks,
+          alternative.source.source_id,
+          "missing_permission",
+          `replacement:${plan.plan_id}:${alternative.measurement.measurement_id}`,
+          2,
+          1,
+          `Verify access and confirm replacement candidate for ${plan.demand_location_id}`,
+          scope,
+        );
+      }
+    } else {
+      const prev = noAlternativeBySource.get(sourceId);
+      noAlternativeBySource.set(sourceId, {
+        count: (prev?.count ?? 0) + 1,
+        evidenceId,
+        scope,
+      });
+    }
+  }
+
+  for (const [sourceId, info] of noAlternativeBySource) {
+    addTask(
+      taskWrites,
+      existingTasks,
+      sourceId,
+      "no_alternative",
+      `${info.evidenceId}:r${settings.radius}:t${settings.threshold}`,
+      2,
+      info.count,
+      `No eligible verified alternative within ${settings.radius} m at ≤ ${settings.threshold} µg/L`,
+      info.scope,
+    );
+  }
+
+  return {
+    changedPlans,
+    replacements,
+    suspendedPlanIds,
+    suspendedCountBySource,
+    taskWrites,
   };
 }
 
 /**
- * Calculates an ingestion's effects without reading or writing IndexedDB.
- * The returned arrays are deltas suitable for an atomic Dexie transaction.
+ * Pure computation of an ingestion batch's effects against an in-memory snapshot.
+ * Does not touch IndexedDB; returns minimal transactional deltas and a structured report.
  */
 export function planBatch(
   batch: Batch,
   settings: Settings,
   snapshot: InvalidationSnapshot,
-  reviewedAt = new Date().toISOString(),
+  options: PlanOptions = {},
 ): BatchPlan {
-  const planningStarted = performance.now();
+  const started = performance.now();
+  const now = options.now ?? Date.now();
+  const reviewedAt = options.reviewedAt ?? new Date(now).toISOString();
+
   const incomingSources = uniqueRows(batch.sources, "source_id", "source");
   const incomingMeasurements = uniqueRows(
     batch.measurements,
     "measurement_id",
     "measurement",
   );
+
   const existingSources = new Map(
-    snapshot.sources.map((source) => [source.source_id, source]),
+    snapshot.sources.map((s) => [s.source_id, s]),
   );
-  const existingMeasurements = new Map(
-    snapshot.measurements.map((measurement) => [
-      measurement.measurement_id,
-      measurement,
-    ]),
+  const existingMeasurementsById = new Map(
+    snapshot.measurements.map((m) => [m.measurement_id, m]),
   );
-  const existingPlans = new Map(
-    snapshot.plans.map((plan) => [plan.plan_id, plan]),
+  const existingFingerprints = new Set(
+    snapshot.measurements.map(measurementFingerprint),
   );
-  const existingTasks = new Map(
-    snapshot.tasks.map((task) => [task.task_id, task]),
+  const existingPlans = new Map(snapshot.plans.map((p) => [p.plan_id, p]));
+  const existingTasks = new Map(snapshot.tasks.map((t) => [t.task_id, t]));
+
+  const verifiedIncomingSources = new Set(
+    incomingMeasurements
+      .filter((m) => m.verification_status === "verified")
+      .map((m) => m.source_id),
   );
 
-  const measuredSourceIds = new Set(
-    incomingMeasurements.map((row) => row.source_id),
-  );
-  const verifiedSourceIds = new Set(
-    incomingMeasurements
-      .filter((row) => row.verification_status === "verified")
-      .map((row) => row.source_id),
-  );
   const sources = new Map(existingSources);
   const sourceWrites: WaterSource[] = [];
+  const changedSources = new Set<string>();
+
   for (const incoming of incomingSources) {
     const previous = existingSources.get(incoming.source_id);
-    if (
-      previous &&
-      incoming.location_precision === "unknown" &&
-      distanceMeters(previous, incoming) > 1
-    )
-      throw Error(
-        "Coordinates differ for " + incoming.source_id + ". Check the well ID.",
-      );
-    const source =
-      previous &&
-      measuredSourceIds.has(incoming.source_id) &&
-      !verifiedSourceIds.has(incoming.source_id)
-        ? mergePendingSource(previous, incoming)
-        : incoming;
-    if (!previous || canonical(previous) !== canonical(source)) {
-      sourceWrites.push(source);
-      sources.set(source.source_id, source);
+    const merged = previous
+      ? mergeSourceMetadata(
+          previous,
+          incoming,
+          verifiedIncomingSources.has(incoming.source_id),
+        )
+      : incoming;
+    if (!previous || canonical(previous) !== canonical(merged)) {
+      sourceWrites.push(merged);
+      sources.set(merged.source_id, merged);
+      changedSources.add(merged.source_id);
     }
   }
 
   const measurementWrites: Measurement[] = [];
-  for (const measurement of incomingMeasurements) {
-    const previous = existingMeasurements.get(measurement.measurement_id);
-    if (previous) {
-      if (canonical(previous) !== canonical(measurement)) {
+  const incomingFingerprints = new Set<string>();
+  for (const m of incomingMeasurements) {
+    const prevById = existingMeasurementsById.get(m.measurement_id);
+    if (prevById) {
+      if (canonical(prevById) !== canonical(m)) {
         throw new Error(
-          `Measurement ${measurement.measurement_id} already exists with different values; history was left unchanged.`,
+          `Measurement ${m.measurement_id} already exists with different values; history was left unchanged.`,
         );
       }
       continue;
     }
-    if (!sources.has(measurement.source_id)) {
+    if (!sources.has(m.source_id)) {
       throw new Error(
-        `Measurement ${measurement.measurement_id} references unknown source ${measurement.source_id}.`,
+        `Measurement ${m.measurement_id} references unknown source ${m.source_id}.`,
       );
     }
-    measurementWrites.push(measurement);
+    const fp = measurementFingerprint(m);
+    if (existingFingerprints.has(fp) || incomingFingerprints.has(fp)) {
+      // Idempotent duplicate detection: skip identical measurement content.
+      continue;
+    }
+    incomingFingerprints.add(fp);
+    measurementWrites.push(m);
+    changedSources.add(m.source_id);
   }
 
   const allMeasurements = [...snapshot.measurements, ...measurementWrites];
-  const previousLatest = latestArsenic(snapshot.measurements);
-  const currentLatest = latestArsenic(allMeasurements);
-  const priorPending = latestArsenic(snapshot.measurements, "pending_review");
-  const currentPending = latestArsenic(allMeasurements, "pending_review");
-  const priorPendingRisk = pendingElevatedSources(
+  const previousEvidence = evaluateEvidence(
     snapshot.measurements,
-    previousLatest,
     settings.threshold,
+    now,
   );
-  const currentPendingRisk = pendingElevatedSources(
+  const currentEvidence = evaluateEvidence(
     allMeasurements,
-    currentLatest,
     settings.threshold,
+    now,
   );
-  const alternativeCandidates: Alternative[] = [];
-  for (const source of sources.values()) {
-    const measurement = currentLatest.get(source.source_id);
-    if (
-      !canShare(source) ||
-      !hasRoutingCoordinates(source) ||
-      currentPendingRisk.has(source.source_id) ||
-      !measurement ||
-      !isLowerArsenicEvidence(measurement, settings.threshold)
-    )
-      continue;
-    alternativeCandidates.push({ source, measurement, distance_m: 0 });
-  }
-  const changedSources = new Set(
-    sourceWrites.map((source) => source.source_id),
-  );
-  for (const sourceId of measuredSourceIds) {
-    const oldVerified = previousLatest.get(sourceId);
-    const newVerified = currentLatest.get(sourceId);
-    if (
-      measurementChanged(oldVerified, newVerified) ||
-      measurementChanged(
-        priorPendingRisk.get(sourceId),
-        currentPendingRisk.get(sourceId),
-      ) ||
-      ((!oldVerified || !newVerified) &&
-        measurementChanged(
-          priorPending.get(sourceId),
-          currentPending.get(sourceId),
-        ))
-    ) {
-      changedSources.add(sourceId);
-    }
-  }
 
+  // Reevaluate any non-suspended plan whose candidate OR demand source changed.
   const affectedPlans = snapshot.plans.filter(
-    (plan) =>
-      changedSources.has(plan.candidate_source_id) &&
-      plan.status !== "suspended",
+    (p) =>
+      p.status !== "suspended" &&
+      (changedSources.has(p.candidate_source_id) ||
+        changedSources.has(p.demand_location_id)),
   );
-  const changedPlans = new Map<string, InterventionPlan>();
-  const replacements: InterventionPlan[] = [];
-  const suspendedPlanIds: string[] = [];
-  const suspendedCountBySource = new Map<string, number>();
-  const noAlternativeCountBySource = new Map<string, number>();
-  const taskWrites = new Map<string, VerificationTask>();
-  const alternativesByOrigin = new Map<string, Alternative[]>();
 
-  for (const plan of affectedPlans) {
-    const sourceId = plan.candidate_source_id;
-    const source = sources.get(sourceId);
-    const verified = currentLatest.get(sourceId);
-    const pendingRisk = currentPendingRisk.get(sourceId);
-    const elevated =
-      verified !== undefined && verified.normalized_ug_l > settings.threshold;
-    const shareable = source !== undefined && canShare(source);
-    const currentEvidence =
-      verified !== undefined &&
-      isLowerArsenicEvidence(verified, settings.threshold);
-    const sourceCanRoute =
-      source !== undefined && hasRoutingCoordinates(source);
-    const demandOrigin = sources.get(plan.demand_location_id);
-    const canRecheckDistance =
-      demandOrigin !== undefined && hasRoutingCoordinates(demandOrigin);
-    const refreshedDistance =
-      source && demandOrigin && canRecheckDistance
-        ? distanceMeters(demandOrigin, source)
-        : plan.distance_m;
-    const withinRadius =
-      !canRecheckDistance ||
-      (source !== undefined &&
-        demandOrigin !== undefined &&
-        source.country === demandOrigin.country &&
-        refreshedDistance <= settings.radius);
+  const evalResult = evaluatePlansAgainstState(
+    affectedPlans,
+    sources,
+    currentEvidence,
+    existingPlans,
+    existingTasks,
+    settings,
+    now,
+    reviewedAt,
+  );
 
-    if (
-      shareable &&
-      sourceCanRoute &&
-      currentEvidence &&
-      !pendingRisk &&
-      withinRadius
-    ) {
-      const updated: InterventionPlan = {
-        ...plan,
-        supporting_measurement_id: verified.measurement_id,
-        distance_m: refreshedDistance,
-        access_verified: true,
-        status: "recalculated",
-        last_reviewed: reviewedAt,
-      };
-      if (!samePlan(plan, updated)) changedPlans.set(plan.plan_id, updated);
-      continue;
-    }
-
-    const suspended: InterventionPlan = {
-      ...plan,
-      access_verified: false,
-      status: "suspended",
-      last_reviewed: reviewedAt,
-    };
-    changedPlans.set(plan.plan_id, suspended);
-    suspendedPlanIds.push(plan.plan_id);
-    suspendedCountBySource.set(
-      sourceId,
-      (suspendedCountBySource.get(sourceId) ?? 0) + 1,
-    );
-
-    let alternatives = alternativesByOrigin.get(plan.demand_location_id);
-    if (!alternatives) {
-      alternatives =
-        demandOrigin && hasRoutingCoordinates(demandOrigin)
-          ? alternativeCandidates
-              .filter(
-                (candidate) =>
-                  candidate.source.source_id !== demandOrigin.source_id &&
-                  candidate.source.country === demandOrigin.country,
-              )
-              .map((candidate) => ({
-                ...candidate,
-                distance_m: distanceMeters(demandOrigin, candidate.source),
-              }))
-              .filter((candidate) => candidate.distance_m <= settings.radius)
-              .sort(
-                (a, b) =>
-                  a.distance_m - b.distance_m ||
-                  a.source.source_id.localeCompare(b.source.source_id),
-              )
-          : [];
-      alternativesByOrigin.set(plan.demand_location_id, alternatives);
-    }
-    const alternative = alternatives[0];
-    if (alternative) {
-      const replacement: InterventionPlan = {
-        ...plan,
-        plan_id: `${plan.plan_id}::replacement::${alternative.source.source_id}::${alternative.measurement.measurement_id}`,
-        candidate_source_id: alternative.source.source_id,
-        supporting_measurement_id: alternative.measurement.measurement_id,
-        distance_m: alternative.distance_m,
-        access_verified: true,
-        // It is a candidate for follow-up, not an approved household plan yet.
-        status: "pending",
-        last_reviewed: reviewedAt,
-      };
-      if (!existingPlans.has(replacement.plan_id)) {
-        changedPlans.set(replacement.plan_id, replacement);
-        replacements.push(replacement);
-      }
-    } else {
-      noAlternativeCountBySource.set(
-        sourceId,
-        (noAlternativeCountBySource.get(sourceId) ?? 0) + 1,
-      );
-    }
-  }
-
-  // One site visit can verify a shared backup for multiple households.
-  const visits = new Map<string, InterventionPlan[]>();
-  for (const proposal of replacements) {
-    const key = proposal.supporting_measurement_id;
-    const group = visits.get(key) ?? [];
-    group.push(proposal);
-    visits.set(key, group);
-  }
-  for (const group of visits.values()) {
-    addVerificationTask(
-      taskWrites,
-      existingTasks,
-      group[0].candidate_source_id,
-      "verify_alternative",
-      canonical(group.map((plan) => plan.plan_id).sort()),
-      2,
-      group.length,
-    );
-  }
-
-  // Queue one task for a crossing, a new source's initial high result, or an
-  // already-high source that still has current plans to suspend. Repeated elevated
-  // seasonal samples without dependent plans do not create a new task each time.
+  // Generate verification tasks for changed sources that have new exceedances,
+  // pending readings, conflicts, or quarantined future dates (even when 0 plans depend on them).
+  const freshnessDays = freshnessDaysFrom(settings);
   for (const sourceId of changedSources) {
-    const verified = currentLatest.get(sourceId);
-    const elevated =
-      verified !== undefined && verified.normalized_ug_l > settings.threshold;
-    const previousVerified = previousLatest.get(sourceId);
-    const pendingRisk = currentPendingRisk.get(sourceId);
-    const pendingReading = currentPending.get(sourceId);
-    const suspendedCount = suspendedCountBySource.get(sourceId) ?? 0;
-    const thresholdCrossing =
-      elevated &&
-      (!previousVerified ||
-        previousVerified.normalized_ug_l <= settings.threshold);
-    const isNewSource = !existingSources.has(sourceId);
-    if (
-      elevated &&
-      verified &&
-      (thresholdCrossing || isNewSource || suspendedCount > 0)
-    ) {
-      addVerificationTask(
-        taskWrites,
-        existingTasks,
-        sourceId,
-        "threshold_exceeded",
-        verified.measurement_id,
-        1,
-        suspendedCountBySource.get(sourceId) ?? 0,
-      );
-    } else if (pendingRisk) {
-      addVerificationTask(
-        taskWrites,
+    const src = sources.get(sourceId);
+    const scope: "operational" | "demo" =
+      src && isDemoSource(src) ? "demo" : "operational";
+    const ev = currentEvidence.get(sourceId);
+    const prevEv = previousEvidence.get(sourceId);
+    const suspendedCount = evalResult.suspendedCountBySource.get(sourceId) ?? 0;
+
+    if (!ev) continue;
+
+    if (ev.quarantined.length > 0) {
+      const latestQuarantined = ev.quarantined[ev.quarantined.length - 1];
+      addTask(
+        evalResult.taskWrites,
         existingTasks,
         sourceId,
         "stale_test",
-        pendingRisk.measurement_id,
-        2,
-        suspendedCountBySource.get(sourceId) ?? 0,
-      );
-    } else if (!verified && (pendingReading || suspendedCount > 0)) {
-      addVerificationTask(
-        taskWrites,
-        existingTasks,
-        sourceId,
-        "stale_test",
-        pendingReading?.measurement_id ?? "no-verified-reading",
+        `future:${latestQuarantined.measurement_id}`,
         2,
         suspendedCount,
-      );
-    } else if (
-      verified &&
-      suspendedCount > 0 &&
-      !isLowerArsenicEvidence(verified, settings.threshold)
-    ) {
-      addVerificationTask(
-        taskWrites,
-        existingTasks,
-        sourceId,
-        "stale_test",
-        verified.measurement_id,
-        2,
-        suspendedCount,
+        `Quarantined future-dated measurement (${latestQuarantined.collection_date}) requires date verification`,
+        scope,
       );
     }
-    const source = sources.get(sourceId);
-    if (suspendedCount > 0 && (!source || !canShare(source))) {
-      const accessState = source
-        ? `${source.ownership}:${source.sharing_status}:${source.operational_status}:${source.source_type}`
-        : "source-unavailable";
-      addVerificationTask(
-        taskWrites,
+
+    if (ev.conflictingElevated) {
+      addTask(
+        evalResult.taskWrites,
         existingTasks,
         sourceId,
-        "missing_permission",
-        accessState,
-        2,
+        "conflicting_evidence",
+        ev.conflictingElevated.measurement_id,
+        suspendedCount > 0 ? 1 : 2,
         suspendedCount,
+        ev.conflictReason,
+        scope,
       );
+    } else if (ev.hasConflict && ev.verified) {
+      addTask(
+        evalResult.taskWrites,
+        existingTasks,
+        sourceId,
+        "conflicting_evidence",
+        ev.verified.measurement_id,
+        suspendedCount > 0 ? 1 : 2,
+        suspendedCount,
+        ev.conflictReason,
+        scope,
+      );
+    } else if (ev.verified && ev.verified.normalized_ug_l > settings.threshold) {
+      const prevExceeded =
+        prevEv?.verified !== undefined &&
+        prevEv.verified.normalized_ug_l > settings.threshold;
+      const isNewEvidence =
+        prevEv?.verified?.measurement_id !== ev.verified.measurement_id;
+      if (!prevExceeded || isNewEvidence || suspendedCount > 0) {
+        addTask(
+          evalResult.taskWrites,
+          existingTasks,
+          sourceId,
+          "threshold_exceeded",
+          ev.verified.measurement_id,
+          suspendedCount > 0 ? 1 : 2,
+          suspendedCount,
+          `Verified reading (${ev.verified.normalized_ug_l} µg/L) exceeds ${settings.threshold} µg/L`,
+          scope,
+        );
+      }
+    } else if (ev.pending) {
+      const isNewPending =
+        prevEv?.pending?.measurement_id !== ev.pending.measurement_id;
+      if (isNewPending) {
+        const exceeded = ev.pending.normalized_ug_l > settings.threshold;
+        addTask(
+          evalResult.taskWrites,
+          existingTasks,
+          sourceId,
+          exceeded
+            ? "threshold_exceeded"
+            : stale(ev.pending.collection_date, now, freshnessDays)
+              ? "stale_test"
+              : "missing_permission",
+          ev.pending.measurement_id,
+          suspendedCount > 0 ? 1 : 2,
+          suspendedCount,
+          exceeded
+            ? `Unverified reading (${ev.pending.normalized_ug_l} µg/L) exceeds ${settings.threshold} µg/L; verify before acting`
+            : `Pending measurement (${ev.pending.normalized_ug_l} µg/L) awaits verification`,
+          scope,
+        );
+      }
     }
   }
 
-  for (const [sourceId, count] of noAlternativeCountBySource) {
-    const verified = currentLatest.get(sourceId);
-    const pendingRisk = currentPendingRisk.get(sourceId);
-    const issueId =
-      verified?.measurement_id ?? pendingRisk?.measurement_id ?? "unavailable";
-    addVerificationTask(
-      taskWrites,
-      existingTasks,
-      sourceId,
-      "no_alternative",
-      issueId,
-      3,
-      count,
-    );
-  }
-
-  const planWrites = [...changedPlans.values()];
-  const taskRows = [...taskWrites.values()];
-  const report: InvalidationReport = {
-    suspended_plan_ids: suspendedPlanIds,
-    replacements,
-    tasks: taskRows,
-    elapsed_ms: performance.now() - planningStarted,
-  };
+  const planWrites = [...evalResult.changedPlans.values()];
+  const taskRows = [...evalResult.taskWrites.values()];
 
   return {
     sources: sourceWrites,
     measurements: measurementWrites,
     plans: planWrites,
     tasks: taskRows,
-    report,
+    report: {
+      suspended_plan_ids: evalResult.suspendedPlanIds,
+      replacements: evalResult.replacements,
+      tasks: taskRows,
+      elapsed_ms: performance.now() - started,
+    },
   };
 }
 
-/** Appends a batch and all derived invalidations in one Dexie transaction. */
+/**
+ * Pure reevaluation of all non-suspended intervention plans when policy settings
+ * (threshold, search radius, freshness_days) change or time advances.
+ */
+export function planReevaluation(
+  settings: Settings,
+  snapshot: InvalidationSnapshot,
+  options: PlanOptions = {},
+): BatchPlan {
+  const started = performance.now();
+  const now = options.now ?? Date.now();
+  const reviewedAt = options.reviewedAt ?? new Date(now).toISOString();
+
+  const sources = new Map(snapshot.sources.map((s) => [s.source_id, s]));
+  const existingPlans = new Map(snapshot.plans.map((p) => [p.plan_id, p]));
+  const existingTasks = new Map(snapshot.tasks.map((t) => [t.task_id, t]));
+  const currentEvidence = evaluateEvidence(
+    snapshot.measurements,
+    settings.threshold,
+    now,
+  );
+
+  const nonSuspended = snapshot.plans.filter((p) => p.status !== "suspended");
+  const evalResult = evaluatePlansAgainstState(
+    nonSuspended,
+    sources,
+    currentEvidence,
+    existingPlans,
+    existingTasks,
+    settings,
+    now,
+    reviewedAt,
+  );
+
+  const planWrites = [...evalResult.changedPlans.values()];
+  const taskRows = [...evalResult.taskWrites.values()];
+
+  return {
+    sources: [],
+    measurements: [],
+    plans: planWrites,
+    tasks: taskRows,
+    report: {
+      suspended_plan_ids: evalResult.suspendedPlanIds,
+      replacements: evalResult.replacements,
+      tasks: taskRows,
+      elapsed_ms: performance.now() - started,
+    },
+  };
+}
+
+/**
+ * Applies a batch and all derived invalidations atomically in a single Dexie transaction.
+ * If any validation or write fails, IndexedDB rolls back all tables cleanly.
+ */
 export async function applyBatch(
   batch: Batch,
   settings: Settings,
+  options: PlanOptions = {},
 ): Promise<InvalidationReport> {
   const started = performance.now();
   return db.transaction(
@@ -559,15 +843,51 @@ export async function applyBatch(
         db.interventionPlans.toArray(),
         db.verificationTasks.toArray(),
       ]);
-      const result = planBatch(batch, settings, {
-        sources,
-        measurements,
-        plans,
-        tasks,
-      });
+      const result = planBatch(
+        batch,
+        settings,
+        { sources, measurements, plans, tasks },
+        options,
+      );
       if (result.sources.length) await db.waterSources.bulkPut(result.sources);
-      if (result.measurements.length)
+      if (result.measurements.length) {
         await db.measurements.bulkPut(result.measurements);
+      }
+      if (result.plans.length) await db.interventionPlans.bulkPut(result.plans);
+      if (result.tasks.length) await db.verificationTasks.bulkPut(result.tasks);
+      result.report.elapsed_ms = performance.now() - started;
+      return result.report;
+    },
+  );
+}
+
+/**
+ * Atomically reevaluates all stored non-suspended plans after a settings change
+ * (threshold, radius, or freshness policy).
+ */
+export async function reevaluatePlans(
+  settings: Settings,
+  options: PlanOptions = {},
+): Promise<InvalidationReport> {
+  const started = performance.now();
+  return db.transaction(
+    "rw",
+    db.waterSources,
+    db.measurements,
+    db.interventionPlans,
+    db.verificationTasks,
+    async () => {
+      const [sources, measurements, plans, tasks] = await Promise.all([
+        db.waterSources.toArray(),
+        db.measurements.toArray(),
+        db.interventionPlans.toArray(),
+        db.verificationTasks.toArray(),
+      ]);
+      const result = planReevaluation(
+        settings,
+        { sources, measurements, plans, tasks },
+        options,
+      );
       if (result.plans.length) await db.interventionPlans.bulkPut(result.plans);
       if (result.tasks.length) await db.verificationTasks.bulkPut(result.tasks);
       result.report.elapsed_ms = performance.now() - started;

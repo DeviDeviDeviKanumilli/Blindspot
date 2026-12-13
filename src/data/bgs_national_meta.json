@@ -1,0 +1,50 @@
+{
+  "dataset_id": "bgs-dphe-national-2001",
+  "title": "DPHE/BGS National Hydrochemical Survey of Bangladesh (1998\u20131999)",
+  "citation": "BGS and DPHE (2001). Arsenic contamination of groundwater in Bangladesh. Kinniburgh, D. G., and Smedley, P. L. (eds). British Geological Survey Technical Report WC/00/19.",
+  "source_url": "https://www.bgs.ac.uk/groundwater/download/dphe-bgs-national-hydrochemical-survey/",
+  "inventory_url": "https://www.bgs.ac.uk/groundwater/quality/groundwater-and-health/arsenic-contamination-of-groundwater/bangladesh-reports/",
+  "license": "BGS/DPHE reproduction permitted with mandatory acknowledgement and citation (Technical Report WC/00/19).",
+  "method": "lab",
+  "source_unit": "ug/L",
+  "raw_rows": 3534,
+  "retained_boreholes": 3534,
+  "excluded_invalid": 0,
+  "district_count": 61,
+  "censored_below_dl_count": 1105,
+  "censored_detection_limits_ug_l": {
+    "0.5": 994,
+    "6.0": 111
+  },
+  "date_range": [
+    "1998-03-04",
+    "1999-12-15"
+  ],
+  "well_type_counts": {
+    "STW": 1478,
+    "HTW": 1001,
+    "DTW": 441,
+    "TARA": 423,
+    "Tara": 133,
+    "Private HP TW": 19,
+    "unknown": 7,
+    "PTW": 4,
+    "PW": 4,
+    "Private Tara pump": 3
+  },
+  "threshold_counts_ug_l": {
+    "at_or_below_10": 2047,
+    "above_10": 1487,
+    "above_10_through_50": 606,
+    "above_50": 881
+  },
+  "spatial_density_assessment": {
+    "median_nearest_neighbor_m": 2956.8,
+    "p10_nearest_neighbor_m": 151.2,
+    "within_100m_count": 267,
+    "within_200m_count": 385,
+    "within_1000m_count": 643,
+    "supports_neighborhood_optimization": false,
+    "reason": "Reconnaissance-scale national survey (median 2,957 m between sampled boreholes across 61 districts; only 7.6% have any neighbor within 100 m). Neighborhood well-switching optimization (50\u2013200 m) is scientifically inapplicable and disabled."
+  }
+}

@@ -1,19 +1,24 @@
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
+  Droplets,
+  ArrowUp,
+  ArrowDown,
+  Scan,
   Download,
   Map as MapIcon,
   Table2,
   X,
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
-import { historical } from "../data/workspace";
+import { HISTORICAL_PROVENANCE, historical } from "../data/workspace";
+import { DATASET_REGISTRY } from "../data/registry";
 import villages from "../data/villages.json";
-import { optimize } from "../engine/screening";
+import { optimize } from "../engine/greedyCoverage";
 import { distanceMeters } from "../engine/spatial";
 import { csv } from "../components/export";
 import { SurveyMap } from "../components/SurveyMap";
-import type { Well } from "./Register";
+import type { Well } from "./MapOptimizerView";
 
 const names: Record<string, string> = villages;
 const sources = new Map(historical.sources.map((s) => [s.source_id, s]));
@@ -68,7 +73,7 @@ export default function Overview({
   const [selected, pick] = useState(""),
     [table, toggle] = useState(false);
   const plan = useMemo(
-    () => optimize(historical, budget, settings),
+    () => optimize(historical, budget, settings, { mode: "historical" }),
     [budget, settings],
   );
   const rows = useMemo<Well[]>(
@@ -111,29 +116,49 @@ export default function Overview({
   }
   return (
     <div className="monitor">
+      <p className="notice" role="note" style={{ marginBottom: 14 }}>
+        <strong>Historical survey data only:</strong> Araihazar dataset (6,595
+        geolocated records, 2000–01 survey context; individual collection dates
+        unavailable; access unverified). Straight-line coverage prioritizes
+        sites for reverification — it does not establish current water safety or
+        households served.
+      </p>
       <div className="figures">
         <div>
-          <span>Wells surveyed</span>
+          <span>
+            <Droplets />
+            Wells surveyed
+          </span>
           <strong>{fmt(wells.length)}</strong>
-          <small>Test dates unavailable</small>
+          <small>Historical · Individual test dates unavailable</small>
         </div>
         <div className="alertMetric">
-          <span>Above {threshold} µg/L</span>
-          <strong>{fmt(high)}</strong>
-          <small>{percent(high)} of surveyed wells</small>
+          <span>
+            <ArrowUp />
+            Above {threshold} µg/L
+          </span>
+          <strong>{percent(high)}</strong>
+          <small>{fmt(high)} wells exceed the threshold</small>
         </div>
         <div>
-          <span>At or below {threshold} µg/L</span>
+          <span>
+            <ArrowDown />
+            At or below {threshold} µg/L
+          </span>
           <strong>{fmt(wells.length - high)}</strong>
           <small>{percent(wells.length - high)} of surveyed wells</small>
         </div>
         <div>
-          <span>Wells within reach</span>
+          <span>
+            <Scan />
+            Geographic coverage
+          </span>
           <strong>
             {fmt(plan.greedy)} <em>/ {fmt(high)}</em>
           </strong>
           <small>
-            {percent(plan.greedy, high)} within {radius} m of a proposed site
+            {percent(plan.greedy, high)} within {radius} m straight-line of a
+            candidate site
           </small>
         </div>
       </div>
@@ -205,16 +230,16 @@ export default function Overview({
                         : "At or below threshold"}
                   </p>
                   <p>
-                    {nearby.length} other wells at or below {threshold} µg/L
-                    within {radius} m.
+                    {nearby.length} other historical wells at or below{" "}
+                    {threshold} µg/L within {radius} m (straight-line).
                   </p>
                   {nearby.length > 0 && (
                     <button className="link" onClick={() => pick(nearby[0].id)}>
                       Nearest {nearby[0].id} · {Math.round(nearby[0].distance)}{" "}
-                      m
+                      m straight-line
                     </button>
                   )}
-                  <small>Historical only. Access unverified.</small>
+                  <small>Historical survey only · Access unknown · Retest required.</small>
                 </div>
               )}
             </div>
@@ -237,7 +262,7 @@ export default function Overview({
                 </span>
                 <span>
                   <i className="test" />
-                  Retest site
+                  Retest candidate
                 </span>
               </>
             )}
@@ -248,7 +273,7 @@ export default function Overview({
         </section>
         <section className="distribution">
           <h2>Arsenic distribution</h2>
-          <p>Wells by concentration (µg/L)</p>
+          <p>Historical wells by concentration (µg/L, reported as ppb)</p>
           <div className="histogram">
             {distribution.map((bin) => (
               <div key={bin.label}>
@@ -274,8 +299,8 @@ export default function Overview({
               µg/L
             </b>
             <p>
-              Historical results cannot establish current safety. Confirm access
-              and retest before use.
+              Historical arsenic levels cannot establish current drinking-water
+              safety. Confirm access and retest before use.
             </p>
           </div>
         </section>
@@ -289,18 +314,17 @@ export default function Overview({
               value={budget}
               onChange={(e) => change(+e.target.value)}
             >
-              {Array.from(new Set([5, 10, 20, 50, 100, budget]))
-                .sort((a, b) => a - b)
-                .map((n) => (
-                  <option value={n} key={n}>
-                    {n} inspections
-                  </option>
-                ))}
+              {[5, 10, 20, 50, 100].map((n) => (
+                <option value={n} key={n}>
+                  {n} inspections
+                </option>
+              ))}
             </select>
           </div>
           <p>
-            Wells above {threshold} µg/L within {radius} m of a selected site,
-            counted once.
+            Distinct historical well locations above {threshold} µg/L within{" "}
+            {radius} m straight-line of selected candidate sites (≤ {threshold}{" "}
+            µg/L).
           </p>
           {Object.entries({
             "Greedy selection": plan.greedy,
@@ -322,10 +346,12 @@ export default function Overview({
           </div>
           <p className="improvement">
             <b>
-              {Math.abs(gain)}% {gain < 0 ? "less" : "more"} coverage than
-              highest density.
+              {Math.abs(gain)}% {gain < 0 ? "less" : "more"} geographic coverage
+              than highest density.
             </b>{" "}
-            Greedy selection prioritizes new coverage at each step.
+            Greedy selection adds the candidate site covering the most uncovered
+            well locations at each step. Highest density can over-concentrate in
+            overlapping clusters.
           </p>
         </section>
         <section>
@@ -334,17 +360,21 @@ export default function Overview({
             <button
               onClick={() =>
                 csv(
-                  "retest-sites",
+                  "retest-sites-historical",
                   ranked.map((w) => ({
+                    data_scope: "historical",
+                    verification_status: "historical_unverified",
                     rank: w.rank,
                     well_id: w.id,
                     village: w.place,
                     latitude: w.lat,
                     longitude: w.lng,
                     arsenic_ug_l: w.value,
-                    radius_m: radius,
+                    straight_line_radius_m: radius,
                     threshold_ug_l: threshold,
-                    action: "Retest and verify access",
+                    access_status: "unknown",
+                    action: "Retest and verify access before any operational use",
+                    provenance: HISTORICAL_PROVENANCE,
                   })),
                 )
               }
@@ -354,8 +384,9 @@ export default function Overview({
             </button>
           </div>
           <p>
-            These wells measured at or below {threshold} µg/L near higher
-            readings. They need current tests and access checks.
+            Historical wells at or below {threshold} µg/L near higher historical
+            readings. Candidate sites require current testing and access
+            verification.
           </p>
           <div className="ranked">
             <table>
@@ -392,6 +423,63 @@ export default function Overview({
           </div>
         </section>
       </div>
+      <section className="sheet" style={{ marginTop: 18, padding: 18 }}>
+        <div className="blockHead">
+          <h2>Validated international dataset registry</h2>
+          <span style={{ fontSize: 13 }}>
+            {DATASET_REGISTRY.length} datasets · Lazy-loaded on demand
+          </span>
+        </div>
+        <p style={{ marginBottom: 12 }}>
+          Each dataset declares its analytical method, date precision, license,
+          and scientifically valid analysis modes. Sparse national
+          reconnaissance data disables neighborhood switching optimization.
+        </p>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Dataset</th>
+                <th>Country</th>
+                <th>Records</th>
+                <th>Method</th>
+                <th>Supported analysis</th>
+                <th>License</th>
+                <th>Open</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DATASET_REGISTRY.map((d) => (
+                <tr key={d.id}>
+                  <td>
+                    <strong>{d.shortName}</strong>
+                  </td>
+                  <td>{d.country}</td>
+                  <td>{fmt(d.recordCount)}</td>
+                  <td>{d.categoryLabel}</td>
+                  <td>
+                    {d.supportedModes
+                      .map((m) => m.replaceAll("_", " "))
+                      .join(", ")}
+                  </td>
+                  <td>{d.license}</td>
+                  <td>
+                    <a
+                      href={
+                        d.supportedModes.includes("map")
+                          ? `#map/${d.id}`
+                          : "#replay"
+                      }
+                    >
+                      Open <ArrowUpRight size={13} />
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

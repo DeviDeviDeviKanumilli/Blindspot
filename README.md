@@ -1,51 +1,140 @@
 # Aquifer
 
-[Live app](https://aquifer-field.vercel.app) · [Submission draft](SUBMISSION.md)
+[Live app](https://aquifer-field.vercel.app) · [Submission brief](SUBMISSION.md)
 
-An offline fieldwork prototype for reviewing groundwater arsenic measurements and prioritizing follow-up testing. Historical and fictional data cannot establish current drinking-water safety. The app does not issue drinking-water recommendations.
+**Aquifer** is an offline fieldwork prototype that helps groundwater-testing teams prioritize candidate sources for reverification, preserve measurement history under explicit evidentiary authority rules, and identify intervention plans requiring reassessment when new evidence arrives.
 
-## Run
+Historical measurements, field-kit screening bins, unverified uploads, and fictional demonstrations cannot establish current drinking-water safety. Aquifer does not issue drinking-water recommendations.
 
-Use Node 24. A recent Chrome build is recommended for offline PDF extraction. Run `npm ci`, then `npm run dev`. For offline testing use `npm run build` and `npm run preview`. Open the preview on localhost or HTTPS, wait for Cached and refresh offline. Data stays in this browser profile and origin. Clearing site data removes local records. Use non-sensitive test data.
+## Quick start
 
-Run `node --test tests/*.mjs` for import, distance, coverage and pairing checks.
+Use **Node 24** and Python 3 (for reproducible data preprocessing).
 
-## Walkthrough
+```bash
+npm ci
+npm test                  # Run all 29 automated unit, invalidation & cross-dataset tests
+npm run dev               # Development server
+npm run build             # TypeScript check + production PWA build (with lazy dataset chunks)
+npm run preview           # Serve production build locally for offline testing
+node scripts/baseline.mjs # Reproduce canonical cross-dataset benchmarks and timings
+```
 
-Open dashboard starts the Araihazar survey. Survey data links directly to Bangladesh (`#overview`), California (`#map/us`) and India (`#replay/india`). The Aquifer wordmark returns home. Open the dashboard and wait for Cached before disconnecting.
+For offline verification, run `npm run build` and `npm run preview`, open the preview URL on `localhost` or HTTPS, wait for **`Offline ready (cached)`** in the header, disable the network, and reload. Offline operation requires one successful online load to populate the service-worker precache.
 
-1. Import data accepts CSV, GeoJSON points, manual entry, English PNG/JPEG lab sheets or a single-page PDF. Check the extracted fields and units. Approval commits readings to IndexedDB for review. It does not verify a lab result. One source per batch. Reuse an ID in later batches for history. DEMO- is reserved.
-2. Well explorer offers historical and imported points on an offline coordinate grid. Click points to inspect them. Black outlines mark verification priorities. The CSV ranks inspections. Coverage counts distinct locations, not people. Unknown permission is never treated as confirmed access.
-3. Replay compares the bundled aggregate India transitions or reads the full linked CSV locally. Load demo plans and record 85 µg/L to see three suspensions and proposed replacements. These fictional records persist locally. The simulator uses a one-year freshness assumption for proposals. The approval workflow for real household access and plan creation is outside this prototype.
-4. Field cards filters records and plans. Use Print / Save PDF with the chosen paper size. Browser headers and footers should be disabled. Bengali, Hindi and browser-generated translations require native review. Local language drafting needs a browser with a compatible installed Translator model.
+## Field workflow
 
-## Data and reproducibility
+1. **Overview (`#overview`)**: Map-first Araihazar historical screening overview plus the **Validated International Dataset Registry** (9 datasets across Bangladesh, Pakistan, India, the United States, and global 1 km² synthesis, lazily loaded on demand).
+2. **Well explorer (`#map`)**: Switch between **Araihazar (6,595 · Lab)**, **Northern Punjab, Pakistan (20,575 · Field kit)**, **Mandari Village (236 · Lab)**, **Bangladesh National BGS (3,534 · Regional)**, **California GAMA & DDW (16,567 · Untreated public-supply & monitoring)**, **USGS WQX 3.0 (1,997 · Monitoring)**, **Eawag Global Synthesis (56,190 · 1 km² pixels)**, and **Local imports (Pending review; `DEMO-` excluded)**. Only scientifically applicable modes are enabled per dataset.
+3. **Import data (`#ingest`)**: Ingest CSV, GeoJSON Point FeatureCollections, manual entries, English PNG/JPEG lab sheets, or single-page PDFs (all processed locally on device). Supports organization/dataset namespaces, country/region, source type (`drinking_well` vs `monitoring_well`), and location precision to prevent cross-survey ID collisions. Approving commits a human-reviewed transcription as **`pending_review`** — it does not authenticate laboratory provenance.
+4. **Replay & validation (`#replay`)**:
+   - **India CGWB 2024**: Precomputed aggregate seasonal transitions across 2,007 uniquely matched monitoring stations (individual records not redistributed; load CSV locally for row-level replay).
+   - **Fictional household plan suspension**: Isolated `DEMO-` namespace demonstrating operational invalidation. Recording `85 µg/L` suspends 3 active plans, preserves prior evidence and status history, keeps replacement candidates **`pending`** (`access_verified: false`), and queues deterministic verification tasks. Changing global threshold, radius, or freshness policy automatically reevaluates active plans.
+   - **Field-kit reliability vs lab assay (`HydroShare Dataset 1`, n = 943)**: Confusion matrices, sensitivity/specificity/FNR/FPR/PPV/NPV, and conditional laboratory exceedance probabilities with Wilson 95% confidence intervals.
+5. **Field cards (`#cards`)**: Generate A4 (2-up) or A5 (1-up) printable cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations are explicitly labeled **`Draft · Unreviewed translation`**.
 
-- M. Y. Jameel (2021), [Groundwater arsenic measurements from Araihazar, Bangladesh](https://doi.org/10.4211/hs.8e1373d87419447c945625af13f0a2ea), HydroShare, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Run `python3 scripts/overview_data.py Dataset2.csv`. Of 6,605 records, 10 lack coordinates. The bundled derivative retains ID, village, latitude, longitude and arsenic in ppb, interpreted as µg/L for this demonstration. No current access or collection dates inferred.
-- With 20 inspections, 100 m Haversine radius and candidates at or below 10 µg/L, coverage above 10 is 641 greedy, 365 density and 162.5 expected random. Restricting demand to above 50 gives 497, 314 and 91.0. Greedy resolves ties in file order. Random uses uniform sampling without replacement. The planning brief’s 6,593 and 502/315/91.5 were not reproduced.
-- [Processed India CGWB 2024 CSV](https://github.com/josharu/Ground-Water-Analysis-in-India/blob/main/data/processed/CGWB_Groundwater_Quality_2024_Cleaned.csv). Run `python3 scripts/india_summary.py path/to/file.csv`. The overview uses aggregate transitions. Station replay uses paired measurements attributed to CGWB. The mirror’s redistribution terms have not been independently verified. Matching requires one pre/post pair per state, station name and exact coordinate strings, with arsenic in both. At 10 µg/L, 13 cross upward and 53 downward among 2,007 pairs. The processed file has not been reconciled to original agency records.
-- Local assets include Tesseract.js and tesseract.js-core (Apache 2.0), English trained data from @tesseract.js-data/eng 4.0.0_best_int, and Noto Sans Latin, Bengali and Devanagari via Fontsource (OFL). License files accompany the assets.
+## Unified international dataset registry & reproducibility
 
-Run `node scripts/baseline.mjs` for a separate geographic check. Among 3,453 historical readings above 50 µg/L, 1,096 (31.7%), 1,929 (55.9%) and 2,830 (82.0%) have a source at or below 10 µg/L within 50, 100 and 200 meters respectively. All distances are straight-line. Labels use average coordinates grouped by village spelling, not administrative boundaries. The overview ranks village names by the number above the selected threshold. The [original survey](https://doi.org/10.1016/j.scitotenv.2013.12.049) took place in 2000–01. This is study context only. Collection dates for individual measurements are not established by the file.
+All nine datasets share one normalized schema and metadata registry (`src/data/registry.ts`). Heavy datasets (`pk_2724.json`, `bgs_national.json`, `bgs_mandari.json`, `ca_gama.json`, `usgs_wqp.json`, `eawag_global.json`) are dynamically code-split and lazy-loaded on demand while remaining precached for offline PWA use.
 
-## Verification and limitations
+| Dataset | Coverage | Retained records | Method | License / Attribution | Supported modes |
+|---|---|---:|---|---|---|
+| Araihazar (`Dataset2.csv`) | Bangladesh | 6,595 | Historical lab | CC BY 4.0 (Jameel 2021, HydroShare) | Map, spatial optimization, village summary |
+| Northern Punjab (`2724-3` xlsx) | Pakistan | 20,575 | Historical field kit (ITS Econo Quick) | CC-BY-SA-4.0 (Mushtaq et al. 2022, EarthChem) | Map, spatial optimization |
+| Mandari Village | Bangladesh | 236 | Historical lab (+ Arsenator) | BGS/DPHE WC/00/19 acknowledgement | Map, spatial optimization |
+| BGS National Survey | Bangladesh | 3,534 (61 districts) | Historical lab (`1,105 < DL`) | BGS/DPHE WC/00/19 acknowledgement | Map, district summary (**local optimization disabled**) |
+| California GAMA & DDW | United States (CA) | 16,567 wells (108,916 tests) | Lab (untreated Municipal/Domestic/Monitoring) | No Restrictions on Public Use (CA SWRCB) | Map, county summary, temporal crossings (**local switching disabled**) |
+| USGS WQX 3.0 (NWIS) | United States (CA, NV, ME) | 1,997 wells (2,899 tests) | Lab (monitoring/observation wells) | U.S. Gov Public Domain (17 U.S.C. § 105) | Map, county summary, temporal crossings (**local switching disabled**) |
+| Eawag Global Synthesis | Global | 56,190 `1 km²` pixels | 1 km² pixel-averaged compilation | CC0 1.0 Public Domain (Podgorski & Berg 2020) | Map, macro-region summary (**NOT individual wells; switching disabled**) |
+| Araihazar Paired (`Dataset1.csv`) | Bangladesh | 943 pairs | Paired field kit & lab | CC BY 4.0 (Jameel 2021, HydroShare) | Field-kit reliability / calibration |
+| CGWB 2024 Monitoring | India | 2,007 pairs | Institutional monitoring stations | Aggregate bundled; CSV loaded locally | Temporal monsoon replay |
 
-Higher-authority evidence takes precedence over newer, lower-authority reductions. Conflicting increases can still trigger review. Equal-authority ties on the same day retain the higher observation. Pending readings cannot authorize a switch. The one-year age flag is a demonstration assumption. Completing a queue item does not certify a result. OCR confidence is reported only for matching text tokens, and uncertain fields require review. Confirm the source document before accepting any value. The fixed English warning refers to arsenic readings, since a manual entry is not necessarily a laboratory result.
+### Preprocessing scripts
 
-The application has no server-side accounts, synchronization, audit service or encrypted shared storage. Keep real personal and sensitive data out of this demonstration. The site is a static deployment of the production build. Rebuild with `npm run build` and deploy the contents of dist to the existing aquifer-field project. Do not include local test files.
+```bash
+python3 scripts/preprocess_data.py path/to/Dataset2.csv
+python3 scripts/preprocess_pakistan.py path/to/2724-3_ECL_Mushtaq_Well_individual_Dataset_v2.xlsx
+python3 scripts/preprocess_hydroshare_paired.py path/to/Dataset1.csv
+python3 scripts/preprocess_bgs.py path/to/bgs_national.csv path/to/bgs_mandari.csv
+python3 scripts/preprocess_ca_gama.py path/to/ca_gama_ddw_2010_2019_as.csv path/to/ca_gama_program_as.csv
+python3 scripts/preprocess_usgs_wqp.py path/to/wqp_us_2018_2025.csv
+python3 scripts/preprocess_eawag.py path/to/eawag/data.zip
+python3 scripts/india_summary.py path/to/CGWB_Groundwater_Quality_2024_Cleaned.csv
+```
 
-## AI and asset disclosure
+### Dataset reconciliation & exclusion notes
 
-OpenAI Codex assisted with design, implementation, test execution, draft language content and documentation. The demo uses macOS synthetic narration. Tesseract runs locally on English text. Optional browser translation requires a locally installed model. No AI model selects wells, assigns permissions or approves a plan. Manrope and Newsreader font files are distributed with their OFL licenses.
+1. **Araihazar Lab (`Dataset2.csv`, HydroShare [DOI 10.4211/hs.8e1373d87419447c945625af13f0a2ea](https://doi.org/10.4211/hs.8e1373d87419447c945625af13f0a2ea), CC BY 4.0)**:
+   - 6,605 raw rows → 10 excluded (missing coordinates) → **6,595** retained (`<= 10`: 1,735; `> 10–50`: 1,407; `> 50`: 3,453). Two valid geolocated wells with blank/`N.A` installation `Year` (`8450`, `8393`) are retained because `Year` is installation year, not collection date. 32 exact coordinate pairs are shared by 66 wells. Units: `ppb` interpreted 1:1 as `µg/L` for dilute water. Individual test dates unavailable (2000–01 survey context).
+2. **Northern Punjab, Pakistan (`2724-3_ECL_Mushtaq_Well_individual_Dataset_v2.xlsx`, EarthChem [DOI 10.26022/IEDA/112724](https://doi.org/10.26022/IEDA/112724), CC-BY-SA-4.0)**:
+   - 20,578 aligned data rows across `'2 Sampling Features'` (rows 8..20585) and `'Data '` (rows 10..20587) with **0 positional sample-name mismatches** → 3 excluded (missing coordinates: `KM-90`, `SC-101`, `T5kj30`) → **20,575** retained geolocated well-test records (`<= 10`: 16,170; `> 10`: 4,405; `> 50`: 2,023; recorded `0 µg/L`: 14,314).
+   - Joined strictly positionally with stable namespaced IDs `PK-R00001`..`PK-R20578` (never by sample name alone: 17,835 distinct collector names with **983** recurring at differing coordinates; **19,672** distinct exact coordinate pairs with 818 shared pairs). Not claimed as 20,575 unique physical wells.
+   - Arsenic measured via **ITS Arsenic Econo Quick** categorical color-chart bins (`0, 10, 20, 25, 50, 100, 200, 300, 400, 500, 1,000 µg/L`), NOT continuous lab measurements. Recorded `0 µg/L` does NOT prove absence of arsenic. Collection dates absent. Secondary analytes preserved: depth (ft), EC (µS/cm), pH, NO₃, Fe, SO₄, F.
+3. **BGS/DPHE National Hydrochemical Survey ([BGS download](https://www.bgs.ac.uk/groundwater/download/dphe-bgs-national-hydrochemical-survey/), Technical Report WC/00/19)**:
+   - **3,534** boreholes across **61 districts** (`1998-03-06` to `1999-12-08`; `<= 10`: 2,047; `> 10`: 1,487; `> 50`: 881; **1,105** censored `< DL`).
+   - **Negative spatial applicability finding**: Median nearest-neighbor distance is **2,956.8 m** (only 267 / 3,534 [7.6%] have any neighbor within 100 m; 385 [10.9%] within 200 m). Neighborhood well-switching optimization (50–200 m) is therefore **disabled** for this dataset; national mapping and 61-district summaries are provided instead.
+4. **BGS/DPHE Mandari Village Survey ([BGS download](https://www.bgs.ac.uk/groundwater/download/bangladesh-village-survey/), Technical Report WC/00/19)**:
+   - **236** boreholes in Mandari, Lakshmipur (1999; median nearest-neighbor spacing **75.6 m**; lab `> 10`: 211 [89.4%]; `> 50`: 166 [70.3%]; `<= 10`: 25 [10.6%, all censored `< DL`]). Paired Arsenator values also preserved.
+5. **HydroShare Paired Field-Kit vs Lab (`Dataset1.csv`, CC BY 4.0)**:
+   - 944 raw rows → 1 blank/invalid excluded → **943** valid paired measurements (lab min `0.0 ppb`, 41 at `0.1 ppb`).
+6. **India CGWB 2024 ([CGWB](https://cgwb.gov.in/en/ground-water-quality) / [processed CSV](https://github.com/josharu/Ground-Water-Analysis-in-India/blob/main/data/processed/CGWB_Groundwater_Quality_2024_Cleaned.csv))**:
+   - 15,185 raw rows → exact trimmed `(State, Station, Latitude, Longitude)` with 1 Pre-Monsoon and 1 Post-Monsoon numeric `As_ppb` (42 ambiguous groups excluded) → **2,007** matched monitoring stations. At 10 µg/L: **13 upward**, **53 downward** (**66 total**); at 50 µg/L: **6 upward**, **19 downward** (**25 total**). 516 pre- and 760 post-monsoon entries report `0.0 ppb` (likely below detection limit). Monitoring stations only — not household drinking wells.
+7. **California GAMA & DDW Public-Supply Wells ([Data.CA.gov](https://data.ca.gov/dataset/ground-water-water-quality-results), "No Restrictions on Public Use")**:
+   - 109,628 raw rows (`ddw2010-2019` + `gama.csv`) → 526 deduplicated + 186 excluded (invalid coords/values) → **108,916 retained lab tests across 16,567 wells** (`14,126` Municipal, `2,031` Domestic, `217` Monitoring, `175` Irrigation/Industrial, `18` Water Supply Other; `34,677` non-detects `< RL`; dates `2002-01-07` to `2024-11-21`). Note: the `ddw2020-present` CKAN datastore resource returned 0 rows at query time.
+   - **Temporal findings**: **11,124** multi-date wells (`10,936` Municipal). Across consecutive tests, **902** wells (**895** Municipal) crossed the `10 µg/L` US EPA MCL (`161` net upward / `177` net downward first→latest for Municipal); **183** (`181` Municipal) crossed `50 µg/L`. Annual raw-water Municipal exceedance persisted at **12.4%–15.4%** (`599–654` wells/year) across 2010–2019.
+   - Scope note: Results reflect **untreated ambient groundwater** (public systems may treat or blend before tap delivery); local handpump switching optimization is disabled.
+8. **USGS/EPA Water Quality Portal — WQX 3.0 ([waterqualitydata.us](https://www.waterqualitydata.us/), US Federal Public Domain)**:
+   - Queried via WQX 3.0 (`providers=NWIS`, `characteristicName=Arsenic`, `siteType=Well`, `CA/NV/ME`, `2018-01-01` to `2025-12-31`): 3,102 raw rows → **197** excluded (non-groundwater: Produced water, Artificial, Surface water) + **6** excluded (`Systematic Contamination`) → **2,899 strict groundwater lab results across 1,997 NWIS monitoring wells** (`256` Not Detected, `585` Provisional).
+   - **Temporal & spatial findings**: **396** multi-date wells; **6** crossed `10 µg/L` (`1` net upward / `2` net downward first→latest) and **5** crossed `50 µg/L`. Median spacing is **1,904 m** and sites are NWIS monitoring/observation wells (not household drinking wells) → local switching optimization disabled.
+9. **Eawag Global Groundwater Arsenic Synthesis ([DOI 10.25678/0001ZT](https://doi.org/10.25678/0001ZT), Podgorski & Berg 2020, *Science*, CC0 1.0 Public Domain)**:
+   - **56,190** `1 km²` pixel-averaged global groundwater arsenic synthesis points (`10,737` [19.1%] > 10 µg/L; `3,653` [6.5%] > 50 µg/L; South Asia 31.8%, South America 29.5%, East/SE Asia 26.5%, Africa 15.1%, North/Central America 9.2%, Europe 5.2%).
+   - Strictly classified as **1 km² spatial pixel averages (NOT individual wells)** with local switching optimization disabled.
 
-### Street map and station replay
+## Cross-dataset empirical validation
 
-Rebuild the split batches with `python3 scripts/preprocess_data.py --bangladesh-csv Dataset2.csv --india-csv path/to/india.csv`. The street map historical screen requires a year marker (6,593 wells) and compares >50 against ≤10 µg/L. The overview includes all 6,595 geolocated wells and uses the selected threshold. Neither screen establishes current access or water quality.
+**Spatial optimization definition**: Historical potential geographic coverage of distinct measured high-arsenic well records by selected lower-arsenic candidate records (`<= 10 µg/L`), using straight-line Haversine distance (`R = 6,371,000 m`), 3D Cartesian spatial grid indexing, deterministic ascending `source_id` tie-breaking, and exact analytical expected random coverage without replacement (`Σ_i [1 - C(N - d_i, k) / C(N, k)]`).
 
-The coordinate grid works offline. Enabling street tiles sends map area requests to OpenStreetMap. Device location requires permission. Station replay compares seasonal readings without changing local field records.
+| Dataset (Method) | Demand cutoff | Radius | Budget `k` | Greedy | Density | Analytical random | Avg runtime (Node 24) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Araihazar (Lab, n=6,595) | `> 10 µg/L` | 50 m | 20 | 249 | 158 | 49.2 | ~25 ms |
+| Araihazar (Lab, n=6,595) | `> 10 µg/L` | **100 m** | **20** | **641** | **339** | **162.5** | ~22 ms |
+| Araihazar (Lab, n=6,595) | `> 10 µg/L` | 200 m | 20 | 1,477 | 700 | 458.6 | ~26 ms |
+| Araihazar (Lab, n=6,595) | `> 50 µg/L` | **100 m** | **20** | **497** | **313** | **91.0** | ~16 ms |
+| Northern Punjab (Kit, n=20,575) | `> 10 µg/L` | 50 m | 20 | 527 | 260 | 33.4 | ~118 ms |
+| Northern Punjab (Kit, n=20,575) | `> 10 µg/L` | **100 m** | **20** | **1,195** | **519** | **98.2** | ~107 ms |
+| Northern Punjab (Kit, n=20,575) | `> 10 µg/L` | 200 m | 20 | 1,956 | 195 | 212.4 | ~126 ms |
+| Northern Punjab (Kit, n=20,575) | `> 50 µg/L` | **100 m** | **20** | **722** | **208** | **31.3** | ~100 ms |
+| Northern Punjab (Kit, n=20,575) | `> 50 µg/L` | 100 m | 50 | 1,159 | 328 | 76.0 | ~111 ms |
+| Mandari Village (Lab, n=236) | `> 10 µg/L` | 100 m | 20 | 27 | 27 | 21.6 | ~0.4 ms |
+| Mandari Village (Lab, n=236) | `> 10 µg/L` | 200 m | 5 | 48 | 42 | 21.6 | ~0.4 ms |
+| Mandari Village (Lab, n=236) | `> 50 µg/L` | 200 m | 20 | 65 | 65 | 54.6 | ~0.5 ms |
+| BGS National (Lab, n=3,534) | *N/A* | *N/A* | *N/A* | *Disabled* | *Disabled* | *Disabled* | Median spacing 2,957 m |
 
-### California monitoring records
+*Notes*: Earlier planning brief numbers (`6,593` wells; `502 / 315 / 91.5`) were not reproduced under canonical 6,595-well retention and exact Haversine geometry. In Northern Punjab at 200 m (`k=20`), naive density ranking performs worse than random (`195` vs `212.4`) because top-density candidates pile into one single hotspot cluster, whereas greedy spreads coverage to `1,956`. In Mandari Village, 89.4% of boreholes exceed 10 µg/L and only 25 candidates exist, so coverage is inherently constrained and greedy matches density at `k=20`. These figures measure historical straight-line coverage only — they do **not** establish households served, people saved, walking distance, current accessibility, or current water safety.
 
-[USGS via the Water Quality Portal](https://www.waterqualitydata.us/beta/) supplies 486 observations at 423 California monitoring wells. Download the WQX 3.0 fullPhysChem CSV from the query URL in `src/data/california.json`, then run `python3 scripts/california.py path/to/results.csv`. Upstream records may be revised.
+### Field-kit reliability validation (`HydroShare Dataset 1`, n = 943)
 
-The selection includes routine groundwater samples from 2022–23 with accepted, numeric, unqualified filtered arsenic concentrations in µg/L. Censored and provisional results are excluded. The register uses the latest included result per station, with the higher value on a tie. Export matching histories includes all retained observations for the filtered stations. The subset cannot establish statewide prevalence or household access.
+| Threshold (Strict `kit > T`) | TP | FN | FP | TN | Sensitivity (95% CI) | Specificity (95% CI) | FNR | FPR | PPV | NPV |
+|---|---:|---:|---:|---:|---|---|---|---|---|---|
+| `> 10 µg/L` | 716 | 21 | 22 | 184 | 97.2% [95.7%, 98.1%] | 89.3% [84.4%, 92.8%] | 2.8% | 10.7% | 97.0% | 89.8% |
+| `> 50 µg/L` | 421 | 29 | 74 | 419 | 93.6% [90.9%, 95.5%] | 85.0% [81.6%, 87.9%] | 6.4% | 15.0% | 85.1% | 93.5% |
+
+Key conditional laboratory exceedance rates (Wilson 95% CIs):
+- `Kit = 0 µg/L` (`n = 143`): **4.2%** (`6/143`, CI `[1.9%, 8.9%]`) exceeded `10 µg/L` in lab; **0.0%** exceeded `50 µg/L`.
+- `Kit = 10 µg/L` (`n = 62`): **24.2%** (`15/62`, CI `[15.2%, 36.2%]`) exceeded `10 µg/L` in lab.
+- `Kit = 25 µg/L` (`n = 108`): **85.2%** (`92/108`, CI `[77.3%, 90.7%]`) exceeded `10 µg/L` in lab.
+- `Kit = 50 µg/L` (`n = 135`): **19.3%** (`26/135`, CI `[13.5%, 26.7%]`) exceeded `50 µg/L` in lab.
+
+**Transferability warning**: These empirical rates characterize the Araihazar paired study only and must **not** be automatically transferred to Pakistan EarthChem 2724 (`ITS Arsenic Econo Quick`) or other kits without instrument- and site-specific paired laboratory validation.
+
+## Evidence authority, freshness, and invalidation rules
+
+- **Authority hierarchy** (verified): `lab` (4) > `institutional` (3) > `field_kit` (2) > `user_entry` (1) > `pending_review` (0).
+- Pending low results and newer lower-authority low results never clear higher-authority verified exceedances; newer/undated credible elevated conflicts suspend dependent active plans and generate review tasks; equal-authority same-date ties resolve conservatively (higher concentration wins) and flag conflict; resolution is order-invariant.
+- **Freshness policy**: Default **365 days** (configurable `180 / 365 / 730` days; explicitly a demonstration policy assumption, not a universal retesting interval). Unknown, historical, seasonal-only, invalid, expired, and future dates cannot authorize plans; future dates are rejected on ingest and quarantined by the engine.
+- **Invalidation & atomicity**: Pure `planBatch` and `planReevaluation` functions execute inside single atomic Dexie transactions. Missing/approximate/synthetic (non-demo) demand coordinates suspend plans (`unresolved_location`). Suspended plans never silently reactivate. Replacement candidates stay `pending` (`access_verified: false`). Settings changes automatically reevaluate active plans.
+
+## Local storage limitations, licenses, and AI disclosure
+
+- **Local browser storage only**: Aquifer stores operational imports, demo plans, and tasks in IndexedDB within one browser profile/origin. It does **not** provide multi-user sync, cross-device notifications, shared institutional audit logs, authenticated roles, or encrypted shared storage. Use **Backup JSON** in `#replay` for local backups and avoid real sensitive household data.
+- **Third-party assets**: `tesseract.js` & `tesseract.js-core` (Apache 2.0, `public/ocr/LICENSE.md`), `@tesseract.js-data/eng` (Apache 2.0), Noto Sans Latin/Bengali/Devanagari + Manrope + Newsreader fonts (SIL OFL, `public/fonts/*-LICENSE`).
+- **AI disclosure**: AI coding assistants (OpenAI Codex during initial development; Google Antigravity during corrective integration, dataset expansion, testing, and hardening) assisted with implementation, verification, draft translations, and documentation. Tesseract runs locally for English OCR; optional browser translation uses an installed local model. No generative AI model selects wells, assigns permissions, sets thresholds, or approves plans.
