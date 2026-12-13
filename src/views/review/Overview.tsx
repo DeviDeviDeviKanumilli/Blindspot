@@ -1,12 +1,12 @@
-import { plannerLink } from "../../data/session";
-import { useState } from "react";
+import { plannerLink, recall, remember } from "../../data/session";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, RotateCcw, ArrowUpRight } from "lucide-react";
 import hsPaired from "../../data/hs_paired_validation.json";
 import caGamaMeta from "../../data/ca_gama_meta.json";
 import usgsMeta from "../../data/usgs_wqp_meta.json";
 import gemstatMeta from "../../data/gemstat_gw_meta.json";
 import bdMeta from "../../data/bd_meta.json";
-import type { InvalidationReport, Settings } from "../../types/aquifer";
+import type { Batch, InvalidationReport, Settings } from "../../types/aquifer";
 import { clearDemoWorkspace, useWorkspace } from "../../data/workspace";
 import { applyBatch } from "../../engine/invalidation";
 import { exportJsonBackup } from "../../components/export";
@@ -20,15 +20,30 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 export default function Overview({
   settings,
   update,
+  onApplyBatch,
 }: {
   settings: Settings;
   update?: (next: Settings) => void;
+  onApplyBatch?: (batch: Batch) => Promise<InvalidationReport>;
 }) {
   const local = useWorkspace();
   const threshold = settings.threshold;
   const [error, setError] = useState("");
   const [level, setLevel] = useState("85");
   const [report, setReport] = useState<InvalidationReport>();
+  const demoRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (recall("aqOpenDemo") === "1") {
+      remember("aqOpenDemo", "");
+      if (demoRef.current) {
+        demoRef.current.open = true;
+        requestAnimationFrame(() =>
+          demoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        );
+      }
+    }
+  }, []);
   const strict =
     threshold === 50 ? hsPaired.thresholds["50"] : hsPaired.thresholds["10"];
   const inclusive =
@@ -81,24 +96,22 @@ export default function Overview({
       await db.measurements.where("source_id").equals(demo).toArray()
     ).sort((a, b) => a.collection_date.localeCompare(b.collection_date))[0];
     if (!current) return;
-    setReport(
-      await applyBatch(
+    const batch: Batch = {
+      sources: [],
+      measurements: [
         {
-          sources: [],
-          measurements: [
-            {
-              ...current,
-              value,
-              normalized_ug_l: value,
-              collection_date: new Date().toISOString().slice(0, 10),
-              measurement_id: `demo-${Date.now()}-${value}`,
-              provenance: "Fictional demonstration test entry",
-              data_scope: "demo",
-            },
-          ],
+          ...current,
+          value,
+          normalized_ug_l: value,
+          collection_date: new Date().toISOString().slice(0, 10),
+          measurement_id: `demo-${Date.now()}-${value}`,
+          provenance: "Fictional demonstration test entry",
+          data_scope: "demo",
         },
-        settings,
-      ),
+      ],
+    };
+    setReport(
+      await (onApplyBatch ? onApplyBatch(batch) : applyBatch(batch, settings)),
     );
   }
 
@@ -257,7 +270,7 @@ export default function Overview({
           </section>
         )}
       </details>
-      <details className="ov-panel ov-demo">
+      <details ref={demoRef} className="ov-panel ov-demo">
         <summary>Fictional scenario · Household plan reassessment</summary>
         <a href="#replay/queue-demo">Open demo checks →</a>
         {error && <p role="alert">{error}</p>}

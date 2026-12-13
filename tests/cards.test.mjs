@@ -229,3 +229,33 @@ test("operational cards isolate demo and historical records and preserve distinc
     1,
   );
 });
+
+test("structural card labels localize Bengali and Hindi without leaking English form labels", async () => {
+  const { getStructuralLabels } = await import("../src/cards/labels.ts");
+  for (const [code, scriptRe] of [
+    ["bn", /[\u0980-\u09FF]/],
+    ["hi", /[\u0900-\u097F]/],
+  ]) {
+    const L = getStructuralLabels(code);
+    for (const field of [
+      L.threshold,
+      L.coordinates,
+      L.verification,
+      L.unavailable,
+      L.observations,
+      L.retestDate,
+      L.retestReading,
+      L.inspector,
+      L.openRecord,
+      L.draftNotice,
+      L.cutLine,
+      L.classification.exceeds,
+      L.classification.at_or_below,
+      L.classification.indeterminate,
+      L.pageOf(1, 2),
+    ]) {
+      assert.match(field, scriptRe, `${code} field should use native script: ${field}`);
+    }
+    assert.match(L.draftNotice, /unreviewed draft/i);
+  }
+});

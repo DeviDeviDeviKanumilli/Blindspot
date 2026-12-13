@@ -52,19 +52,20 @@ flowchart LR
 
 ### Explore (`#map`)
 
-From the landing page at `/`, select Explore map or open a featured dataset. Direct map links open on the interactive survey map with cluster rings, adaptive inspection drawers, search (arrow keys + Enter, Escape to dismiss), and automatic offline coordinate-grid fallback when map tiles are unavailable.
+The root URL (`/`) opens directly on the interactive survey globe (`#map`), where you can pick a country, search datasets or coordinates, or toggle a reference street map; the overview landing page remains available at `#home`. Survey links (`#map/<dataset>`) open the interactive survey map with cluster rings, adaptive inspection drawers, search (arrow keys + Enter, Escape to dismiss), and automatic offline coordinate-grid fallback when map tiles are unavailable.
 
 Set the **arsenic threshold** to **10 or 50 µg/L** in **Map filters → Arsenic threshold** or **Workspace settings → Arsenic threshold**. Fresh workspaces start at **10 µg/L** and retain the selected value across reloads.
 
 ### Choose a dataset
 
-The map selector offers **15 bundled map datasets**:
+The globe and map selector expose **49 bundled map views** derived from **16 bundled map sources**:
 
 - **Bangladesh:** Araihazar lab (6,595), Araihazar field-kit readings (46,976), Mandari Village (236), BGS National Survey (3,534), BGS Special Study Areas (270 mapped wells), BWDB monitoring network (113), and Araihazar paired field-kit/lab (943 pairs).
-- **Other map datasets:** Northern Punjab, Pakistan (20,575 records), Cambodia WellMap (41,957), Vietnam Red River Delta (512), Comarca Lagunera, Mexico (116), California GAMA & DDW (16,669 wells), and national USGS/NWIS WQX 3.0 (6,300 wells; 49 states + DC).
-- **Multi-country and global:** UNEP GEMStat (3,216 groundwater stations across 16 countries) and Eawag Global Synthesis (56,190 1 km² pixels).
+- **France (ADES via Hub'Eau, 2024):** 18 regional groundwater monitoring views totaling 9,733 unique BSS stations across metropolitan and overseas regions (Licence Ouverte 2.0).
+- **Other regional and national surveys:** Northern Punjab, Pakistan (20,575 records), Cambodia WellMap (41,957), Vietnam Red River Delta (512), Comarca Lagunera, Mexico (116), California GAMA & DDW (16,669 wells), and national USGS/NWIS WQX 3.0 (6,300 wells; 49 states + DC).
+- **Multi-country and global:** UNEP GEMStat (3,216 groundwater stations across 16 countries, plus 16 per-country views) and Eawag Global Synthesis (56,190 1 km² pixels).
 
-Counts describe retained records, observations, stations, or pixels as labeled; they do not always represent unique physical wells. Local imports are listed separately for pending-measurement screening; `DEMO-` records are excluded. India CGWB is under **Other analyses** because it supports seasonal review, not map view. Only scientifically applicable modes are enabled per dataset.
+Counts describe retained records, observations, stations, or pixels as labeled; they do not always represent unique physical wells. Local imports are listed separately for pending-measurement screening; `DEMO-` records are excluded. India CGWB 2024 (2,007 paired monitoring stations) remains bundled in `src/data/` and covered by automated seasonal transition tests; its standalone `#replay/india` UI route was retired. Only scientifically applicable modes are enabled per dataset.
 
 ### Import (`#ingest`)
 
@@ -77,21 +78,23 @@ Approving a transcription records the human-reviewed result as **`pending_review
 #### Import a local CSV or GeoJSON
 
 1. Open **Import**, click **Choose file**, and select a CSV or a GeoJSON Point `FeatureCollection`. Files are parsed in the browser; review the rows and correct any flagged values.
-2. Enter a **Dataset / org namespace** and select **Approve transcription**. Use the same namespace for later readings from the same survey. Aquifer stores the reviewed readings in this browser as `pending_review`.
+2. Enter a **Dataset ID** namespace, click **Review summary**, and choose **Save for review**. Use the same namespace for later readings from the same survey. Aquifer stores the reviewed readings in this browser as `pending_review`.
 3. Open **Explore**, click the current dataset button to open **Datasets**, and choose **Local imports** (**Stored on this device**) to inspect the imported readings.
 4. Imports stay in the same browser profile across reloads. To work offline, visit while online, open **Settings**, and wait for **`Offline ready (app, OCR & datasets cached)`**. Then disconnect and reload. Clearing the site's browser storage removes local imports.
 
 ### Review and validation
 
-Field review (`#replay`) includes the survey map, verification queue and kit calibration. Dashboard (`#replay/overview`) compares four monitoring networks and contains monsoon replay, the isolated plan demonstration and evidence notes.
+Workspace navigation separates **Monitoring** (`#replay/overview`), **Verification** (`#replay/queue`), **Field review** (`#replay`), and **Kit accuracy** (`#replay/calibration`):
 
-- **India CGWB 2024**: `#replay/overview` shows precomputed aggregate transitions from `src/data/transitions.json` for 2,007 matched monitoring stations; the aggregate contains no station-level rows. Its CSV input parses a processed CSV locally in the browser for row-level replay and export. The separate `#replay/india` view loads six bundled season files—`src/data/india-pre-01.json` through `india-pre-03.json` and `src/data/india-post-01.json` through `india-post-03.json`—and replays the 2,007 paired stations. These are monitoring stations, not household wells.
+- **Monitoring (`#replay/overview`)**: Compares threshold crossings across **three** repeat-tested groundwater networks (California GAMA, UNEP GEMStat, and USGS WQX 3.0), surfaces local workspace counts and JSON backups, and hosts the isolated fictional household plan reassessment demonstration (`DEMO-`).
+- **Verification (`#replay/queue`, demo `#replay/queue-demo`)**: Lists open and visited field checks generated from local imports, policy changes, or the isolated `DEMO-` scenario, with CSV export and print support.
 - **Fictional household plan suspension**: Isolated `DEMO-` namespace demonstrating operational invalidation. Recording `85 µg/L` suspends 3 active plans, preserves prior evidence and status history, keeps replacement candidates **`pending`** (`access_verified: false`), and queues deterministic verification tasks. Changing global threshold, radius, or freshness policy automatically reevaluates active plans.
-- **Field-kit reliability vs lab assay (`HydroShare Dataset 1`, n = 943)**: Confusion matrices, sensitivity/specificity/FNR/FPR/PPV/NPV, and conditional laboratory exceedance probabilities with Wilson 95% confidence intervals.
+- **Field review (`#replay`) and Kit accuracy (`#replay/calibration`)**: Araihazar historical survey risk map and village comparison (`#replay`), paired with field-kit vs laboratory assay reliability (`HydroShare Dataset 1`, n = 943): confusion matrices, sensitivity/specificity/FNR/FPR/PPV/NPV, and conditional laboratory exceedance probabilities with Wilson 95% confidence intervals.
+- **India CGWB 2024 seasonal archive**: The bundled 2,007-station pre/post-monsoon monitoring archive (`src/data/transitions.json` and `src/data/india-{pre,post}-0{1..3}.json`) remains verified by automated tests for seasonal crossing reproducibility; the standalone `#replay/india` UI route was retired.
 
 ### Field cards (`#cards`)
 
-Start with Araihazar or select one of 14 eligible datasets. Eawag pixels are excluded. In Explore, open a well, check multiple search results, toggle individual points with **Select for cards**, or send the current candidate list from **Plan inspections**. Candidate lists replace the active dataset selection. Other datasets retain their own selection in this browser tab. Local records, operational plans and fictional samples have separate sources. Historical records require current verification.
+Start with Araihazar or select one of **48 eligible map views** (14 core non-pixel datasets, 18 France ADES regional views, and 16 per-country GEMStat views; Eawag 1 km² pixels are excluded). In Explore, open a well, check multiple search results, toggle individual points with **Select for cards**, or send the current candidate list from **Plan inspections**. Candidate lists replace the active dataset selection. Other datasets retain their own selection in this browser tab. Local records, operational plans and fictional samples have separate sources. Historical records require current verification.
 
 <details>
 <summary>Animation · Select wells and print field cards</summary>
@@ -101,7 +104,7 @@ Start with Araihazar or select one of 14 eligible datasets. Eawag pixels are exc
 </details>
 
 - Filter by place, ID, verification, date, classification and numeric range. Censored results are excluded from numeric ranges. Select all filtered adds matches to the selection. CSV includes the full selection. Use the batch selector for PDF and print jobs over 100 records. Only historical cards on HTTPS include QR links.
-- Generate A4 or US Letter (2-up) or A5 (1-up) printable cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations are explicitly labeled **`Draft · Unreviewed translation`**.
+- Generate A4 or US Letter (2-up) or A5 (1-up) printable and PDF field cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations remain clearly labeled as unreviewed drafts requiring native-speaker review before distribution, while preserving original evidence, units, qualifiers, and guidance.
 
 ## Unified international dataset registry and reproducibility
 
@@ -118,13 +121,14 @@ The datasets share one normalized schema and metadata registry (`src/data/regist
 | Cambodia WellMap (2010) | Cambodia | 41,957 (24 provinces) | Mixed UNICEF kits + RDI DWQI (`3,335` centroids flagged) | CC-BY-4.0 (Open Development Cambodia) | Map, province summary (**local switching disabled**) |
 | Vietnam Red River Delta | Vietnam | 512 (16 provinces) | Historical ICP-MS lab (Winkel et al. 2011) | PNAS / Eawag Open Research | Map, province summary (**local switching disabled**) |
 | Comarca Lagunera | Mexico | 116 (Coahuila/Durango) | Lab As + Fluoride monitoring design (`αw` weights) | CC BY 4.0 (Zenodo `23424291`) | Map, water-use summary (**local switching disabled**) |
-| UNEP GEMStat GFQA v3 | 16 Countries (MX + Europe) | 3,216 stations (30,671 tests) | Groundwater lab monitoring (`17,310 < DL`, `mg/l` preserved) | CC BY 4.0 (Zenodo `18459694`) | Map, country summary, temporal crossings (**local switching disabled**) |
+| UNEP GEMStat GFQA v3 | 16 Countries (MX + Europe) | 3,216 stations (30,671 tests) | Groundwater lab monitoring (`17,310 < DL`, `mg/l` preserved) | CC BY 4.0 (Zenodo `18459694`) | Map (global + 16 country views), country summary, temporal crossings (**local switching disabled**) |
+| France ADES (via Hub'Eau, 2024) | France (18 regions) | 9,733 unique BSS stations | Groundwater lab monitoring (qualification 1; below-limit bounds preserved) | Licence Ouverte 2.0 (Eaufrance / BRGM) | Map (18 regional views), commune summary (**local switching disabled**) |
 | California GAMA & DDW | United States (CA) | 16,669 wells (109,103 tests) | Lab (untreated Municipal/Domestic/Monitoring; censoring preserved) | No Restrictions on Public Use (CA SWRCB) | Map, county summary, temporal crossings (**local switching disabled**) |
 | USGS WQX 3.0 (NWIS) | United States (49 states and D.C., no qualifying Alaska results) | 6,300 wells (11,096 eligible measurements) | Lab (USGS/NWIS monitoring and observation wells) | U.S. Federal Public Domain (17 U.S.C. § 105) | Map, county summary, temporal crossings (**local switching disabled**) |
 | Eawag Global Synthesis | Global | 56,190 `1 km²` pixels | 1 km² pixel-averaged compilation | CC0 1.0 Public Domain (Podgorski & Berg 2020) | Map, macro-region summary (**NOT individual wells; switching disabled**) |
-| Araihazar Paired (`Dataset1.csv`) | Bangladesh | 943 pairs | Paired field kit & lab | CC BY 4.0 (Jameel 2021, HydroShare) | Map with field-kit categories and laboratory values, field-kit reliability in Replay |
+| Araihazar Paired (`Dataset1.csv`) | Bangladesh | 943 pairs | Paired field kit & lab | CC BY 4.0 (Jameel 2021, HydroShare) | Map with field-kit categories and laboratory values, Kit accuracy (`#replay/calibration`) |
 | Araihazar extended field-kit survey | Bangladesh | 46,976 readings | Historical field-kit categories | CC BY 4.0 ([Knappett et al. 2024, HydroShare](https://doi.org/10.4211/hs.48e779d1aeac49609e3077625092e31b)) | Map and union summary |
-| CGWB 2024 Monitoring | India | 2,007 paired stations | Institutional monitoring stations | CGWB 2024 source and processed mirror; specific reuse terms unverified | Temporal replay (`#replay`, `#replay/india`) |
+| CGWB 2024 Monitoring | India | 2,007 paired stations | Institutional monitoring stations | CGWB 2024 source and processed mirror; specific reuse terms unverified | Bundled seasonal validation archive & automated tests (`#replay/india` UI route retired) |
 
 ### Preprocessing scripts
 
@@ -139,6 +143,7 @@ python3 scripts/preprocess_ca_gama.py path/to/ca_gama_ddw_2010_2019_as.csv path/
 python3 scripts/preprocess_usgs_wqp.py path/to/wqp_us_2018_2025.csv
 python3 scripts/preprocess_eawag.py path/to/eawag/data.zip
 python3 scripts/preprocess_gemstat.py path/to/GFQA_v3.zip
+python3 scripts/hubeau.py
 python3 scripts/preprocess_cambodia.py path/to/well-location-cambodia.geojson
 python3 scripts/preprocess_vietnam.py path/to/database_rrd_vietnam.xls
 python3 scripts/preprocess_mexico_lagunera.py path/to/Dataset_WRENG7711_revised.xlsx
@@ -257,11 +262,11 @@ flowchart TD
 - **Authority hierarchy** (verified): `lab` (4) > `institutional` (3) > `field_kit` (2) > `user_entry` (1) > `pending_review` (0).
 - **Conflict resolution policy**: Pending low results and newer lower-authority low results never clear higher-authority verified exceedances. Furthermore, a lower-authority elevated reading occurring on or after an authoritative verified low reading (for example, verified `lab = 5 µg/L` → verified `field_kit = 100 µg/L` → verified `field_kit = 5 µg/L`) remains an **unresolved elevated conflict** and cannot be silently erased by a subsequent lower-authority low reading; only a strictly newer verified measurement of equal or higher authority than the top verified tier (e.g., a newer verified `lab` result) resolves it. Equal-authority same-date ties resolve conservatively (higher concentration wins) and flag conflict.
 - **Freshness policy**: Default **365 days** (configurable `180 / 365 / 730` days; explicitly a demonstration policy assumption, not a universal retesting interval). Unknown, historical, seasonal-only, invalid, expired, and future dates cannot authorize plans; future dates are rejected on ingest and quarantined by the engine. Startup and lifecycle (`visibilitychange`, `focus`, periodic check) freshness reassessment is serialized on the same async queue as settings updates so background checks never race with transactional settings changes.
-- **Invalidation, transactional settings & offline cache readiness**: Pure `planBatch` and `planReevaluation` functions execute inside single atomic Dexie transactions. Settings changes use `updateSettingsTransactionally()`, committing settings (`db.appState`), plan updates, and tasks together so displayed policy settings can never diverge from stored plans if a transaction fails. The offline audit checks the active service worker's Workbox precache for the current shell, OCR assets, bundled fonts, PDF.js and its worker, lazy map data, village and California support data, and all six India season files. Workbox also precaches the supporting downloads in `public/datasets`. Missing/approximate/non-demo-synthetic demand coordinates suspend plans (`unresolved_location`). Suspended plans never silently reactivate. Replacement candidates stay `pending` (`access_verified: false`).
+- **Invalidation, transactional settings & offline cache readiness**: Pure `planBatch` and `planReevaluation` functions execute inside single atomic Dexie transactions. Settings changes use `updateSettingsTransactionally()`, committing settings (`db.appState`), plan updates, and tasks together on a serialized queue alongside imports and lifecycle freshness checks so displayed policy settings and policy-dependent writes never diverge from IndexedDB. The offline audit checks the active service worker's Workbox precache for the current shell, OCR assets, bundled fonts, PDF.js and its worker, lazy map datasets (including France ADES), and village/California support data. Workbox also precaches the supporting downloads in `public/datasets`. Missing/approximate/non-demo-synthetic demand coordinates suspend plans (`unresolved_location`). Suspended plans never silently reactivate. Replacement candidates stay `pending` (`access_verified: false`).
 
 ## Local storage, governance limitations, licenses, and AI disclosure
 
 - **Real-world operational workflow intentionally outside this prototype**: Aquifer does **not** implement authenticated user roles, laboratory chain-of-custody verification, legal well-sharing consent capture, creation of real household switching plans, or supervisory approval workflows to promote `pending` replacement candidates to `active`. Those governance and safety-certification steps require an institutional field system outside this offline browser prototype.
-- **Local browser storage only**: Aquifer stores operational imports, demo plans, persisted settings, and tasks in IndexedDB within one browser profile/origin. It does **not** provide multi-user sync, cross-device notifications, shared institutional audit logs, authentication, or encrypted shared storage. Use **Backup JSON** in `#replay` for local backups and avoid real sensitive household data.
-- **Software & third-party licenses**: Aquifer source code is licensed under the **MIT License** ([`LICENSE`](LICENSE)). Third-party assets retain their respective licenses: `tesseract.js` & `tesseract.js-core` (Apache 2.0, `public/ocr/LICENSE.md`), `@tesseract.js-data/eng` (Apache 2.0), Noto Sans Latin/Bengali/Devanagari + Manrope + Newsreader fonts (SIL OFL, `public/fonts/*-LICENSE`), and bundled datasets (CC BY 4.0, CC-BY-SA-4.0, CC0 1.0, US Public Domain, CA SWRCB Open Data, BGS/DPHE WC/00/19).
+- **Local browser storage only**: Aquifer stores operational imports, demo plans, persisted settings, and tasks in IndexedDB within one browser profile/origin. It does **not** provide multi-user sync, cross-device notifications, shared institutional audit logs, authentication, or encrypted shared storage. Use **Download a JSON backup** in **Monitoring** (`#replay/overview`) for local backups and avoid real sensitive household data.
+- **Software & third-party licenses**: Aquifer source code is licensed under the **MIT License** ([`LICENSE`](LICENSE)). Third-party assets retain their respective licenses: `tesseract.js` & `tesseract.js-core` (Apache 2.0, `public/ocr/LICENSE.md`), `@tesseract.js-data/eng` (Apache 2.0), Noto Sans Latin/Bengali/Devanagari + Manrope + Newsreader fonts (SIL OFL, `public/fonts/*-LICENSE`), and bundled datasets (CC BY 4.0, CC-BY-SA-4.0, CC0 1.0, Licence Ouverte 2.0, US Public Domain, CA SWRCB Open Data, BGS/DPHE WC/00/19).
 - **AI disclosure**: AI coding assistants (OpenAI Codex during initial development; Google Antigravity during corrective integration, dataset expansion, testing, and hardening) assisted with implementation, verification, draft translations, and documentation. Tesseract runs locally for English OCR; optional browser translation uses an installed local model. No generative AI model selects wells, assigns permissions, sets thresholds, or approves plans.

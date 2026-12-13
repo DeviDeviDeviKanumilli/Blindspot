@@ -638,9 +638,6 @@ export default function MapView({
                   mode,
                   plan.map((r) => r.id),
                   true,
-                );
-                remember(
-                  "aqBatch",
                   mode +
                     "|" +
                     plan.length +
@@ -695,7 +692,8 @@ export default function MapView({
               : scope === "below"
                 ? "At or below"
                 : scope}{" "}
-            · {fmt(visible.length)} {unit}
+            · {fmt(visible.length)}{" "}
+            {visible.length === 1 ? (pixel ? "pixel" : "well") : unit}
           </button>
         )}
         <div className="floatTools">

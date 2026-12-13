@@ -14,7 +14,6 @@ import {
   buildLocalCards,
   buildPlanCards,
   buildRegistryCards,
-  classificationLabel,
   EMPTY_FILTERS,
   filterCards,
   rowsForExport,
@@ -22,11 +21,13 @@ import {
   type CardFilters,
   type FieldCard,
 } from "../cards/model.ts";
+import { getStructuralLabels, type CardLang } from "../cards/labels.ts";
 import { CARD_DATASETS, parseCardDataset } from "../cards/catalog.ts";
 import { MAX_PDF_CARDS } from "../cards/model.ts";
 import {
   addToCards,
   clearCards,
+  getCardSelection,
   selectDataset,
   toggleCardId,
   useCardSelection,
@@ -76,96 +77,78 @@ function CardFace({
     warning: string;
   };
   draft: boolean;
-  lang: string;
+  lang: CardLang;
 }) {
-  const bn = lang === "bn";
+  const L = getStructuralLabels(lang);
   return (
     <article className="cardFace" lang={lang}>
-      {draft && (
-        <p className="draft">
-          {"bn" === lang
-            ? "খসড়া · বিতরণের আগে মাতৃভাষীর পর্যালোচনা প্রয়োজন।"
-            : "Draft · Native-speaker review required before distribution."}
-        </p>
-      )}
+      {draft && <p className="draft">{L.draftNotice}</p>}
       <div className="faceTitle">
-        <div>
+        <div className="faceHeading">
           <p className="kicker">
-            {bn && card.dataScope === "historical"
-              ? "ঐতিহাসিক জরিপ"
-              : card.evidenceLabel}
+            {card.evidenceLabel} · {card.datasetName}
           </p>
           <h2>
             {labels.title} · {card.id}
           </h2>
-          <p className="place">
-            {card.datasetName}
-            {card.place ? ` · ${card.place}` : ""}
-            {!bn && card.detail ? ` · ${card.detail}` : ""}
-          </p>
+          {(card.place || card.detail) && (
+            <p className="place">
+              {[card.place, card.detail].filter(Boolean).join(" · ")}
+            </p>
+          )}
         </div>
+        <span className="cardBadge" data-kind={card.classification}>
+          {L.classification[card.classification]} ({threshold} µg/L)
+        </span>
       </div>
       <dl className="cardFacts">
+        <dt>{labels.level}</dt>
+        <dd className="readingVal">{card.reading}</dd>
         <dt>{labels.well}</dt>
         <dd>{card.externalId}</dd>
-        <dt>{labels.level}</dt>
-        <dd>{card.reading}</dd>
-        <dt>{bn ? "সীমা" : "Threshold"}</dt>
-        <dd>
-          {threshold} µg/L ·{" "}
-          {bn
-            ? card.classification === "exceeds"
-              ? "সীমার উপরে"
-              : card.classification === "at_or_below"
-                ? "সীমায় বা নিচে"
-                : "অনির্ধারিত"
-            : classificationLabel(card.classification)}
-        </dd>
         <dt>{labels.date}</dt>
-        <dd>{card.date ?? (bn ? "তারিখ জানা নেই" : "Unavailable")}</dd>
-        <dt>{bn ? "স্থানাঙ্ক" : "Coordinates"}</dt>
+        <dd>{card.date ?? L.unavailable}</dd>
+        <dt>{L.coordinates}</dt>
         <dd>
           {card.latitude != null && card.longitude != null
             ? `${card.latitude.toFixed(5)}, ${card.longitude.toFixed(5)}`
-            : "Unavailable"}
+            : L.unavailable}
           {card.coordinateNote ? ` · ${card.coordinateNote}` : ""}
         </dd>
-        <dt>{bn ? "যাচাই" : "Verification"}</dt>
+        <dt>{L.verification}</dt>
         <dd>
-          <b>
-            {bn
-              ? card.dataScope === "historical"
-                ? "ঐতিহাসিক তথ্য · বর্তমান ব্যবহারের জন্য যাচাই করা হয়নি"
-                : card.dataScope === "demo"
-                  ? "কাল্পনিক নমুনা"
-                  : card.verification === "Verified measurement"
-                    ? "যাচাইকৃত পরিমাপ"
-                    : "যাচাই প্রয়োজন"
-              : card.verification}
-          </b>
+          <b>{card.verification}</b>
         </dd>
       </dl>
-      <p className="retest">
-        {bn
-          ? "ব্যবহারের আগে পুনরায় পরীক্ষা করুন এবং ব্যবহারের অনুমতি যাচাই করুন।"
-          : card.retest}
-      </p>
-      {!bn && <p className="warn">{card.warning}</p>}
-      {draft && <p className="warn">{labels.warning}</p>}
-      {card.url && (
-        <div className="cardQr">
-          <Qr url={card.url} />
-          <span>
-            {bn ? "অ্যাকুইফারে নথি দেখুন।" : "Opens this record in Aquifer."}{" "}
-            {card.url.replace(/^https?:\/\/[^/]+/, "")}
-          </span>
+      <div className="cardGuidance">
+        <p className="warn">{draft ? labels.warning : card.warning}</p>
+        <p className="retest">{card.retest}</p>
+      </div>
+      <div className="cardBottom" data-qr={Boolean(card.url)}>
+        <div className="cardLines" aria-hidden>
+          <b>{L.observations}</b>
+          <div className="cardEntryRow">
+            <span>
+              {L.retestDate}: <i />
+            </span>
+            <span>
+              {L.retestReading}: <i />
+            </span>
+            <span>
+              {L.inspector}: <i />
+            </span>
+          </div>
+          <span className="noteRule" />
+          <span className="noteRule" />
+          <span className="noteRule" />
         </div>
-      )}
-      <div className="cardLines" aria-hidden>
-        <b>{bn ? "মাঠের পর্যবেক্ষণ" : "Field observations"}</b>
-        <span />
-        <span />
-        <span />
+        {card.url && (
+          <div className="cardQr">
+            <Qr url={card.url} />
+            <strong>{L.openRecord}</strong>
+            <span>{card.url.replace(/^https?:\/\/[^/]+/, "")}</span>
+          </div>
+        )}
       </div>
       <p className="cardCite">
         {card.provenance}
@@ -275,12 +258,11 @@ export default function Cards({ settings }: { settings: Settings }) {
     const lookup = new Map(cards.map((c) => [c.key, c]));
     return selectedIds.flatMap((key) => lookup.get(key) ?? []);
   }, [cards, selectedIds]);
-  const [listMode, list] = useState<"selected" | "all" | null>(() =>
+  const [listMode, list] = useState<"selected" | "all">(() =>
     selection.selected[dataset]?.length ? "selected" : "all",
   );
   const [format, chooseFormat] = useState("pdf");
-  const selectedOnly =
-    (listMode ?? (selectedIds.length ? "selected" : "all")) === "selected";
+  const selectedOnly = listMode === "selected";
   const filtered = useMemo(
     () => filterCards(selectedOnly ? selectedCards : cards, filters),
     [selectedOnly, selectedCards, cards, filters],
@@ -299,7 +281,8 @@ export default function Cards({ settings }: { settings: Settings }) {
       ? (draft as (typeof packs)["English"])
       : packs[lang as keyof typeof packs];
   const draftLang = lang !== "English";
-  const cardLang = lang === "বাংলা" ? "bn" : lang === "हिन्दी" ? "hi" : "en";
+  const cardLang: CardLang =
+    lang === "বাংলা" ? "bn" : lang === "हिन्दी" ? "hi" : "en";
   const partCount = Math.ceil(selectedCards.length / MAX_PDF_CARDS);
   const batchIndex = Math.max(0, Math.min(partCount - 1, part));
   const start = batchIndex * MAX_PDF_CARDS;
@@ -309,6 +292,7 @@ export default function Cards({ settings }: { settings: Settings }) {
     setProgress("");
   }, [dataset, selection, lang, paper]);
   useEffect(() => {
+    list(getCardSelection().selected[dataset]?.length ? "selected" : "all");
     setFilters(EMPTY_FILTERS);
     setPage(0);
     setFocusId("");
@@ -341,6 +325,7 @@ export default function Cards({ settings }: { settings: Settings }) {
       await downloadCardPdf({
         labels,
         draft: draftLang,
+        lang: cardLang,
         cards: rows,
         paper,
         threshold: settings.threshold,
@@ -770,9 +755,7 @@ export default function Cards({ settings }: { settings: Settings }) {
                 <button
                   className="solid"
                   disabled={
-                    busy ||
-                    draftLang ||
-                    (format === "one" ? !focus : !printCards.length)
+                    busy || (format === "one" ? !focus : !printCards.length)
                   }
                   onClick={() =>
                     format === "csv"
@@ -780,11 +763,18 @@ export default function Cards({ settings }: { settings: Settings }) {
                       : format === "print"
                         ? window.print()
                         : format === "one" && focus
-                          ? savePdf([focus], "field-card-" + focus.id + ".pdf")
+                          ? savePdf(
+                              [focus],
+                              "field-card-" +
+                                focus.id +
+                                (cardLang === "en" ? "" : "-" + cardLang) +
+                                ".pdf",
+                            )
                           : savePdf(
                               printCards,
                               "field-cards-" +
                                 dataset +
+                                (cardLang === "en" ? "" : "-" + cardLang) +
                                 "-" +
                                 (batchIndex + 1) +
                                 ".pdf",
@@ -837,8 +827,8 @@ export default function Cards({ settings }: { settings: Settings }) {
             </div>
             {draftLang && (
               <p className="evidenceNote">
-                Preview only. Native-speaker review is required before
-                distribution.
+                Unreviewed draft translation — exports include a draft notice.
+                Native-speaker review is required before distribution.
               </p>
             )}
             {partCount > 1 && (
@@ -942,17 +932,16 @@ export default function Cards({ settings }: { settings: Settings }) {
         </div>
       </div>
       <div className="cardPaper" data-size={paper} aria-hidden="true">
-        {!draftLang &&
-          printCards.map((card) => (
-            <CardFace
-              key={card.key}
-              card={card}
-              threshold={settings.threshold}
-              labels={labels}
-              draft={draftLang}
-              lang={cardLang}
-            />
-          ))}
+        {printCards.map((card) => (
+          <CardFace
+            key={card.key}
+            card={card}
+            threshold={settings.threshold}
+            labels={labels}
+            draft={draftLang}
+            lang={cardLang}
+          />
+        ))}
       </div>
     </div>
   );
