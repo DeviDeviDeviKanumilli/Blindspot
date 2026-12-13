@@ -131,11 +131,11 @@ export default function AppShell({
     };
   }, []);
 
-  const [hash, change] = useState(location.hash);
+  const [hash, change] = useState(location.hash || "#map");
   const [online, status] = useState(navigator.onLine);
   useEffect(() => {
     const update = () => {
-      change(location.hash);
+      change(location.hash || "#map");
       window.scrollTo(0, 0);
     };
     const network = () => status(navigator.onLine);
@@ -168,7 +168,7 @@ export default function AppShell({
       );
   }, [hash]);
 
-  if (!hash || hash === "#home") return <Landing />;
+  if (hash === "#home") return <Landing />;
   const route = hash.slice(1).split("/")[0];
   const section: Review =
     hash === "#replay/queue" || route === "queue"

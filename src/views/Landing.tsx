@@ -34,7 +34,7 @@ export default function Landing() {
           Aquifer
         </div>
         <div className="riverLinks">{links}</div>
-        <a className="riverLaunch" href="#map">
+        <a className="riverLaunch" href="#replay/overview">
           Open dashboard <ArrowUpRight size={17} />
         </a>
         <button
