@@ -23,7 +23,7 @@ For offline verification, run `npm run build` and `npm run preview`, open the pr
 
 ## Field workflow
 
-1. **Explore (`/` / `#map`)**: Opens directly on the interactive survey map with cluster rings, adaptive inspection drawers, search (arrow keys + Enter, Escape to dismiss), and automatic offline coordinate-grid fallback when map tiles are unavailable. **Arsenic threshold:** Set it in **Map filters → Arsenic threshold** or **Workspace settings → Arsenic threshold** (**10 or 50 µg/L**); fresh workspaces start at **10 µg/L**, and the selected value persists across reloads.
+1. **Explore (`#map`)**: From the landing page at `/`, select Explore map or open a featured dataset. Direct map links open on the interactive survey map with cluster rings, adaptive inspection drawers, search (arrow keys + Enter, Escape to dismiss), and automatic offline coordinate-grid fallback when map tiles are unavailable. **Arsenic threshold:** Set it in **Map filters → Arsenic threshold** or **Workspace settings → Arsenic threshold** (**10 or 50 µg/L**); fresh workspaces start at **10 µg/L**, and the selected value persists across reloads.
 2. **Dataset selector**: The map selector offers **15 bundled map datasets**:
    - **Bangladesh:** Araihazar lab (6,595), Araihazar field-kit readings (46,976), Mandari Village (236), BGS National Survey (3,534), BGS Special Study Areas (270 mapped wells), BWDB monitoring network (113), and Araihazar paired field-kit/lab (943 pairs).
    - **Other map datasets:** Northern Punjab, Pakistan (20,575 records), Cambodia WellMap (41,957), Vietnam Red River Delta (512), Comarca Lagunera, Mexico (116), California GAMA & DDW (16,669 wells), and national USGS/NWIS WQX 3.0 (6,300 wells; 49 states + DC).

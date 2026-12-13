@@ -1,3 +1,5 @@
+import AquiferMark from "./AquiferMark";
+import Landing from "../views/Landing";
 import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
 import {
@@ -137,6 +139,7 @@ export default function AppShell({
       );
   }, [hash]);
 
+  if (!hash || hash === "#home") return <Landing />;
   const route = hash.slice(1).split("/")[0];
   const page: Page =
     hash === "#replay/india"
@@ -161,24 +164,8 @@ export default function AppShell({
   return (
     <>
       <div className="aqbar">
-        <a className="aqlogo" href="#map" aria-label="Aquifer map">
-          <svg
-            viewBox="0 0 34 36"
-            width="32"
-            height="34"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              fill="#087870"
-              d="M17 1C12 8 3 16 3 22a14 14 0 0 0 28 0C31 16 22 8 17 1"
-            />
-            <path
-              d="M3 23c11 0 12-9 24-10M4 29c13-1 14-10 27-10M10 34c9-2 12-9 21-9"
-              stroke="white"
-              strokeWidth="2.1"
-            />
-          </svg>
+        <a className="aqlogo" href="#home" aria-label="Aquifer home">
+          <AquiferMark />
           Aquifer
         </a>
         <div className="aqnav">
