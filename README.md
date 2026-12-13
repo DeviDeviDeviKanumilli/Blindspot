@@ -39,6 +39,17 @@ Online, Terrain uses OpenFreeMap and Streets uses OpenStreetMap. The coordinate 
 
 ## Field workflow
 
+```mermaid
+flowchart LR
+    datasets["Bundled datasets"] --> map["Explore map"]
+    imports["Import a reading"] --> approve["Approve transcription"]
+    approve --> pending["Local imports · pending review"]
+    pending --> map
+    map --> review["Field review"]
+    map --> select["Select wells or use Plan inspections"]
+    select --> cards["Export or print field cards"]
+```
+
 ### Explore (`#map`)
 
 From the landing page at `/`, select Explore map or open a featured dataset. Direct map links open on the interactive survey map with cluster rings, adaptive inspection drawers, search (arrow keys + Enter, Escape to dismiss), and automatic offline coordinate-grid fallback when map tiles are unavailable.
@@ -81,6 +92,13 @@ Field review (`#replay`) includes the survey map, verification queue and kit cal
 ### Field cards (`#cards`)
 
 Start with Araihazar or select one of 14 eligible datasets. Eawag pixels are excluded. In Explore, open a well, check multiple search results, toggle individual points with **Select for cards**, or send the current candidate list from **Plan inspections**. Candidate lists replace the active dataset selection. Other datasets retain their own selection in this browser tab. Local records, operational plans and fictional samples have separate sources. Historical records require current verification.
+
+<details>
+<summary>Animation · Select wells and print field cards</summary>
+
+![Illustrated workflow showing wells selected in Explore, the selection opened in Field cards, and a printable PDF prepared.](docs/media/field-cards.gif)
+
+</details>
 
 - Filter by place, ID, verification, date, classification and numeric range. Censored results are excluded from numeric ranges. Select all filtered adds matches to the selection. CSV includes the full selection. Use the batch selector for PDF and print jobs over 100 records. Only historical cards on HTTPS include QR links.
 - Generate A4 or US Letter (2-up) or A5 (1-up) printable cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations are explicitly labeled **`Draft · Unreviewed translation`**.
@@ -216,6 +234,25 @@ Conditional laboratory exceedance rates use Wilson 95% confidence intervals.
 **Transferability warning**: These empirical rates characterize the Araihazar paired study only and must **not** be automatically transferred to Pakistan EarthChem 2724 (`ITS Arsenic Econo Quick`) or other kits without instrument- and site-specific paired laboratory validation.
 
 ## Evidence authority, freshness, and invalidation rules
+
+```mermaid
+flowchart TD
+    reading["New reading"] --> resolve["Resolve evidence by authority and date"]
+    resolve --> reevaluate["Reevaluate affected active plans"]
+    policy["Threshold, radius or freshness policy changes"] --> reevaluate
+    reevaluate --> decision{"Does the plan still meet the rules?"}
+    decision -->|Yes| active["Plan remains active"]
+    decision -->|No| suspended["Suspend the plan"]
+    suspended --> tasks["Queue verification tasks"]
+    suspended --> candidates["Replacement candidates stay pending"]
+```
+
+<details>
+<summary>Animation · Replay the fictional 85 µg/L reading</summary>
+
+![In the fictional DEMO namespace, an 85 µg/L result suspends three active plans. Earlier evidence stays in the history, replacement candidates stay pending, and verification tasks enter the queue.](docs/media/plan-replay.gif)
+
+</details>
 
 - **Authority hierarchy** (verified): `lab` (4) > `institutional` (3) > `field_kit` (2) > `user_entry` (1) > `pending_review` (0).
 - **Conflict resolution policy**: Pending low results and newer lower-authority low results never clear higher-authority verified exceedances. Furthermore, a lower-authority elevated reading occurring on or after an authoritative verified low reading (for example, verified `lab = 5 µg/L` → verified `field_kit = 100 µg/L` → verified `field_kit = 5 µg/L`) remains an **unresolved elevated conflict** and cannot be silently erased by a subsequent lower-authority low reading; only a strictly newer verified measurement of equal or higher authority than the top verified tier (e.g., a newer verified `lab` result) resolves it. Equal-authority same-date ties resolve conservatively (higher concentration wins) and flag conflict.
