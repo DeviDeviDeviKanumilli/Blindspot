@@ -1,4 +1,9 @@
-import type { Batch, OptimizationResult, Settings } from "../types/aquifer.ts";
+import type {
+  Batch,
+  OptimizationResult,
+  Settings,
+  WaterSource,
+} from "../types/aquifer.ts";
 import {
   accessible,
   classifyAtThreshold,
@@ -25,6 +30,18 @@ export interface OptimizeOptions {
   mode?: "historical" | "pending_screening" | "operational";
   now?: number;
 }
+
+const OPTIMIZER_SOURCE_FIELDS = [
+  "source_type",
+  "country",
+  "latitude",
+  "longitude",
+  "location_precision",
+  "ownership",
+  "sharing_status",
+  "operational_status",
+  "data_scope",
+] as const satisfies readonly (keyof WaterSource)[];
 
 /**
  * Computes greedy maximum coverage, highest-density ranking, and exact analytical
@@ -57,10 +74,23 @@ export function optimize(
     return { source_ids: [], greedy: 0, density: 0, random_mean: 0 };
   }
 
-  // Deduplicate sources deterministically by source_id.
-  const uniqueSources = [
-    ...new Map(batch.sources.map((s) => [s.source_id, s])).values(),
-  ].sort((a, b) => a.source_id.localeCompare(b.source_id));
+  // Keep equivalent duplicate IDs once; exclude conflicting records so their
+  // eligibility and coordinates cannot depend on which duplicate appeared last.
+  const sourcesById = new Map<string, WaterSource | null>();
+  for (const source of batch.sources) {
+    const previous = sourcesById.get(source.source_id);
+    if (previous === undefined) {
+      sourcesById.set(source.source_id, source);
+    } else if (
+      previous !== null &&
+      OPTIMIZER_SOURCE_FIELDS.some((field) => source[field] !== previous[field])
+    ) {
+      sourcesById.set(source.source_id, null);
+    }
+  }
+  const uniqueSources = [...sourcesById.values()]
+    .filter((source): source is WaterSource => source !== null)
+    .sort((a, b) => a.source_id.localeCompare(b.source_id));
 
   const evidence = evaluateEvidence(batch.measurements, settings.threshold, now);
 

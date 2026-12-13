@@ -210,6 +210,94 @@ test("optimizer handles edge cases, cross-country exclusion, and input-order inv
   assert.deepEqual(rev, res);
 });
 
+test("optimizer excludes conflicting duplicate source IDs independent of order", () => {
+  const baseSource = {
+    country: "X",
+    location_precision: "gps",
+    source_type: "drinking_well",
+    ownership: "community",
+    sharing_status: "confirmed",
+    operational_status: "functional",
+    preferred_language: "en",
+  };
+  const candidate = {
+    ...baseSource,
+    source_id: "CANDIDATE",
+    external_id: "CANDIDATE",
+    latitude: 0,
+    longitude: 0,
+  };
+  const demand = {
+    ...baseSource,
+    source_id: "DEMAND",
+    external_id: "DEMAND",
+    sharing_status: "unknown",
+    latitude: 0,
+    longitude: 0.0005,
+  };
+  const conflictingCandidate = {
+    ...candidate,
+    source_id: "DUP-CANDIDATE",
+    external_id: "DUP-CANDIDATE",
+  };
+  const conflictingDeniedCandidate = {
+    ...conflictingCandidate,
+    sharing_status: "denied",
+  };
+  const conflictingDemand = {
+    ...demand,
+    source_id: "DUP-DEMAND",
+    external_id: "DUP-DEMAND",
+  };
+  const distantConflictingDemand = {
+    ...conflictingDemand,
+    latitude: 0,
+    longitude: 1,
+  };
+  const measurements = [
+    [candidate, 5],
+    [demand, 80],
+    [conflictingCandidate, 5],
+    [conflictingDemand, 80],
+  ].map(([source, value]) => ({
+    measurement_id: `m-${source.source_id}`,
+    source_id: source.source_id,
+    analyte: "arsenic",
+    value,
+    original_unit: "µg/L",
+    normalized_ug_l: value,
+    collection_date: "2026-01-01",
+    method: "lab",
+    verification_status: "verified",
+    dataset_id: "fixture",
+  }));
+  const settings = { threshold: 10, radius: 100 };
+  const expected = optimize({ sources: [candidate, demand], measurements }, 1, settings);
+  const sources = [
+    candidate,
+    demand,
+    conflictingCandidate,
+    conflictingDeniedCandidate,
+    conflictingDemand,
+    distantConflictingDemand,
+  ];
+
+  assert.deepEqual(expected.source_ids, ["CANDIDATE"]);
+  assert.deepEqual(optimize({ sources, measurements }, 1, settings), expected);
+  assert.deepEqual(
+    optimize({ sources: [...sources].reverse(), measurements }, 1, settings),
+    expected,
+  );
+  assert.deepEqual(
+    optimize(
+      { sources: [candidate, { ...candidate }, demand], measurements },
+      1,
+      settings,
+    ),
+    expected,
+  );
+});
+
 test("canonical Araihazar (6,595 wells) benchmarks are exact and order-invariant", () => {
   const points = JSON.parse(fs.readFileSync(BD_PATH, "utf8"));
   assert.equal(points.length, 6595);
