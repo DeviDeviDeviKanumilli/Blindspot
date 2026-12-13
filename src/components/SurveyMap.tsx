@@ -231,7 +231,7 @@ export function SurveyMap({
           L.circle([r.lat, r.lng], {
             radius,
             weight: 1,
-            color: "#444444",
+            color: "#4338a5",
             fillOpacity: 0.15,
             interactive: false,
           }).addTo(layer);
@@ -300,24 +300,24 @@ export function SurveyMap({
         if ("cluster" in p) {
           const n = p.point_count,
             r = n >= 1000 ? 22 : n >= 100 ? 18 : n >= 10 ? 15 : 13;
-          dot(x, y, r, "#141414", "white", 6);
+          dot(x, y, r, "#164e63", "white", 6);
           c.beginPath();
           c.arc(x, y, r + 0.5, 0, Math.PI * 2);
           c.lineWidth = 3;
-          c.strokeStyle = "#cecece";
+          c.strokeStyle = "#168bd2";
           c.stroke();
           const startAngle = -Math.PI / 2;
           const aboveEnd = startAngle + (Math.PI * 2 * p.above) / n;
           if (p.above > 0) {
             c.beginPath();
             c.arc(x, y, r + 0.5, startAngle, aboveEnd);
-            c.strokeStyle = "#101010";
+            c.strokeStyle = "#e66126";
             c.stroke();
           }
           if (p.indet > 0) {
             c.beginPath();
             c.arc(x, y, r + 0.5, aboveEnd, aboveEnd + (Math.PI * 2 * p.indet) / n);
-            c.strokeStyle = "#797979";
+            c.strokeStyle = "#8251b9";
             c.stroke();
           }
           c.font = "bold 12px system-ui";
@@ -327,7 +327,7 @@ export function SurveyMap({
         } else {
           const r = map.getZoom() >= 16 ? 5 : grouped && !planning ? 4 : 2.6;
           if (p.indet) {
-            c.fillStyle = "#797979";
+            c.fillStyle = "#8251b9";
             c.fillRect(x - r, y - r, 2 * r, 2 * r);
             c.strokeStyle = "white";
             c.lineWidth = 1;
@@ -339,12 +339,12 @@ export function SurveyMap({
             c.lineTo(x, y + r * 1.25);
             c.lineTo(x - r * 1.25, y);
             c.closePath();
-            c.fillStyle = "#101010";
+            c.fillStyle = "#e66126";
             c.fill();
             c.lineWidth = 1;
             c.strokeStyle = "white";
             c.stroke();
-          } else dot(x, y, r, "white", "#222", 1.2);
+          } else dot(x, y, r, "#168bd2", "white", 1);
           hits.push({ x, y, r: 12, id: p.id, lat, lng });
         }
       }
@@ -353,10 +353,10 @@ export function SurveyMap({
           if (r.rank) {
             const { x, y } = map.latLngToContainerPoint([r.lat, r.lng]);
             if (size.x < 760 && map.getZoom() < 14) {
-              dot(x, y, 5, "#111111", "white", 1.5);
+              dot(x, y, 5, "#4338a5", "white", 1.5);
               continue;
             }
-            dot(x, y, 12, "#111111");
+            dot(x, y, 12, "#4338a5");
             c.fillStyle = "white";
             c.font = "bold 12px system-ui";
             c.fillText(String(r.rank), x, y);
@@ -407,7 +407,7 @@ export function SurveyMap({
         c.bezierCurveTo(x - 4, y - 7, x - 17, y - 17, x - 17, y - 28);
         c.arc(x, y - 28, 17, Math.PI, 2 * Math.PI);
         c.bezierCurveTo(x + 17, y - 17, x + 4, y - 7, x, y);
-        c.fillStyle = "#121212";
+        c.fillStyle = "#164e63";
         c.fill();
         c.strokeStyle = "white";
         c.lineWidth = 2;
@@ -417,11 +417,11 @@ export function SurveyMap({
           y - 28,
           7,
           selected.classification === "indeterminate"
-            ? "#797979"
+            ? "#8251b9"
             : selected.classification === "exceeds" ||
                 selected.value > threshold
-              ? "#101010"
-              : "#ffffff",
+              ? "#e66126"
+              : "#168bd2",
         );
       }
     };
@@ -522,7 +522,7 @@ export function SurveyMap({
         locate.current = L.circleMarker(pos, {
           radius: 8,
           color: "white",
-          fillColor: "#171717",
+          fillColor: "#2563eb",
           fillOpacity: 1,
         }).addTo(map);
         map.setView(pos, 16);
