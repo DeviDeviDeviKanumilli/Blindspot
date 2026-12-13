@@ -3,4 +3,5 @@ import App from "./App";
 import "./style.css";
 import "./operations.css";
 import "./workspace.css";
+import "./shell.css";
 createRoot(document.getElementById("root")!).render(<App />);

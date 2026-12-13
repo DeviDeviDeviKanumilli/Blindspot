@@ -2,7 +2,12 @@ import { useState } from "react";
 import { Printer, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 import { useWorkspace } from "../data/workspace";
-import { freshnessDaysFrom, isDemoSource, latest, stale } from "../engine/spatial";
+import {
+  freshnessDaysFrom,
+  isDemoSource,
+  latest,
+  stale,
+} from "../engine/spatial";
 import { draftLanguage } from "../ai/languageDrafter";
 import packs from "../data/lang_packs/cards.json";
 import { csv } from "../components/export";
@@ -75,7 +80,8 @@ export default function Cards({ settings }: { settings: Settings }) {
             .map((p) => {
               const m = levels.get(p.candidate_source_id);
               const isDemo =
-                p.data_scope === "demo" || p.demand_location_id.startsWith("DEMO-");
+                p.data_scope === "demo" ||
+                p.demand_location_id.startsWith("DEMO-");
               return {
                 id: p.demand_location_id,
                 well: p.candidate_source_id,
@@ -167,8 +173,9 @@ export default function Cards({ settings }: { settings: Settings }) {
   return (
     <div className="intake studio">
       <div className="copy">
-        <small>FIELD CARDS</small>
-        <h1>Print preview</h1>
+        <h1>
+          Print preview
+        </h1>
         <label>
           Audience
           <select
@@ -218,7 +225,9 @@ export default function Cards({ settings }: { settings: Settings }) {
                 packLocale(target);
                 sign("");
                 set("Draft");
-                say("Draft generated — unreviewed; requires native speaker review.");
+                say(
+                  "Draft generated — unreviewed; requires native speaker review.",
+                );
               } catch (e) {
                 say(String(e instanceof Error ? e.message : e));
               }

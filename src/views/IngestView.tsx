@@ -187,7 +187,9 @@ export default function Ingest({
         }}
       >
         <div className="copy">
-          <h1>Import well data</h1>
+          <h1>
+            Import well data
+          </h1>
           <p>
             Drop a CSV, GeoJSON, single-page PDF or English lab photo here.
             Approving commits a draft transcription for verification — it does
@@ -312,7 +314,9 @@ export default function Ingest({
               <option value="unknown">Unknown</option>
               <option value="gps_field">Field GPS (verified)</option>
               <option value="reported">Reported coordinates</option>
-              <option value="approximate">Approximate / village centroid</option>
+              <option value="approximate">
+                Approximate / village centroid
+              </option>
             </select>
           </label>
         </div>
@@ -375,7 +379,9 @@ export default function Ingest({
                           <input
                             aria-label={c + " row " + (start + i + 1)}
                             placeholder={
-                              c === "sample_event_id" ? "e.g. BOTTLE-1" : undefined
+                              c === "sample_event_id"
+                                ? "e.g. BOTTLE-1"
+                                : undefined
                             }
                             disabled={busy}
                             aria-invalid={parsed.error?.issues.some(
@@ -430,7 +436,9 @@ export default function Ingest({
                       <button
                         className="plain"
                         disabled={busy}
-                        aria-label={"Remove " + (r.source_id || `row ${start + i + 1}`)}
+                        aria-label={
+                          "Remove " + (r.source_id || `row ${start + i + 1}`)
+                        }
                         onClick={() => {
                           set(rows.filter((_, j) => j !== start + i));
                           if (rows.length === start + 1 && page) go(page - 1);

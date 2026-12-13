@@ -133,9 +133,10 @@ export default function AppShell({
   }, [policy]);
   useEffect(() => {
     showPolicy(false);
-    if (hash === "#replay/calibration")
+    const section = hash.match(/^#replay\/(queue|calibration|top-villages|trends)$/)?.[1];
+    if (section)
       requestAnimationFrame(() =>
-        document.getElementById("calibration")?.scrollIntoView(),
+        document.getElementById(section)?.scrollIntoView(),
       );
   }, [hash]);
 
@@ -294,7 +295,10 @@ export default function AppShell({
           </button>
         </div>
       )}
-      <main className={page === "map" ? "mapMain" : "wrap fieldMain"}>
+      <main
+        className={page === "map" ? "mapMain" : "wrap fieldMain"}
+        data-page={page}
+      >
         {(page === "replay" || page === "stations") && (
           <div className="reviewTabs">
             <a href="#replay" aria-current={page === "replay"}>

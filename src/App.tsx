@@ -45,7 +45,10 @@ export default function App() {
       enqueue(async () => {
         if (!hydratedRef.current) return;
         const now = Date.now();
-        if (!force && !needsFreshnessReassessment(lastFreshnessCheckRef.current, now)) {
+        if (
+          !force &&
+          !needsFreshnessReassessment(lastFreshnessCheckRef.current, now)
+        ) {
           return;
         }
         const versionBefore = versionRef.current;
@@ -187,7 +190,14 @@ export default function App() {
             set={setBudget}
           />
         ),
-        replay: <Replay settings={settings} />,
+        replay: (
+          <Replay
+            settings={settings}
+            update={(next) => {
+              void updateSettings(next);
+            }}
+          />
+        ),
         cards: <Cards settings={settings} />,
       }}
     />
