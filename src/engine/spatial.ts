@@ -79,7 +79,7 @@ export function hasRoutingCoordinates(
 }
 
 export function isArsenic(
-  measurement: Pick<Measurement, "analyte" | "normalized_ug_l" | "censored">,
+  measurement: Pick<Measurement, "analyte" | "normalized_ug_l" | "censored" | "qualifier">,
 ): boolean {
   if (
     typeof measurement.analyte !== "string" ||
@@ -87,7 +87,7 @@ export function isArsenic(
   ) {
     return false;
   }
-  if (measurement.censored) {
+  if (isLeftCensored(measurement)) {
     return (
       measurement.normalized_ug_l === null ||
       Number.isNaN(measurement.normalized_ug_l) ||
@@ -102,6 +102,12 @@ export function isArsenic(
 
 export type ThresholdClassification = "exceeds" | "at_or_below" | "indeterminate";
 
+export function isLeftCensored(
+  reading: Pick<Measurement, "censored" | "qualifier">,
+): boolean {
+  return reading.censored === true || reading.qualifier === "<" || reading.qualifier === "ND";
+}
+
 /**
  * Threshold-aware classification that preserves left-censored non-detect detection limits
  * without substituting zero:
@@ -113,11 +119,7 @@ export function classifyAtThreshold(
   measurement: Pick<Measurement, "normalized_ug_l" | "censored" | "detection_limit_ug_l" | "qualifier">,
   threshold: number,
 ): ThresholdClassification {
-  const isCensored =
-    measurement.censored === true ||
-    measurement.qualifier === "<" ||
-    measurement.qualifier === "ND";
-  if (isCensored) {
+  if (isLeftCensored(measurement)) {
     const dl = measurement.detection_limit_ug_l;
     if (typeof dl === "number" && Number.isFinite(dl) && dl > 0 && dl <= threshold) {
       return "at_or_below";
@@ -353,6 +355,10 @@ export function evaluateEvidence(
     const verifiedTime = verified
       ? measurementOrderingTime(verified.collection_date)
       : -Infinity;
+    const verifiedExceedance =
+      verified && classifyAtThreshold(verified, threshold) === "exceeds"
+        ? verified.normalized_ug_l
+        : -Infinity;
 
     // Check ALL readings at lower verified tiers (not just the latest at each tier) for
     // newer/undated credible elevated readings that exceed verified.
@@ -371,7 +377,7 @@ export function evaluateEvidence(
         const isNewerOrUndated = mTime === -Infinity || mTime >= verifiedTime;
         if (
           isNewerOrUndated &&
-          (!verified || m.normalized_ug_l > verified.normalized_ug_l)
+          m.normalized_ug_l > verifiedExceedance
         ) {
           conflictCandidates.push(m);
         }
@@ -386,7 +392,7 @@ export function evaluateEvidence(
         !verified || pTime === -Infinity || pTime >= verifiedTime;
       if (
         isNewerOrUndated &&
-        (!verified || p.normalized_ug_l > verified.normalized_ug_l)
+        p.normalized_ug_l > verifiedExceedance
       ) {
         conflictCandidates.push(p);
       }

@@ -12,6 +12,7 @@ import type {
 } from "../types/aquifer.ts";
 import {
   accessible,
+  classifyAtThreshold,
   distanceMeters,
   evaluateEvidence,
   findAlternatives,
@@ -20,6 +21,7 @@ import {
   hasRoutingCoordinates,
   isDemoSource,
   isHistoricalSource,
+  isLeftCensored,
   isLowerArsenicEvidence,
   stale,
   type SourceEvidence,
@@ -63,15 +65,22 @@ function canonical(value: unknown): string {
  * when an importer supplies a fresh random measurement_id.
  * Includes `sample_event_id` so legitimately independent sampling events (e.g. two
  * distinct QA/duplicate bottles collected on the same date) are preserved rather
- * than collapsed as duplicate imports.
+ * than collapsed as duplicate imports. Reporting qualifiers and detection limits
+ * distinguish observations that have the same normalized number.
  */
 export function measurementFingerprint(m: Measurement): string {
+  const censored = isLeftCensored(m);
+  const qualifier = m.qualifier || (censored ? "<" : "=");
   return JSON.stringify([
     m.source_id,
     m.analyte.trim().toLowerCase(),
     m.collection_date.trim(),
     m.normalized_ug_l,
+    m.value,
     m.original_unit.trim(),
+    qualifier,
+    censored,
+    m.detection_limit_ug_l ?? null,
     m.method,
     m.verification_status,
     m.sample_event_id?.trim() ?? "",
@@ -390,22 +399,24 @@ function evaluatePlansAgainstState(
       ev?.verified?.measurement_id ??
       ev?.pending?.measurement_id ??
       plan.supporting_measurement_id;
+    const verifiedClassification = ev?.verified
+      ? classifyAtThreshold(ev.verified, settings.threshold)
+      : undefined;
 
     if (ev?.conflictingElevated) {
       suspensionReason =
         ev.conflictReason ??
         `Conflicting elevated reading (${ev.conflictingElevated.normalized_ug_l} µg/L)`;
-      taskReason =
-        ev.conflictingElevated.verification_status === "pending_review"
-          ? "conflicting_evidence"
-          : "conflicting_evidence";
+      taskReason = "conflicting_evidence";
     } else if (ev?.hasConflict) {
       suspensionReason =
         ev.conflictReason ?? "Equal-authority conflicting measurements require review";
       taskReason = "conflicting_evidence";
-    } else if (ev?.verified && ev.verified.normalized_ug_l > settings.threshold) {
+    } else if (ev?.verified && verifiedClassification === "exceeds") {
       suspensionReason = `Verified arsenic (${ev.verified.normalized_ug_l} µg/L) exceeds ${settings.threshold} µg/L threshold`;
       taskReason = "threshold_exceeded";
+    } else if (verifiedClassification === "indeterminate") {
+      suspensionReason = `Supporting measurement cannot establish arsenic at or below ${settings.threshold} µg/L`;
     } else if (
       !ev?.verified ||
       stale(ev.verified.collection_date, now, freshnessDays)
@@ -687,6 +698,9 @@ export function planBatch(
       );
     }
 
+    const verifiedClassification = ev.verified
+      ? classifyAtThreshold(ev.verified, settings.threshold)
+      : undefined;
     if (ev.conflictingElevated) {
       addTask(
         evalResult.taskWrites,
@@ -711,10 +725,10 @@ export function planBatch(
         ev.conflictReason,
         scope,
       );
-    } else if (ev.verified && ev.verified.normalized_ug_l > settings.threshold) {
+    } else if (ev.verified && verifiedClassification === "exceeds") {
       const prevExceeded =
         prevEv?.verified !== undefined &&
-        prevEv.verified.normalized_ug_l > settings.threshold;
+        classifyAtThreshold(prevEv.verified, settings.threshold) === "exceeds";
       const isNewEvidence =
         prevEv?.verified?.measurement_id !== ev.verified.measurement_id;
       if (!prevExceeded || isNewEvidence || suspendedCount > 0) {
@@ -730,26 +744,43 @@ export function planBatch(
           scope,
         );
       }
-    } else if (ev.pending) {
-      const isNewPending =
-        prevEv?.pending?.measurement_id !== ev.pending.measurement_id;
-      if (isNewPending) {
-        const exceeded = ev.pending.normalized_ug_l > settings.threshold;
+    } else if (ev.verified && verifiedClassification === "indeterminate") {
+      if (prevEv?.verified?.measurement_id !== ev.verified.measurement_id) {
         addTask(
           evalResult.taskWrites,
           existingTasks,
           sourceId,
-          exceeded
+          "stale_test",
+          ev.verified.measurement_id,
+          suspendedCount > 0 ? 1 : 2,
+          suspendedCount,
+          `Measurement cannot establish arsenic at or below ${settings.threshold} µg/L; retest with an adequate reporting limit`,
+          scope,
+        );
+      }
+    } else if (ev.pending) {
+      const isNewPending =
+        prevEv?.pending?.measurement_id !== ev.pending.measurement_id;
+      if (isNewPending) {
+        const classification = classifyAtThreshold(ev.pending, settings.threshold);
+        addTask(
+          evalResult.taskWrites,
+          existingTasks,
+          sourceId,
+          classification === "exceeds"
             ? "threshold_exceeded"
-            : stale(ev.pending.collection_date, now, freshnessDays)
+            : classification === "indeterminate" ||
+                stale(ev.pending.collection_date, now, freshnessDays)
               ? "stale_test"
               : "missing_permission",
           ev.pending.measurement_id,
           suspendedCount > 0 ? 1 : 2,
           suspendedCount,
-          exceeded
+          classification === "exceeds"
             ? `Unverified reading (${ev.pending.normalized_ug_l} µg/L) exceeds ${settings.threshold} µg/L; verify before acting`
-            : `Pending measurement (${ev.pending.normalized_ug_l} µg/L) awaits verification`,
+            : classification === "indeterminate"
+              ? `Unverified measurement cannot establish arsenic at or below ${settings.threshold} µg/L`
+              : `Pending measurement (${ev.pending.normalized_ug_l} µg/L) awaits verification`,
           scope,
         );
       }

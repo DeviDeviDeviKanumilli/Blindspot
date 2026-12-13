@@ -269,6 +269,115 @@ test("changing threshold, freshness policy, time expiration, or source access me
   assert.ok(accessChanged.tasks.some((t) => t.reason === "missing_permission"));
 });
 
+test("measurement replay preserves reporting qualifiers and limits without duplicating reimports", () => {
+  const snapshot = {
+    sources: [source("W1")],
+    measurements: [meas("detected", "W1", 12)],
+    plans: [],
+    tasks: [],
+  };
+  const nonDetect = meas("non-detect", "W1", 12, {
+    qualifier: "<",
+    censored: true,
+    detection_limit_ug_l: 12,
+  });
+  const pending = {
+    sources: [],
+    measurements: [
+      meas("detected-with-qualifier", "W1", 12, { qualifier: "=" }),
+      nonDetect,
+      { ...nonDetect, measurement_id: "different-limit", detection_limit_ug_l: 14 },
+      { ...nonDetect, measurement_id: "duplicate-non-detect" },
+    ],
+  };
+  const firstImport = planBatch(pending, baseSettings, snapshot, { now: NOW });
+  assert.deepEqual(
+    firstImport.measurements.map((reading) => reading.measurement_id),
+    ["non-detect", "different-limit"],
+  );
+  const stored = applyPlanToSnapshot(snapshot, firstImport);
+  const repeated = planBatch(
+    { sources: [], measurements: [{ ...nonDetect, measurement_id: "reimport" }] },
+    baseSettings,
+    stored,
+    { now: NOW },
+  );
+  assert.deepEqual(repeated.measurements, []);
+});
+
+test("a non-detect above the threshold requires retesting without claiming exceedance", () => {
+  const snapshot = {
+    sources: [source("W1"), source("W2"), source("H1", { latitude: 23.7801 })],
+    measurements: [meas("low", "W1", 4)],
+    plans: [plan("P1", "H1", "W1", "low")],
+    tasks: [],
+  };
+  const nonDetect = {
+    qualifier: "<",
+    censored: true,
+    detection_limit_ug_l: 12,
+    collection_date: "2026-11-01",
+  };
+  const result = planBatch(
+    {
+      sources: [],
+      measurements: [
+        meas("verified-censored", "W1", 12, nonDetect),
+        meas("pending-censored", "W2", Number.NaN, {
+          qualifier: "ND",
+          detection_limit_ug_l: 12,
+          collection_date: "2026-11-01",
+          verification_status: "pending_review",
+        }),
+      ],
+    },
+    baseSettings,
+    snapshot,
+    { now: NOW },
+  );
+  assert.deepEqual(result.report.suspended_plan_ids, ["P1"]);
+  const suspended = result.plans.find(({ plan_id }) => plan_id === "P1");
+  assert.match(suspended?.suspension_reason, /cannot establish/);
+  for (const evidenceId of ["verified-censored", "pending-censored"]) {
+    assert.ok(result.tasks.some(
+      (task) => task.evidence_id === evidenceId && task.reason === "stale_test",
+    ));
+  }
+  assert.equal(result.tasks.some((task) => task.reason === "threshold_exceeded"), false);
+});
+
+test("a high reporting limit does not hide a newer elevated measured result", () => {
+  const snapshot = {
+    sources: [source("W1")],
+    measurements: [
+      meas("censored", "W1", 100, {
+        qualifier: "<",
+        censored: true,
+        detection_limit_ug_l: 100,
+      }),
+    ],
+    plans: [],
+    tasks: [],
+  };
+  const result = planBatch(
+    {
+      sources: [],
+      measurements: [
+        meas("detected", "W1", 20, {
+          verification_status: "pending_review",
+          collection_date: "2026-11-01",
+        }),
+      ],
+    },
+    baseSettings,
+    snapshot,
+    { now: NOW },
+  );
+  assert.ok(result.tasks.some(
+    (task) => task.reason === "conflicting_evidence" && task.evidence_id === "detected",
+  ));
+});
+
 test("idempotence, metadata preservation, coordinate conflict rejection, and demo isolation", () => {
   const existingWell = source("W1", {
     country: "Bangladesh",
