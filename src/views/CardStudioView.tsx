@@ -14,7 +14,6 @@ import {
   buildLocalCards,
   buildPlanCards,
   buildRegistryCards,
-  classificationLabel,
   EMPTY_FILTERS,
   filterCards,
   rowsForExport,
@@ -31,7 +30,10 @@ import {
   toggleCardId,
   useCardSelection,
 } from "../cards/selection.ts";
+import AquiferMark from "../components/AquiferMark";
+import { getCardLocale, type CardLang } from "../cards/cardLocale.ts";
 import "../cards/cards.css";
+import "../cards/print.css";
 
 const PAGE = 40;
 
@@ -44,8 +46,8 @@ function Qr({ url }: { url: string }) {
   useEffect(() => {
     let live = true;
     QRCode.toDataURL(url, {
-      margin: 4,
-      width: 144,
+      margin: 2,
+      width: 240,
       errorCorrectionLevel: "M",
       color: { dark: "#161615", light: "#ffffff" },
     }).then((next) => {
@@ -56,7 +58,7 @@ function Qr({ url }: { url: string }) {
     };
   }, [url]);
   if (!src) return null;
-  return <img src={src} width={72} height={72} alt="" />;
+  return <img src={src} width={78} height={78} alt="" />;
 }
 
 function CardFace({
@@ -76,98 +78,160 @@ function CardFace({
     warning: string;
   };
   draft: boolean;
-  lang: string;
+  lang: CardLang;
 }) {
-  const bn = lang === "bn";
+  const L = getCardLocale(lang);
+  const isSuspended = Boolean(card.planStatus?.startsWith("suspended"));
+  const isDemo = card.dataScope === "demo";
+  const invertScope = isDemo || isSuspended;
+  const scopeText = isSuspended
+    ? L.scopeBadge.operational
+    : L.scopeBadge[card.dataScope];
+  const bannerText = isDemo
+    ? L.sampleBanner
+    : isSuspended
+      ? L.suspendedBanner
+      : draft
+        ? L.unreviewedBanner
+        : "";
+  const methodText = L.methodName[card.method] ?? L.methodName.unknown;
+  const warnText = lang === "en" && !draft ? card.warning : labels.warning;
+  const coordText =
+    card.latitude != null && card.longitude != null
+      ? `${card.latitude.toFixed(5)}, ${card.longitude.toFixed(5)}${card.coordinateNote ? ` · ${card.coordinateNote}` : ""}`
+      : L.unavailable;
+  const shortUrl = card.url ? card.url.replace(/^https?:\/\/[^/]+/, "") : "";
+
   return (
     <article className="cardFace" lang={lang}>
-      {draft && (
-        <p className="draft">
-          {"bn" === lang
-            ? "খসড়া · বিতরণের আগে মাতৃভাষীর পর্যালোচনা প্রয়োজন।"
-            : "Draft · Native-speaker review required before distribution."}
-        </p>
-      )}
-      <div className="faceTitle">
-        <div>
-          <p className="kicker">
-            {bn && card.dataScope === "historical"
-              ? "ঐতিহাসিক জরিপ"
-              : card.evidenceLabel}
-          </p>
-          <h2>
+      <div className="cfHeader">
+        <div className="cfBrandGroup">
+          <span className="cfBrand">
+            <AquiferMark />
+            AQUIFER
+          </span>
+          <span className="cfSep" aria-hidden="true" />
+          <h2 className="cfTitle">
             {labels.title} · {card.id}
           </h2>
-          <p className="place">
-            {card.datasetName}
-            {card.place ? ` · ${card.place}` : ""}
-            {!bn && card.detail ? ` · ${card.detail}` : ""}
+        </div>
+        <span className="cfScopePill" data-invert={invertScope ? "true" : "false"}>
+          {scopeText}
+        </span>
+      </div>
+
+      {bannerText && (
+        <p className="cfBanner" data-tone={isDemo || isSuspended ? "solid" : "draft"}>
+          {bannerText}
+        </p>
+      )}
+
+      <section className="cfHero" aria-label={labels.level}>
+        <div>
+          <p className="cfHeroLabel">
+            {labels.level} · {methodText}
+          </p>
+          <p className="cfReading">{card.reading}</p>
+        </div>
+        <div className="cfHeroRight">
+          <span className="cfClassBadge" data-kind={card.classification}>
+            {L.classification[card.classification]} ({threshold} µg/L)
+          </span>
+          <p className="cfDate">
+            {labels.date}: {card.date ?? L.unavailable}
           </p>
         </div>
-      </div>
-      <dl className="cardFacts">
-        <dt>{labels.well}</dt>
-        <dd>{card.externalId}</dd>
-        <dt>{labels.level}</dt>
-        <dd>{card.reading}</dd>
-        <dt>{bn ? "সীমা" : "Threshold"}</dt>
-        <dd>
-          {threshold} µg/L ·{" "}
-          {bn
-            ? card.classification === "exceeds"
-              ? "সীমার উপরে"
-              : card.classification === "at_or_below"
-                ? "সীমায় বা নিচে"
-                : "অনির্ধারিত"
-            : classificationLabel(card.classification)}
-        </dd>
-        <dt>{labels.date}</dt>
-        <dd>{card.date ?? (bn ? "তারিখ জানা নেই" : "Unavailable")}</dd>
-        <dt>{bn ? "স্থানাঙ্ক" : "Coordinates"}</dt>
-        <dd>
-          {card.latitude != null && card.longitude != null
-            ? `${card.latitude.toFixed(5)}, ${card.longitude.toFixed(5)}`
-            : "Unavailable"}
-          {card.coordinateNote ? ` · ${card.coordinateNote}` : ""}
-        </dd>
-        <dt>{bn ? "যাচাই" : "Verification"}</dt>
-        <dd>
-          <b>
-            {bn
-              ? card.dataScope === "historical"
-                ? "ঐতিহাসিক তথ্য · বর্তমান ব্যবহারের জন্য যাচাই করা হয়নি"
-                : card.dataScope === "demo"
-                  ? "কাল্পনিক নমুনা"
-                  : card.verification === "Verified measurement"
-                    ? "যাচাইকৃত পরিমাপ"
-                    : "যাচাই প্রয়োজন"
-              : card.verification}
-          </b>
-        </dd>
-      </dl>
-      <p className="retest">
-        {bn
-          ? "ব্যবহারের আগে পুনরায় পরীক্ষা করুন এবং ব্যবহারের অনুমতি যাচাই করুন।"
-          : card.retest}
-      </p>
-      {!bn && <p className="warn">{card.warning}</p>}
-      {draft && <p className="warn">{labels.warning}</p>}
-      {card.url && (
-        <div className="cardQr">
-          <Qr url={card.url} />
-          <span>
-            {bn ? "অ্যাকুইফারে নথি দেখুন।" : "Opens this record in Aquifer."}{" "}
-            {card.url.replace(/^https?:\/\/[^/]+/, "")}
-          </span>
+      </section>
+
+      <dl className="cfMetaGrid">
+        <div className="cfMetaItem">
+          <dt>{labels.well}</dt>
+          <dd>{card.externalId}</dd>
         </div>
-      )}
-      <div className="cardLines" aria-hidden>
-        <b>{bn ? "মাঠের পর্যবেক্ষণ" : "Field observations"}</b>
-        <span />
-        <span />
-        <span />
+        <div className="cfMetaItem">
+          <dt>{L.location}</dt>
+          <dd>
+            {card.datasetName}
+            {card.place ? ` · ${card.place}` : ""}
+          </dd>
+        </div>
+        <div className="cfMetaItem">
+          <dt>{L.coordinates}</dt>
+          <dd className="cfSub">{coordText}</dd>
+        </div>
+        <div className="cfMetaItem">
+          <dt>{L.verification}</dt>
+          <dd>{L.verificationText(card)}</dd>
+        </div>
+        {card.detail && (
+          <div className="cfMetaItem cfMetaDetail">
+            <dt>{L.details}</dt>
+            <dd className="cfSub">{card.detail}</dd>
+          </div>
+        )}
+      </dl>
+
+      <div className="cfGuidance">
+        <p className="cfRetest">{L.retestGuidance(card)}</p>
+        <p className="cfWarn">{warnText}</p>
       </div>
-      <p className="cardCite">
+
+      <div className="cfObsWrap" data-qr={card.url ? "true" : "false"}>
+        <div aria-hidden="true">
+          <p className="cfObsHead">{L.observations}</p>
+          <div className="cfObsFields">
+            <span className="cfFieldSlot">
+              {L.retestDate}: <i />
+            </span>
+            <span className="cfFieldSlot">
+              {L.inspector}: <i />
+            </span>
+            <span className="cfFieldSlot">
+              {L.newResult}: <i />
+            </span>
+          </div>
+          <div className="cfCheckRow">
+            <strong>{L.access}:</strong>
+            <span className="cfCheckItem">
+              <span className="cfBox" />
+              {L.accessShared}
+            </span>
+            <span className="cfCheckItem">
+              <span className="cfBox" />
+              {L.accessRestricted}
+            </span>
+            <span className="cfCheckItem">
+              <span className="cfBox" />
+              {L.accessClosed}
+            </span>
+            <span className="cfCheckSep" />
+            <span className="cfCheckItem">
+              <span className="cfBox" />
+              {L.methodKit}
+            </span>
+            <span className="cfCheckItem">
+              <span className="cfBox" />
+              {L.methodLab}
+            </span>
+          </div>
+          <div className="cfNotesRow">
+            {L.notes}: <i />
+          </div>
+          <span className="cfNoteLine" />
+          <span className="cfNoteLine" />
+        </div>
+        {card.url && (
+          <div className="cfQrBox">
+            <div className="cfQrFrame">
+              <Qr url={card.url} />
+            </div>
+            <span className="cfQrCaption">{L.scanRecord}</span>
+            <span className="cfQrPath">{shortUrl}</span>
+          </div>
+        )}
+      </div>
+
+      <p className="cfCite">
         {card.provenance}
         {card.license ? ` · ${card.license}` : ""}
       </p>
@@ -298,8 +362,10 @@ export default function Cards({ settings }: { settings: Settings }) {
     lang === "Draft" && draft
       ? (draft as (typeof packs)["English"])
       : packs[lang as keyof typeof packs];
-  const draftLang = lang !== "English";
-  const cardLang = lang === "বাংলা" ? "bn" : lang === "हिन्दी" ? "hi" : "en";
+  const draftLang = lang === "Draft";
+  const cardLang: CardLang =
+    lang === "বাংলা" ? "bn" : lang === "हिन्दी" ? "hi" : "en";
+  const langSlug = cardLang === "en" ? "" : `-${cardLang}`;
   const partCount = Math.ceil(selectedCards.length / MAX_PDF_CARDS);
   const batchIndex = Math.max(0, Math.min(partCount - 1, part));
   const start = batchIndex * MAX_PDF_CARDS;
@@ -341,6 +407,7 @@ export default function Cards({ settings }: { settings: Settings }) {
       await downloadCardPdf({
         labels,
         draft: draftLang,
+        lang: cardLang,
         cards: rows,
         paper,
         threshold: settings.threshold,
@@ -395,7 +462,7 @@ export default function Cards({ settings }: { settings: Settings }) {
 
   return (
     <div className="cardStudio">
-      <style>{`@page{size:${paper.toLowerCase()};margin:8mm}`}</style>
+      <style>{`@page{size:${paper.toLowerCase()};margin:9mm}`}</style>
       <div className="cardChrome">
         <div className="cardHead">
           <div>
@@ -780,18 +847,23 @@ export default function Cards({ settings }: { settings: Settings }) {
                       : format === "print"
                         ? window.print()
                         : format === "one" && focus
-                          ? savePdf([focus], "field-card-" + focus.id + ".pdf")
+                          ? savePdf(
+                              [focus],
+                              `field-card-${focus.id}${langSlug}.pdf`,
+                            )
                           : savePdf(
                               printCards,
-                              "field-cards-" +
-                                dataset +
-                                "-" +
-                                (batchIndex + 1) +
-                                ".pdf",
+                              `field-cards-${dataset}${langSlug}-${batchIndex + 1}.pdf`,
                             )
                   }
                 >
-                  Export
+                  {busy
+                    ? "Preparing…"
+                    : format === "print"
+                      ? "Print batch"
+                      : format === "csv"
+                        ? "Export CSV"
+                        : "Export PDF"}
                 </button>
               </div>
             </div>
@@ -944,14 +1016,18 @@ export default function Cards({ settings }: { settings: Settings }) {
       <div className="cardPaper" data-size={paper} aria-hidden="true">
         {!draftLang &&
           printCards.map((card) => (
-            <CardFace
-              key={card.key}
-              card={card}
-              threshold={settings.threshold}
-              labels={labels}
-              draft={draftLang}
-              lang={cardLang}
-            />
+            <div key={card.key} className="cfCardSlot">
+              <CardFace
+                card={card}
+                threshold={settings.threshold}
+                labels={labels}
+                draft={draftLang}
+                lang={cardLang}
+              />
+              <div className="cfCutLine">
+                <span>{getCardLocale(cardLang).cutLine}</span>
+              </div>
+            </div>
           ))}
       </div>
     </div>
