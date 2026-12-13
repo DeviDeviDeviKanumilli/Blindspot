@@ -6,6 +6,8 @@ Aquifer is an offline fieldwork prototype for groundwater-testing teams. It help
 
 > Historical measurements, field-kit screening bins, unverified uploads, and fictional demonstrations cannot establish current drinking-water safety. Aquifer does not issue drinking-water recommendations.
 
+![Illustrated cutaway of a river valley with wells reaching a blue-green aquifer beneath layers of clay and rock.](docs/media/aquifer-landscape.png)
+
 [Quick start](#quick-start) · [Field workflow](#field-workflow) · [Datasets](#unified-international-dataset-registry-and-reproducibility) · [Validation](#cross-dataset-empirical-validation) · [Evidence rules](#evidence-authority-freshness-and-invalidation-rules) · [Storage and licenses](#local-storage-governance-limitations-licenses-and-ai-disclosure)
 
 ## Quick start
@@ -40,14 +42,16 @@ Online, Terrain uses OpenFreeMap and Streets uses OpenStreetMap. The coordinate 
 ## Field workflow
 
 ```mermaid
-flowchart LR
+flowchart TD
     datasets["Bundled datasets"] --> map["Explore map"]
-    imports["Import a reading"] --> approve["Approve transcription"]
-    approve --> pending["Local imports · pending review"]
+    imports["Import and approve transcription"] --> pending["Local imports · pending review"]
     pending --> map
     map --> review["Field review"]
-    map --> select["Select wells or use Plan inspections"]
-    select --> cards["Export or print field cards"]
+    map -->|Select wells or use Plan inspections| cards["Export or print field cards"]
+    classDef source fill:#e6eef9,stroke:#5a79a2,color:#203b59
+    classDef action fill:#e0f2eb,stroke:#438773,color:#154b3c
+    class datasets,imports,pending source
+    class map,review,cards action
 ```
 
 ### Explore (`#map`)
@@ -93,15 +97,10 @@ Field review (`#replay`) includes the survey map, verification queue and kit cal
 
 Start with Araihazar or select one of 14 eligible datasets. Eawag pixels are excluded. In Explore, open a well, check multiple search results, toggle individual points with **Select for cards**, or send the current candidate list from **Plan inspections**. Candidate lists replace the active dataset selection. Other datasets retain their own selection in this browser tab. Local records, operational plans and fictional samples have separate sources. Historical records require current verification.
 
-<details>
-<summary>Animation · Select wells and print field cards</summary>
-
-![Illustrated workflow showing wells selected in Explore, the selection opened in Field cards, and a printable PDF prepared.](docs/media/field-cards.gif)
-
-</details>
-
 - Filter by place, ID, verification, date, classification and numeric range. Censored results are excluded from numeric ranges. Select all filtered adds matches to the selection. CSV includes the full selection. Use the batch selector for PDF and print jobs over 100 records. Only historical cards on HTTPS include QR links.
 - Generate A4 or US Letter (2-up) or A5 (1-up) printable cards in English plus bundled Bengali (`বাংলা`) and Hindi (`हिन्दी`) draft packs using local OFL fonts. Optional browser translation uses a locally installed Translator model only when available; all non-English and generated translations are explicitly labeled **`Draft · Unreviewed translation`**.
+
+![Illustrated workflow showing wells selected in Explore, the selection opened in Field cards, and a printable PDF prepared.](docs/media/field-cards.gif)
 
 ## Unified international dataset registry and reproducibility
 
@@ -239,25 +238,28 @@ Conditional laboratory exceedance rates use Wilson 95% confidence intervals.
 flowchart TD
     reading["New reading"] --> resolve["Resolve evidence by authority and date"]
     resolve --> reevaluate["Reevaluate affected active plans"]
-    policy["Threshold, radius or freshness policy changes"] --> reevaluate
-    reevaluate --> decision{"Does the plan still meet the rules?"}
+    policy["Policy changes"] --> reevaluate
+    reevaluate --> decision{"Plan still valid?"}
     decision -->|Yes| active["Plan remains active"]
     decision -->|No| suspended["Suspend the plan"]
     suspended --> tasks["Queue verification tasks"]
-    suspended --> candidates["Replacement candidates stay pending"]
+    suspended --> candidates["Replacements stay pending"]
+    classDef source fill:#e6eef9,stroke:#5a79a2,color:#203b59
+    classDef action fill:#e0f2eb,stroke:#438773,color:#154b3c
+    classDef suspendedPlan fill:#fceada,stroke:#b27955,color:#633a25
+    class reading,policy source
+    class resolve,reevaluate,decision,active action
+    class suspended,tasks,candidates suspendedPlan
 ```
-
-<details>
-<summary>Animation · Replay the fictional 85 µg/L reading</summary>
-
-![In the fictional DEMO namespace, an 85 µg/L result suspends three active plans. Earlier evidence stays in the history, replacement candidates stay pending, and verification tasks enter the queue.](docs/media/plan-replay.gif)
-
-</details>
 
 - **Authority hierarchy** (verified): `lab` (4) > `institutional` (3) > `field_kit` (2) > `user_entry` (1) > `pending_review` (0).
 - **Conflict resolution policy**: Pending low results and newer lower-authority low results never clear higher-authority verified exceedances. Furthermore, a lower-authority elevated reading occurring on or after an authoritative verified low reading (for example, verified `lab = 5 µg/L` → verified `field_kit = 100 µg/L` → verified `field_kit = 5 µg/L`) remains an **unresolved elevated conflict** and cannot be silently erased by a subsequent lower-authority low reading; only a strictly newer verified measurement of equal or higher authority than the top verified tier (e.g., a newer verified `lab` result) resolves it. Equal-authority same-date ties resolve conservatively (higher concentration wins) and flag conflict.
 - **Freshness policy**: Default **365 days** (configurable `180 / 365 / 730` days; explicitly a demonstration policy assumption, not a universal retesting interval). Unknown, historical, seasonal-only, invalid, expired, and future dates cannot authorize plans; future dates are rejected on ingest and quarantined by the engine. Startup and lifecycle (`visibilitychange`, `focus`, periodic check) freshness reassessment is serialized on the same async queue as settings updates so background checks never race with transactional settings changes.
 - **Invalidation, transactional settings & offline cache readiness**: Pure `planBatch` and `planReevaluation` functions execute inside single atomic Dexie transactions. Settings changes use `updateSettingsTransactionally()`, committing settings (`db.appState`), plan updates, and tasks together so displayed policy settings can never diverge from stored plans if a transaction fails. The offline audit checks the active service worker's Workbox precache for the current shell, OCR assets, bundled fonts, PDF.js and its worker, lazy map data, village and California support data, and all six India season files. Workbox also precaches the supporting downloads in `public/datasets`. Missing/approximate/non-demo-synthetic demand coordinates suspend plans (`unresolved_location`). Suspended plans never silently reactivate. Replacement candidates stay `pending` (`access_verified: false`).
+
+### Fictional plan replay
+
+![In the fictional DEMO namespace, an 85 µg/L result suspends three active plans. Earlier evidence stays in the history, replacement candidates stay pending, and verification tasks enter the queue.](docs/media/plan-replay.gif)
 
 ## Local storage, governance limitations, licenses, and AI disclosure
 
