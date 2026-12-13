@@ -1,68 +1,183 @@
-import type { Batch, Settings, OptimizationResult } from "../types/aquifer";
-import { latest, distanceMeters } from "./spatial.ts";
+import type { Batch, OptimizationResult, Settings } from "../types/aquifer.ts";
+import {
+  accessible,
+  evaluateEvidence,
+  hasCoordinates,
+  hasRoutingCoordinates,
+  indexNearby,
+  isLowerArsenicEvidence,
+} from "./spatial.ts";
+
+export interface OptimizeOptions {
+  /** Demand cutoff in ug/L; defaults to settings.threshold. */
+  demandThreshold?: number;
+  /**
+   * "historical": geographic screening of historical survey points (valid coordinates,
+   * drinking wells, not denied/broken/private_restricted).
+   * "operational": requires verified routing coordinates, confirmed access, and fresh
+   * verified lower-arsenic evidence without conflicts.
+   */
+  mode?: "historical" | "operational";
+  now?: number;
+}
+
+/**
+ * Computes greedy maximum coverage, highest-density ranking, and exact analytical
+ * expected random coverage (uniform sampling without replacement) over distinct
+ * demand locations within `settings.radius`.
+ *
+ * Tie-breaking is deterministic by ascending `source_id`, making results completely
+ * invariant to input array order.
+ */
 export function optimize(
   batch: Batch,
   budget: number,
-  { threshold, radius }: Settings,
-  demandThreshold = threshold,
+  settings: Settings,
+  demandThresholdOrOptions: number | OptimizeOptions = settings.threshold,
 ): OptimizationResult {
-  const levels = latest(batch.measurements);
-  const high = batch.sources
-    .filter(
-      (s) => Number(levels.get(s.source_id)?.normalized_ug_l) > demandThreshold,
-    )
-    .sort((a, b) => a.latitude - b.latitude);
-  const candidates = batch.sources.filter(
+  const options: OptimizeOptions =
+    typeof demandThresholdOrOptions === "number"
+      ? { demandThreshold: demandThresholdOrOptions, mode: "historical" }
+      : demandThresholdOrOptions;
+  const mode = options.mode ?? "historical";
+  const demandThreshold = options.demandThreshold ?? settings.threshold;
+  const now = options.now ?? Date.now();
+
+  if (
+    !Number.isFinite(budget) ||
+    budget <= 0 ||
+    !Number.isFinite(settings.radius) ||
+    settings.radius <= 0
+  ) {
+    return { source_ids: [], greedy: 0, density: 0, random_mean: 0 };
+  }
+
+  // Deduplicate sources deterministically by source_id.
+  const uniqueSources = [
+    ...new Map(batch.sources.map((s) => [s.source_id, s])).values(),
+  ].sort((a, b) => a.source_id.localeCompare(b.source_id));
+
+  const evidence = evaluateEvidence(batch.measurements, settings.threshold, now);
+
+  const validPoints = uniqueSources.filter(
     (s) =>
-      Number(levels.get(s.source_id)?.normalized_ug_l) <= threshold &&
-      s.sharing_status !== "denied" &&
-      s.ownership !== "private_restricted" &&
-      s.operational_status !== "broken" &&
-      s.source_type === "drinking_well",
+      s.source_type === "drinking_well" &&
+      (mode === "operational" ? hasRoutingCoordinates(s) : hasCoordinates(s)),
   );
-  const counts = new Map<string, number>();
-  const sets = candidates.map((s) => {
-    const ids: string[] = [];
-    for (const h of high) {
-      if (h.latitude > s.latitude + radius / 110000) break;
-      if (h.latitude < s.latitude - radius / 110000) continue;
-      if (distanceMeters(s, h) <= radius) {
-        ids.push(h.source_id);
-        counts.set(h.source_id, 1 + (counts.get(h.source_id) || 0));
-      }
-    }
-    return { id: s.source_id, ids };
+
+  const demand = validPoints.filter((s) => {
+    const reading = evidence.get(s.source_id)?.effective;
+    return reading !== undefined && reading.normalized_ug_l > demandThreshold;
   });
-  const density = new Set(
-    [...sets]
-      .sort((a, b) => b.ids.length - a.ids.length)
-      .slice(0, budget)
-      .flatMap((x) => x.ids),
-  ).size;
-  const covered = new Set<string>(),
-    source_ids: string[] = [];
-  while (source_ids.length < budget) {
-    let best = 0,
-      winner;
-    for (const c of sets) {
-      if (c.ids.length <= best) continue;
-      const gain = c.ids.reduce((n, id) => n + Number(!covered.has(id)), 0);
-      if (gain > best) {
-        winner = c;
-        best = gain;
+
+  const candidates = validPoints.filter((s) => {
+    const ev = evidence.get(s.source_id);
+    if (!ev?.effective) return false;
+    if (mode === "operational") {
+      return (
+        accessible(s) &&
+        isLowerArsenicEvidence(ev, settings, now)
+      );
+    }
+    return (
+      ev.effective.normalized_ug_l <= settings.threshold &&
+      s.sharing_status !== "denied" &&
+      s.operational_status !== "broken" &&
+      s.ownership !== "private_restricted"
+    );
+  });
+
+  const cap = Math.min(candidates.length, Math.floor(budget));
+  if (cap === 0 || demand.length === 0) {
+    return { source_ids: [], greedy: 0, density: 0, random_mean: 0 };
+  }
+
+  const nearbyDemand = indexNearby(demand, settings.radius);
+  const degreeByDemand = new Map<string, number>();
+
+  // `candidates` is already sorted ascending by source_id for deterministic tie-breaking.
+  const sets = candidates.map((candidate) => {
+    const coveredIds = nearbyDemand(candidate)
+      .filter((d) => {
+        // Cross-country exclusion whenever both countries are specified.
+        if (
+          candidate.country &&
+          d.country &&
+          candidate.country !== d.country
+        ) {
+          return false;
+        }
+        return d.source_id !== candidate.source_id;
+      })
+      .map((d) => d.source_id);
+    for (const id of coveredIds) {
+      degreeByDemand.set(id, (degreeByDemand.get(id) ?? 0) + 1);
+    }
+    return { id: candidate.source_id, ids: coveredIds };
+  });
+
+  // Highest-density baseline: top `cap` candidates by neighborhood size (tie-break by source_id).
+  const byDensity = [...sets].sort(
+    (a, b) => b.ids.length - a.ids.length || a.id.localeCompare(b.id),
+  );
+  const densityCovered = new Set<string>();
+  for (let i = 0; i < cap; i++) {
+    for (const id of byDensity[i].ids) densityCovered.add(id);
+  }
+
+  // Greedy maximum coverage: at each step pick unselected candidate with largest marginal gain.
+  const covered = new Set<string>();
+  const selected = new Set<string>();
+  const source_ids: string[] = [];
+  while (source_ids.length < cap) {
+    let bestGain = 0;
+    let winner: (typeof sets)[number] | undefined;
+    for (const candidate of byDensity) {
+      if (candidate.ids.length < bestGain) break;
+      if (selected.has(candidate.id)) continue;
+      let gain = 0;
+      for (const id of candidate.ids) {
+        if (!covered.has(id)) gain++;
+      }
+      if (
+        gain > bestGain ||
+        (gain === bestGain &&
+          gain > 0 &&
+          winner &&
+          candidate.id.localeCompare(winner.id) < 0)
+      ) {
+        bestGain = gain;
+        winner = candidate;
       }
     }
     if (!winner) break;
+    selected.add(winner.id);
     source_ids.push(winner.id);
-    winner.ids.forEach((id) => covered.add(id));
+    for (const id of winner.ids) covered.add(id);
   }
-  // Exact expectation for uniform sampling without replacement.
+
+  // Exact analytical expected random coverage under uniform sampling without replacement:
+  // P(demand covered) = 1 - C(N - d, k) / C(N, k)
+  const N = sets.length;
+  const probCache = new Map<number, number>();
   let random_mean = 0;
-  for (const n of counts.values()) {
-    let miss = 1;
-    for (let i = 0; i < Math.min(budget, sets.length) && miss; i++)
-      miss *= 1 - n / (sets.length - i);
-    random_mean += 1 - miss;
+  for (const d of degreeByDemand.values()) {
+    let prob = probCache.get(d);
+    if (prob === undefined) {
+      let miss = 1;
+      for (let i = 0; i < cap && miss > 0; i++) {
+        miss *= Math.max(0, (N - d - i) / (N - i));
+      }
+      prob = 1 - miss;
+      probCache.set(d, prob);
+    }
+    random_mean += prob;
   }
-  return { source_ids, greedy: covered.size, density, random_mean };
+
+  return {
+    source_ids,
+    greedy: covered.size,
+    density: densityCovered.size,
+    random_mean,
+  };
 }

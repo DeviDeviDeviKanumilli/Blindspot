@@ -1,55 +1,211 @@
 import { z } from "zod";
-import type { Batch } from "../types/aquifer";
-const number = z
+import type { Batch, Measurement, WaterSource } from "../types/aquifer.ts";
+import { parseExactCollectionTime } from "./spatial.ts";
+
+export const MAX_NORMALIZED_UG_L = 1_000_000_000;
+const CENSORED_RE = /^(?:[<>]=?\s*\d|bdl$|nd$|below\s*detect|non[-\s]*detect|n\.?a\.?$)/i;
+const SCIENTIFIC_NUMBER_RE = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
+
+export const ALLOWED_UNITS = ["ug/L", "μg/L", "µg/L", "mg/L", "ppb"] as const;
+export type AllowedUnit = (typeof ALLOWED_UNITS)[number];
+
+export function unitFactorToUgL(unit: AllowedUnit): number {
+  return unit === "mg/L" ? 1000 : 1;
+}
+
+const coordinateSchema = z
   .string()
   .trim()
-  .regex(/^[-+]?(?:\d+\.?\d*|\.\d+)$/)
+  .regex(/^[-+]?(?:\d+\.?\d*|\.\d+)$/, "Enter a valid decimal coordinate")
   .transform(Number)
   .pipe(z.number().finite());
-export const rowSchema = z.object({
-  source_id: z
-    .string()
+
+const arsenicSchema = z
+  .string()
+  .trim()
+  .superRefine((val, ctx) => {
+    if (!val) {
+      ctx.addIssue({ code: "custom", message: "Arsenic concentration is required" });
+      return;
+    }
+    if (CENSORED_RE.test(val)) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "Censored or non-detect values (e.g. '<1', 'BDL', 'ND') cannot be guessed automatically; confirm numeric lab reporting convention",
+      });
+      return;
+    }
+    if (!SCIENTIFIC_NUMBER_RE.test(val)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Arsenic must be a finite numeric value",
+      });
+    }
+  })
+  .transform(Number)
+  .pipe(z.number().finite().nonnegative());
+
+export function createRowSchema(now = Date.now(), allowDemo = false) {
+  const todayUtc = new Date(now).toISOString().slice(0, 10);
+  return z.object({
+    source_id: z
+      .string()
+      .trim()
+      .min(1, "Well ID is required")
+      .refine(
+        (id) => allowDemo || !id.toUpperCase().startsWith("DEMO-"),
+        "DEMO- prefix is reserved for fictional scenarios",
+      )
+      .refine(
+        (id) => !id.toUpperCase().startsWith("BD-"),
+        "BD- prefix is reserved for historical Araihazar survey records",
+      ),
+    latitude: coordinateSchema.pipe(z.number().min(-90).max(90)),
+    longitude: coordinateSchema.pipe(z.number().min(-180).max(180)),
+    arsenic: arsenicSchema,
+    unit: z.enum(ALLOWED_UNITS, {
+      message: "Unit must be µg/L, ug/L, mg/L, or ppb (dilute water)",
+    }),
+    collection_date: z
+      .string()
+      .trim()
+      .refine(
+        (d) => parseExactCollectionTime(d) !== null && /^\d{4}-\d{2}-\d{2}$/.test(d),
+        "Collection date must be a valid YYYY-MM-DD calendar date",
+      )
+      .refine((d) => d <= todayUtc, "Future-dated measurements are not accepted"),
+  });
+}
+
+export const rowSchema = createRowSchema();
+
+export interface ValidateBatchOptions {
+  /** Optional organization or survey namespace to prevent external ID collisions. */
+  namespace?: string;
+  country?: string;
+  source_type?: WaterSource["source_type"];
+  location_precision?: string;
+  method?: Measurement["method"];
+  provenance?: string;
+  dataset_id?: string;
+  now?: number;
+  allowDemo?: boolean;
+}
+
+export function slugNamespace(raw: string | undefined): string {
+  if (!raw) return "";
+  return raw
     .trim()
-    .min(1)
-    .refine((id) => !id.startsWith("DEMO-")),
-  latitude: number.pipe(z.number().min(-90).max(90)),
-  longitude: number.pipe(z.number().min(-180).max(180)),
-  arsenic: number.pipe(z.number().nonnegative()),
-  unit: z.enum(["ug/L", "μg/L", "µg/L", "mg/L"]),
-  collection_date: z.iso
-    .date()
-    .refine((d) => d <= new Date().toISOString().slice(0, 10)),
-});
-export function validateBatch(input: unknown): Batch {
-  const rows = z.array(rowSchema).min(1).parse(input);
-  if (new Set(rows.map((r) => r.source_id)).size !== rows.length)
-    throw Error("Use one reading per source in each upload.");
-  const dataset_id = crypto.randomUUID();
-  return {
-    sources: rows.map((r) => ({
-      source_id: r.source_id,
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function stableHash(input: string): string {
+  // Deterministic 64-bit FNV-1a hex digest (runs in both browser and Node without async WebCrypto).
+  let h1 = 0x811c9dc5;
+  let h2 = 0xcbf29ce4;
+  for (let i = 0; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 0x01000193);
+  }
+  return (
+    (h1 >>> 0).toString(16).padStart(8, "0") +
+    (h2 >>> 0).toString(16).padStart(8, "0")
+  );
+}
+
+export function validateBatch(
+  input: unknown,
+  options: ValidateBatchOptions = {},
+): Batch {
+  const now = options.now ?? Date.now();
+  const schema = createRowSchema(now, options.allowDemo ?? false);
+  const rows = z.array(schema).min(1, "Provide at least one measurement row").parse(input);
+
+  const ns = slugNamespace(options.namespace);
+  const internalIds = rows.map((r) => (ns ? `${ns}:${r.source_id}` : r.source_id));
+  if (new Set(internalIds).size !== rows.length) {
+    throw new Error("Use one reading per source in each upload.");
+  }
+
+  const country = options.country?.trim() || "unknown";
+  const sourceType = options.source_type ?? "drinking_well";
+  if (sourceType !== "drinking_well" && sourceType !== "monitoring_well") {
+    throw new Error("Unsupported source type.");
+  }
+  const locationPrecision = options.location_precision?.trim() || "unknown";
+  const method: Measurement["method"] = options.method ?? "user_entry";
+  const provenance =
+    options.provenance?.trim() ||
+    (ns ? `Local import (${ns})` : "Local import (unverified transcription)");
+  const dataset_id =
+    options.dataset_id?.trim() ||
+    (ns
+      ? `import:${ns}`
+      : `import:${stableHash(JSON.stringify(rows.map((r) => [r.source_id, r.collection_date, r.arsenic, r.unit])))}`);
+
+  const sources: WaterSource[] = [];
+  const measurements: Measurement[] = [];
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const source_id = internalIds[i];
+    const normalized = r.arsenic * unitFactorToUgL(r.unit);
+    if (!Number.isFinite(normalized) || normalized < 0 || normalized > MAX_NORMALIZED_UG_L) {
+      throw new Error(
+        `Normalized arsenic value for ${r.source_id} is out of valid finite range.`,
+      );
+    }
+
+    sources.push({
+      source_id,
       external_id: r.source_id,
-      country: "unknown",
+      ...(ns ? { namespace: ns } : {}),
+      country,
       latitude: r.latitude,
       longitude: r.longitude,
-      location_precision: "unknown",
-      source_type: "drinking_well",
+      location_precision: locationPrecision,
+      source_type: sourceType,
       ownership: "unknown",
       sharing_status: "unknown",
       operational_status: "unknown",
       preferred_language: "und",
-    })),
-    measurements: rows.map((r) => ({
-      measurement_id: crypto.randomUUID(),
-      source_id: r.source_id,
+      provenance,
+      data_scope: "operational",
+    });
+
+    const deterministicId = `m:${stableHash(
+      JSON.stringify([
+        source_id,
+        "arsenic",
+        r.collection_date,
+        normalized,
+        r.unit,
+        method,
+      ]),
+    )}`;
+
+    measurements.push({
+      measurement_id: deterministicId,
+      source_id,
       analyte: "arsenic",
       value: r.arsenic,
       original_unit: r.unit,
-      normalized_ug_l: r.arsenic * (r.unit === "mg/L" ? 1000 : 1),
+      normalized_ug_l: normalized,
       collection_date: r.collection_date,
-      method: "user_entry",
+      method,
+      // User imports and OCR approvals ALWAYS remain pending verification.
       verification_status: "pending_review",
       dataset_id,
-    })),
-  };
+      provenance,
+      data_scope: "operational",
+    });
+  }
+
+  return { sources, measurements };
 }
