@@ -1,0 +1,196 @@
+.spatial.atlas {
+  background: #f2f5f6;
+  color: #233238;
+  --panel: clamp(246px, 23vw, 320px);
+}
+.atlas canvas {
+  display: block;
+  width: calc(100% - var(--panel) - 24px);
+  margin-left: auto;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.atlas canvas:active {
+  cursor: grabbing;
+}
+.atlasPanel,
+.atlasTools {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: #fffffff7;
+  box-shadow:
+    0 2px 5px #1c39430a,
+    0 10px 35px #1c394310;
+  border: 1px solid #dfe5e8;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.atlasPanel {
+  top: 24px;
+  left: 24px;
+  width: var(--panel);
+  max-height: calc(100% - 48px);
+}
+.atlasFind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 15px;
+  border-bottom: 1px solid #e5e9eb;
+}
+.atlasFind input {
+  border: 0;
+  background: none;
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 0;
+  color: inherit;
+}
+.atlasList {
+  overflow: auto;
+  padding: 6px 7px 9px;
+  overscroll-behavior: contain;
+}
+.atlas button,
+.atlasList > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+  border-radius: 8px;
+}
+.atlas button:hover,
+.atlasList > a:hover {
+  background: #edf3f4;
+}
+.atlasFind button {
+  width: auto;
+  padding: 5px;
+}
+.atlasList svg:last-child {
+  margin-left: auto;
+  color: #849196;
+  flex: none;
+}
+.atlasList h3 {
+  font:
+    600 12px Manrope,
+    sans-serif;
+  color: #617179;
+  margin: 16px 12px 5px;
+}
+.atlasList h2 {
+  font-size: 21px;
+  margin: 8px 12px;
+}
+.atlasList small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #58686f;
+  margin-top: 2px;
+}
+.atlasList p {
+  margin: 12px;
+  font-weight: 500;
+}
+.atlasList .allPlaces {
+  color: #076e6a;
+  font-size: 13px;
+}
+.atlasTools {
+  right: 20px;
+  bottom: 24px;
+  border-radius: 12px;
+}
+.atlasTools button {
+  padding: 12px;
+}
+.atlasTools button:first-child {
+  border-bottom: 1px solid #e5e9eb;
+}
+.atlasKey {
+  position: absolute;
+  bottom: 18px;
+  left: calc(50% + var(--panel) / 2);
+  transform: translateX(-50%);
+  font-size: 12px;
+  background: #ffffffdb;
+  padding: 6px 12px;
+  border-radius: 20px;
+  pointer-events: none;
+}
+.atlasKey:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #076e6a;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+@media (max-width: 950px) {
+  .atlas canvas {
+    width: 100%;
+    height: 74%;
+  }
+  .atlasPanel {
+    inset: auto 10px 10px;
+    width: auto;
+    max-height: 32%;
+  }
+  .atlasPanel:focus-within,
+  .atlasPanel:has(h2) {
+    max-height: 52%;
+  }
+  .atlasTools {
+    right: 10px;
+    bottom: 35%;
+  }
+  .atlasKey {
+    display: none;
+  }
+  .atlasFind input {
+    font-size: 16px;
+  }
+}
+.atlasWorld,
+.streetView,
+.streetCanvas {
+  position: absolute;
+  inset: 0;
+}
+.atlas .streetToggle,
+.streetView p {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  z-index: 1100;
+  width: auto;
+  background: white;
+  box-shadow: 0 1px 7px #183c5026;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.streetView p {
+  top: 60px;
+  padding: 10px;
+  max-width: 260px;
+}
+.atlasWorld > canvas {
+  position: relative;
+}

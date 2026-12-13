@@ -26,6 +26,7 @@ export const REQUIRED_LAZY_DATASET_PREFIXES = [
   "bgs_bwdb",
   "eawag_global",
   "gemstat_gw",
+  "hubeau",
   "bd_araihazar_kit",
   "hs_paired_points",
   "kh_wellmap",

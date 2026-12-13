@@ -704,6 +704,7 @@ export default function MapView({
           >
             {panel === "datasets" && (
               <>
+                <a className="dataRow" href="#map">Back to globe</a>
                 {MAP_DATASETS.map((d) => (
                   <button
                     className="dataRow"

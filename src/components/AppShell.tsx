@@ -1,9 +1,10 @@
+import { lazy, Suspense } from "react";
 import AquiferMark from "./AquiferMark";
 import Landing from "../views/Landing";
 import { useWorkspace } from "../data/workspace";
 import { useState, useEffect, type ReactNode } from "react";
 import {
-  Map as MapIcon,
+  Globe2 as MapIcon,
   FileUp,
   History,
   PanelsTopLeft,
@@ -20,6 +21,7 @@ import {
   type OfflineCacheStatus,
 } from "../engine/offlineCache";
 
+const Globe = lazy(() => import("../views/Globe"));
 const labels = {
   map: "Explore",
   ingest: "Import",
@@ -318,9 +320,15 @@ export default function AppShell({
             </a>
           </div>
         )}
+        {hash === "#map" && (
+          <Suspense fallback={<div className="spatial">Loading globe…</div>}>
+            <Globe />
+          </Suspense>
+        )}
         {(Object.keys(pages) as Page[]).map((k) => (
-          <div key={k} hidden={page !== k}>
+          <div key={k} hidden={page !== k || (k === "map" && hash === "#map")}>
             {(page === k || k === "map" || k === "ingest" || k === "replay") &&
+              (k !== "map" || hash !== "#map") &&
               pages[k]}
           </div>
         ))}

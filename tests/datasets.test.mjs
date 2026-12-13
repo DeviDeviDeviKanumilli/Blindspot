@@ -338,3 +338,22 @@ test("Mexico Comarca Lagunera (Zenodo 23424291, CC BY 4.0) retains 116 wells wit
   assert.match(meta.license, /CC BY 4\.0/);
   assert.ok(rows.every((r) => r[1] > 24 && r[1] < 27 && r[2] > -105 && r[2] < -102));
 });
+
+test("ADES regional snapshots preserve unique BSS stations and positive reporting limits", () => {
+  const groups = readJson("src/data/hubeau.json");
+  const regions = readJson("src/data/hubeau_meta.json");
+  const seen = new Set();
+  assert.equal(regions.length, 18);
+  for (const {id,count} of regions) {
+    assert.equal(groups[id].length, count);
+    for (const [sid,lat,lon,value,remark,place,date] of groups[id]) {
+      assert.ok(!seen.has(sid));
+      seen.add(sid);
+      assert.ok(place && Math.abs(lat)<=90 && Math.abs(lon)<=180);
+      assert.match(date, /^2024-\d\d-\d\d$/);
+      assert.ok([1,2,10].includes(remark));
+      assert.ok(remark === 1 ? value >= 0 : value > 0);
+    }
+  }
+  assert.equal(seen.size, 9733);
+});

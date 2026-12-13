@@ -1,4 +1,5 @@
 import type { Batch, Measurement, WaterSource } from "../types/aquifer.ts";
+import regions from "./hubeau_meta.json";
 import bdMeta from "./bd_meta.json";
 import bdKitMeta from "./bd_araihazar_kit_meta.json";
 import pkMeta from "./pk_2724_meta.json";
@@ -32,6 +33,8 @@ export type AnalysisMode =
   | "kit_calibration";
 
 export type MapDatasetId =
+  | `fr-${string}`
+  | `gems-${string}`
   | "bd-araihazar"
   | "bd-araihazar-kit"
   | "bd-hs-paired"
@@ -571,6 +574,31 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
     ],
     supportedModes: ["temporal_replay"],
   },
+  ...regions.map(({id,name,count}): DatasetDescriptor => ({
+    id: id as MapDatasetId, name: `ADES groundwater arsenic · ${name}, France (2024)`,
+    shortName: name + " · ADES", country: "France", region: name,
+    category: "regional_monitoring", categoryLabel: "France · Groundwater monitoring · 2024",
+    provenanceUrl: "https://hubeau.eaufrance.fr/page/api-qualite-nappes",
+    citation: "Eaufrance / BRGM, ADES via Hub’Eau, groundwater quality, arsenic (1369), 2024. Extracted 2026-12-13.",
+    license: "Licence Ouverte 2.0", recordCount: count, method: "lab",
+    instrument: "ADES monitoring network, methods vary", availableAnalytes: ["Arsenic (µg/L)"],
+    collectionDatePrecision: "Sample date in 2024", geographicPrecision: "Reported BSS station coordinates",
+    limitations: ["Latest 2024 sample per station, qualification 1 only. Ambiguous samples excluded. Below-limit results retain reported bounds."],
+    supportedModes: ["map","regional_summary"], regionLabel: "Commune",
+    disabledOptimizationReason: "Monitoring stations cannot establish access to drinking wells."
+  })),
+  ...Object.entries(gemstatMeta.stations_by_country).map(([country,count]): DatasetDescriptor => ({
+    id: `gems-${country.toLowerCase()}`, name: "GEMStat groundwater · "+country,
+    shortName: country+" · GEMStat", country, region: country,
+    category: "regional_monitoring", categoryLabel: "GEMStat · Country subset",
+    provenanceUrl: gemstatMeta.doi, citation: gemstatMeta.citation, license: gemstatMeta.license,
+    recordCount: count, method: "lab", instrument: gemstatMeta.instrument,
+    availableAnalytes: ["Arsenic (µg/L)"], collectionDatePrecision: "Latest station sample date",
+    geographicPrecision: "GEMStat monitoring station coordinates",
+    limitations: ["Included in the 16-country GEMStat archive.", gemstatMeta.censoring_policy],
+    supportedModes: ["map","regional_summary"], regionLabel: "Country",
+    disabledOptimizationReason: gemstatMeta.disabled_optimization_reason
+  })),
 ];
 
 export const MAP_DATASETS = DATASET_REGISTRY.filter((d) =>
@@ -600,7 +628,37 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
   const measurements: Measurement[] = [];
   const metaById = new Map<string, WellMeta>();
 
-  if (id === "bd-araihazar") {
+  if (id.startsWith("gems-")) {
+    const parent = await loadMapDataset("global-gemstat-gw");
+    for (const station of parent.batch.sources) {
+      if (station.country !== descriptor.country) continue;
+      sources.push(station);
+      metaById.set(station.source_id, parent.metaById.get(station.source_id)!);
+    }
+    measurements.push(...parent.batch.measurements.filter(m => metaById.has(m.source_id)));
+  } else if (id.startsWith("fr-")) {
+    const data = (await import("./hubeau.json")).default as unknown as Record<string, [string,number,number,number,number,string,string][]>;
+    for (const [sid,latitude,longitude,value,remark,place,date] of data[id]) {
+      const source_id = "ADES-"+sid;
+      const censored = remark !== 1;
+      sources.push({
+        source_id, external_id:sid, namespace:"ades-2024", country:"France",
+        latitude, longitude, location_precision:descriptor.geographicPrecision,
+        source_type:"monitoring_well", ownership:"unknown", sharing_status:"unknown",
+        operational_status:"unknown", preferred_language:"fr",
+        provenance:descriptor.citation, data_scope:"historical",
+      });
+      measurements.push({
+        measurement_id:source_id+"-"+date, source_id, analyte:"arsenic", value,
+        original_unit:"µg/L", normalized_ug_l:censored ? Number.NaN : value,
+        collection_date:date, method:"lab", verification_status:"pending_review",
+        dataset_id:id, provenance:descriptor.citation, data_scope:"historical",
+        qualifier:censored ? "<" : "=", censored, detection_limit_ug_l:censored ? value : null,
+      });
+      metaById.set(source_id,{ place,censored,wellType:"ADES monitoring station",collectionDate:date,
+        secondary:descriptor.region+" · "+date });
+    }
+  } else if (id === "bd-araihazar") {
     const [rowsMod, villagesMod] = await Promise.all([
       import("./bd.json"),
       import("./villages.json"),
