@@ -30,3 +30,26 @@ This file is copied without transformation from the prepared `Wells.csv` source 
 - Package and declared license: [CRAN carData](https://cran.r-project.org/web/packages/carData/index.html)
 - Original source file cited by the dataset documentation: [Gelman & Hill example data](https://sites.stat.columbia.edu/gelman/arm/examples/arsenic/wells.dat)
 - Book reference: Gelman, A. and Hill, J. (2007). *Data Analysis Using Regression and Multilevel/Hierarchical Models*. Cambridge University Press.
+
+## United States national WQX 3.0 snapshot
+
+`src/data/usgs_wqp.json` is a compact latest-result-per-site extract from the official [Water Quality Portal WQX 3.0 results API](https://www.waterqualitydata.us/wqx3/Result/search). The pinned snapshot covers arsenic results from NWIS groundwater well sites collected from 2018-01-01 through 2025-12-31. It contains 6,300 retained sites across 49 U.S. states and Washington, D.C.; a separate Alaska state query with the same filters returned no records. This is an NWIS-only provider extract, not all Water Quality Portal providers or all historical WQP measurements.
+
+The exact query is recorded in `src/data/usgs_wqp_meta.json`. To fetch a fresh raw CSV outside the deployable asset directory and regenerate the compact data and metadata:
+
+```powershell
+python scripts/fetch_wqp_national.py --output ..\aquifer-raw\wqp-nationwide\wqp-us-nwis-arsenic-2018-2025.csv
+python scripts/preprocess_usgs_wqp.py ..\aquifer-raw\wqp-nationwide\wqp-us-nwis-arsenic-2018-2025.csv --output-dir src\data --coverage-note "For this national 2018–2025 NWIS query, a separate Alaska state query (US:02) returned no matching records. This NWIS-only extract is not all WQP providers or all historical WQP records."
+```
+
+The pinned raw CSV contained 11,422 rows and has SHA-256 `a4b36aec6d46a23501a90f3b421ceb85325015cb4d4299f7976383ee3b38abf3`. It is intentionally not included in `public/datasets` or the PWA cache. Processing retained 11,096 eligible measurements and 6,300 latest-site tuples, excluded 290 non-groundwater and 36 `Systematic Contamination` rows, and found no invalid units, coordinates, or numeric values. Of eligible measurements, 8,820 were marked Accepted, 2,276 Provisional, and 2,827 non-detect; qualifiers and limits are retained without substituting zero. Same-day resolution dropped 1,386 extra readings from 1,186 duplicate site-date groups. The processed JSON is about 0.76 MB.
+
+The records are monitoring/observation wells and should not be treated as verified household drinking-water wells. Neighborhood switching optimization is disabled. The public-domain status applies to U.S. government records in this extract; consult WQP's [data and disclaimer information](https://www.waterqualitydata.us/dataAccessHelp) for source attribution and limitations.
+
+## Bangladesh Arsenic Risk Reduction Program (ARRP) data availability
+
+ARRP is an important national-scale data source, but no openly downloadable, well-level ARRP file with documented public redistribution rights was identified in the official materials reviewed for this release (as of 2026-12-12). We therefore do not include or recreate ARRP well-level records in this repository. Obtain the data and written reuse terms from DPHE or the research partners before building a public import.
+
+The [January 2026 IGC project report](https://www.theigc.org/sites/default/files/2026-01/Best-Final-Report-January-2026.pdf) reports 6.3 million well tests collected during 2021–2023 across approximately 300 upazilas, with a cleaned analysis set of about 6.0 million wells. It also states that tests were capped at 2,500 per union and roughly one-third of villages were absent; ARRP is therefore not a complete census of drinking-water wells. The [November 2026 working-paper listing](https://www.theigc.org/publications/improving-state-effectiveness-arsenic-risk-mitigation-experimental-evidence-bangladesh) and [November 2026 policy brief](https://www.theigc.org/publications/better-data-not-enough-targeting-arsenic-safe-wells-bangladesh) link publications, not a downloadable well-level dataset. The policy brief describes the project using DPHE test data and machine-learning estimates to produce village-level risk information; those derived outputs are not the underlying point records.
+
+DPHE's current [software directory](https://dphe.gov.bd/pages/static-pages/6922dd01933eb65569e13226) links its arsenic-checking app and Water Quality Testing & Report Management System. These are service links, not an open bulk-download or reuse license. Access to an app or dashboard does not by itself authorize extraction or republication of its well-level records.

@@ -22,12 +22,58 @@ export const REQUIRED_LAZY_DATASET_PREFIXES = [
   "usgs_wqp",
   "bgs_national",
   "bgs_mandari",
+  "bgs_special",
+  "bgs_bwdb",
   "eawag_global",
   "gemstat_gw",
+  "bd_araihazar_kit",
+  "hs_paired_points",
   "kh_wellmap",
   "vn_rrd",
   "mx_lagunera",
+  "villages",
+  "california",
+  "india-pre-01",
+  "india-pre-02",
+  "india-pre-03",
+  "india-post-01",
+  "india-post-02",
+  "india-post-03",
 ] as const;
+
+// PDF uploads use two lazy JavaScript chunks and a module worker asset.
+const REQUIRED_LAZY_LOCAL_ASSETS = [
+  { label: "pdf.js", pattern: /\/pdf-[A-Za-z0-9_-]+\.js$/ },
+  {
+    label: "pdf.worker.min.js",
+    pattern: /\/pdf\.worker\.min-[A-Za-z0-9_-]+\.js$/,
+  },
+  {
+    label: "pdf.worker.min.mjs",
+    pattern: /\/pdf\.worker\.min-[A-Za-z0-9_-]+\.mjs$/,
+  },
+] as const;
+
+const WORKBOX_PRECACHE_PREFIX = "workbox-precache-v2-";
+
+/** Workbox's default precache name is scoped to the active service worker. */
+export function getCurrentPrecacheCacheName(scope: string): string {
+  return `${WORKBOX_PRECACHE_PREFIX}${scope}`;
+}
+
+/**
+ * Read only the active service worker's Workbox precache. Other CacheStorage
+ * entries may belong to an older release and cannot prove this release is ready.
+ */
+export async function getCurrentPrecacheUrls(
+  cacheStorage: Pick<CacheStorage, "keys" | "open">,
+  scope: string,
+): Promise<string[]> {
+  const cacheName = getCurrentPrecacheCacheName(scope);
+  if (!(await cacheStorage.keys()).includes(cacheName)) return [];
+  const cache = await cacheStorage.open(cacheName);
+  return (await cache.keys()).map((request) => request.url);
+}
 
 function normalizePathname(raw: string): string {
   try {
@@ -59,26 +105,32 @@ export function evaluateOfflineCacheEntries(
   );
 
   const missingLocal = REQUIRED_LOCAL_ASSETS.filter((p) => !pathSet.has(p));
+  const missingLazyLocal = REQUIRED_LAZY_LOCAL_ASSETS.filter(
+    ({ pattern }) => !paths.some((p) => pattern.test(p)),
+  ).map(({ label }) => label);
 
   const missingDatasets = REQUIRED_LAZY_DATASET_PREFIXES.filter((prefix) => {
-    const pattern = new RegExp(`/${prefix}(?:-[A-Za-z0-9_-]+)?\\.js$`);
+    const pattern = new RegExp(
+      `/${prefix}(?:-[A-Za-z0-9_-]+)?\\.(?:js|json)$`,
+    );
     return !paths.some((p) => pattern.test(p));
   });
+  const missingAllLocal = [...missingLocal, ...missingLazyLocal];
 
   if (missingShell.length > 0) {
     return {
       status: "not_cached",
       missingShell,
-      missingLocal,
+      missingLocal: missingAllLocal,
       missingDatasets,
     };
   }
 
-  if (missingLocal.length > 0 || missingDatasets.length > 0) {
+  if (missingAllLocal.length > 0 || missingDatasets.length > 0) {
     return {
       status: "partial",
       missingShell,
-      missingLocal,
+      missingLocal: missingAllLocal,
       missingDatasets,
     };
   }

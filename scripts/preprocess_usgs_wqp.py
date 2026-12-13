@@ -27,12 +27,25 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
+import hashlib
 import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
 
 STATUS_RANK = {"Accepted": 3, "Final": 3, "Validated": 3, "Historical": 2, "Provisional": 1}
+NATIONAL_QUERY = (
+    "https://www.waterqualitydata.us/wqx3/Result/search?countrycode=US"
+    "&characteristicName=Arsenic&siteType=Well&startDateLo=01-01-2018"
+    "&startDateHi=12-31-2025&providers=NWIS&mimeType=csv&dataProfile=basicPhysChem"
+)
+US_STATE_CODES = {
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
+    "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
+    "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+    "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+    "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+}
 
 
 @dataclass(frozen=True)
@@ -109,6 +122,12 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("csv_path", type=Path)
     parser.add_argument("--output-dir", type=Path, default=Path("src/data"))
+    parser.add_argument("--api-query", default=NATIONAL_QUERY)
+    parser.add_argument(
+        "--coverage-note",
+        default="",
+        help="optional scope note for the specific source snapshot being processed",
+    )
     args = parser.parse_args()
 
     with args.csv_path.open(encoding="utf-8-sig", newline="") as f:
@@ -123,6 +142,10 @@ def main() -> None:
     indeterminate_obs_10 = 0
     indeterminate_obs_50 = 0
     provisional_measurements = 0
+    measurement_status_counts = collections.Counter()
+    duplicate_site_date_groups = 0
+    discarded_same_day_rows = 0
+    resolved_site_date_observations = 0
 
     wells: dict[str, dict[str, object]] = {}
     series_by_well: dict[str, list[Obs]] = collections.defaultdict(list)
@@ -225,6 +248,7 @@ def main() -> None:
             indeterminate_obs_50 += 1
         if status.lower() == "provisional":
             provisional_measurements += 1
+        measurement_status_counts[status] += 1
 
         retained_measurements += 1
         state = (r.get("Location_StatePostalCode") or "").strip() or "US"
@@ -259,7 +283,12 @@ def main() -> None:
             all_dates.append(obs.date)
 
         dates = sorted(by_date)
+        for same_day_items in by_date.values():
+            if len(same_day_items) > 1:
+                duplicate_site_date_groups += 1
+                discarded_same_day_rows += len(same_day_items) - 1
         chosen_series = [select_same_day(by_date[d]) for d in dates]
+        resolved_site_date_observations += len(chosen_series)
         first_obs = chosen_series[0]
         latest_obs = chosen_series[-1]
 
@@ -345,24 +374,47 @@ def main() -> None:
 
     det_10 = latest_class_10["exceeds"] + latest_class_10["at_or_below"]
     det_50 = latest_class_50["exceeds"] + latest_class_50["at_or_below"]
+    wells_by_state = collections.Counter(str(info["state"]) for info in wells.values())
+    observed_codes = set(wells_by_state)
+    state_count = len(observed_codes & US_STATE_CODES)
+    has_dc = "DC" in observed_codes
+    other_codes = sorted(observed_codes - US_STATE_CODES - {"DC", "US"})
+    has_us_fallback = "US" in observed_codes
+    if state_count == 50:
+        geographic_coverage = "all 50 U.S. states" + (" and Washington, D.C." if has_dc else "")
+    elif state_count:
+        geographic_coverage = f"{state_count} U.S. states" + (" and Washington, D.C." if has_dc else "")
+    elif has_dc:
+        geographic_coverage = "Washington, D.C."
+    else:
+        geographic_coverage = "No U.S. state coverage could be inferred from the retained records"
+    coverage_notes = [args.coverage_note.strip()] if args.coverage_note.strip() else []
+    if other_codes:
+        coverage_notes.append("Additional WQP state/jurisdiction codes present: " + ", ".join(other_codes) + ".")
+    if has_us_fallback:
+        coverage_notes.append(
+            f"{wells_by_state['US']} retained wells have no state code and use the US fallback label."
+        )
+    coverage_note = " ".join(coverage_notes)
+    source_sha256 = hashlib.sha256(args.csv_path.read_bytes()).hexdigest()
+    median_nn = round(nn_dists[len(nn_dists) // 2], 1)
 
     metadata = {
         "dataset_id": "usgs-wqp-wqx3-us-2018-2025",
-        "title": "USGS Water Quality Portal (WQX 3.0) Groundwater Arsenic — CA, NV, ME (2018–2025)",
+        "title": "USGS Water Quality Portal (WQX 3.0) Groundwater Arsenic — National NWIS extract (2018–2025)",
+        "geographic_coverage": geographic_coverage,
+        "coverage_note": coverage_note,
         "citation": (
             "U.S. Geological Survey (USGS) via National Water Quality Monitoring Council "
-            "Water Quality Portal (WQX 3.0), NWIS Groundwater Arsenic (2018–2025)."
+            "Water Quality Portal (WQX 3.0), nationwide NWIS groundwater arsenic extract "
+            "(2018–2025); accessed from the official WQP API."
         ),
         "source_url": "https://www.waterqualitydata.us/",
-        "api_query": (
-            "https://www.waterqualitydata.us/wqx3/Result/search?characteristicName=Arsenic"
-            "&siteType=Well&statecode=US:06&statecode=US:32&statecode=US:23"
-            "&startDateLo=01-01-2018&startDateHi=12-31-2025&providers=NWIS"
-            "&mimeType=csv&dataProfile=basicPhysChem"
-        ),
+        "api_query": args.api_query,
+        "raw_csv_sha256": source_sha256,
         "license": "U.S. Government Public Domain (17 U.S.C. 105)",
         "method": "lab",
-        "instrument": "USGS NWIS laboratory ICP-MS / filtered water assay (WQX 3.0)",
+        "instrument": "Methods as reported on individual USGS NWIS/WQP records; this extract can include multiple methods.",
         "censoring_policy": (
             "Non-detects preserve original qualifier ('<'), original measured value/limit, original unit, "
             "and Censoring Level detection limit (normalized to ug/L) without zero substitution. "
@@ -380,8 +432,13 @@ def main() -> None:
         "non_detect_measurements": non_detect_measurements,
         "indeterminate_observations": {"10": indeterminate_obs_10, "50": indeterminate_obs_50},
         "provisional_measurements": provisional_measurements,
+        "measurement_status_counts": dict(sorted(measurement_status_counts.items())),
         "date_range": [min(all_dates), max(all_dates)] if all_dates else [],
         "measurements_by_state": dict(states),
+        "wells_by_state": dict(sorted(wells_by_state.items())),
+        "same_day_duplicate_groups": duplicate_site_date_groups,
+        "same_day_discarded_rows": discarded_same_day_rows,
+        "resolved_site_date_observations": resolved_site_date_observations,
         "multi_date_wells": multi_date_wells,
         "temporal_crossings": crossings,
         "latest_well_thresholds_ug_l": {
@@ -399,13 +456,13 @@ def main() -> None:
             else 0.0,
         },
         "spatial_density_assessment": {
-            "median_nearest_neighbor_m": round(nn_dists[len(nn_dists) // 2], 1),
+            "median_nearest_neighbor_m": median_nn,
             "within_100m_count": sum(d <= 100.0 for d in nn_dists),
             "within_200m_count": sum(d <= 200.0 for d in nn_dists),
             "supports_neighborhood_optimization": False,
             "reason": (
-                f"Regional USGS NWIS monitoring network (median {round(nn_dists[len(nn_dists) // 2]):,} m "
-                "spacing across CA/NV/ME; monitoring/observation wells, not household drinking wells). "
+                f"National USGS NWIS monitoring network (median {round(median_nn):,} m "
+                "nearest-neighbor spacing; monitoring/observation wells, not household drinking wells). "
                 "Neighborhood switching optimization is disabled."
             ),
         },

@@ -13,6 +13,7 @@ import type { Settings } from "../types/aquifer";
 import { DEFAULT_FRESHNESS_DAYS } from "../engine/spatial";
 import {
   evaluateOfflineCacheEntries,
+  getCurrentPrecacheUrls,
   type OfflineCacheAudit,
   type OfflineCacheStatus,
 } from "../engine/offlineCache";
@@ -54,13 +55,7 @@ async function checkOfflineCacheReady(): Promise<{
         });
     }
 
-    const keys = await caches.keys();
-    const cachedUrls: string[] = [];
-    for (const key of keys) {
-      const cache = await caches.open(key);
-      const reqs = await cache.keys();
-      for (const req of reqs) cachedUrls.push(req.url);
-    }
+    const cachedUrls = await getCurrentPrecacheUrls(caches, reg.scope);
 
     const audit = evaluateOfflineCacheEntries(cachedUrls, shellUrls);
     return { status: audit.status, audit };

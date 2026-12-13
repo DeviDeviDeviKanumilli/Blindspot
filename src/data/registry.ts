@@ -350,10 +350,10 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
   },
   {
     id: "us-usgs-wqp",
-    name: "USGS Water Quality Portal WQX 3.0 (CA, NV, ME)",
+    name: usgsMeta.title,
     shortName: "USGS WQX 3.0 (US)",
     country: "United States",
-    region: "California, Nevada, and Maine NWIS groundwater wells (2018–2025)",
+    region: `NWIS groundwater wells in ${usgsMeta.geographic_coverage} (2018–2025)`,
     category: "regional_monitoring",
     categoryLabel: "USGS NWIS groundwater monitoring wells (WQX 3.0)",
     provenanceUrl: usgsMeta.source_url,
@@ -363,15 +363,16 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
     method: "lab",
     instrument: usgsMeta.instrument,
     availableAnalytes: [
-      "Arsenic (µg/L; 2,899 strict Groundwater lab results across 1,997 wells; 256 non-detects)",
+      `Arsenic (µg/L), ${usgsMeta.retained_measurements.toLocaleString()} groundwater results from ${usgsMeta.retained_wells.toLocaleString()} wells, including ${usgsMeta.non_detect_measurements.toLocaleString()} non-detects`,
     ],
     collectionDatePrecision: `Exact sample dates (${usgsMeta.date_range.join(" to ")})`,
     geographicPrecision:
-      "USGS NWIS well coordinates (NAD83 standardized; median 1,904 m spacing; 197 non-groundwater & 6 QC-contaminated rows excluded)",
+      "USGS NWIS well coordinates, using standardized portal coordinates when available",
     limitations: [
       usgsMeta.spatial_density_assessment.reason,
+      usgsMeta.coverage_note,
       "USGS NWIS wells are monitoring/observation/mixed wells — NOT verified household drinking-water wells.",
-      "Includes 585 provisional USGS measurements alongside 2,314 accepted records (labeled per record).",
+      `Includes ${usgsMeta.provisional_measurements.toLocaleString()} provisional USGS measurements with status retained per record.`,
     ],
     supportedModes: ["map", "regional_summary", "temporal_replay"],
     disabledOptimizationReason: usgsMeta.spatial_density_assessment.reason,

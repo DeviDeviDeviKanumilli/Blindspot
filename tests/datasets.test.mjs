@@ -196,21 +196,50 @@ test("BGS Mandari Village (236 boreholes) preserves <30 ug/L detection limit (0 
   }
 });
 
-test("USGS Water Quality Portal WQX 3.0 excludes non-groundwater/contaminated rows and tracks temporal crossings", () => {
+test("USGS Water Quality Portal WQX 3.0 national NWIS snapshot has exact counts, coverage, censoring, and temporal statistics", () => {
   const rows = readJson("src/data/usgs_wqp.json");
   const meta = readJson("src/data/usgs_wqp_meta.json");
 
-  assert.equal(rows.length, 1997);
-  assert.equal(meta.retained_wells, 1997);
-  assert.equal(meta.retained_measurements, 2899);
-  assert.equal(meta.excluded_non_groundwater, 197);
-  assert.equal(meta.excluded_systematic_contamination, 6);
-  assert.equal(meta.multi_date_wells, 396);
-  assert.equal(meta.temporal_crossings["10"].any_consecutive, 6);
-  assert.equal(meta.indeterminate_observations["10"], 0);
+  assert.equal(meta.raw_rows, 11422);
+  assert.equal(rows.length, 6300);
+  assert.equal(meta.retained_wells, 6300);
+  assert.equal(meta.retained_measurements, 11096);
+  assert.equal(meta.excluded_non_groundwater, 290);
+  assert.equal(meta.excluded_systematic_contamination, 36);
+  assert.equal(meta.excluded_invalid_coord_or_value, 0);
   assert.equal(meta.excluded_blank_or_unknown_unit, 0);
+  assert.equal(meta.geographic_coverage, "49 U.S. states and Washington, D.C.");
+  assert.equal(Object.keys(meta.wells_by_state).length, 50);
+  assert.equal(meta.wells_by_state.DC, 10);
+  assert.equal(meta.wells_by_state.CA, 1927);
+  assert.equal(meta.wells_by_state.NV, 63);
+  assert.equal(meta.wells_by_state.ME, 7);
+  assert.equal(meta.wells_by_state.AK, undefined);
+  assert.equal(Object.values(meta.wells_by_state).reduce((sum, n) => sum + n, 0), rows.length);
+  assert.match(meta.coverage_note, /Alaska state query \(US:02\).*no matching records/i);
+  assert.equal(meta.measurement_status_counts.Accepted, 8820);
+  assert.equal(meta.measurement_status_counts.Provisional, 2276);
+  assert.equal(meta.provisional_measurements, 2276);
+  assert.equal(meta.same_day_duplicate_groups, 1186);
+  assert.equal(meta.same_day_discarded_rows, 1386);
+  assert.equal(meta.resolved_site_date_observations, 9710);
+  assert.equal(meta.non_detect_measurements, 2827);
+  assert.equal(meta.indeterminate_observations["10"], 17);
+  assert.equal(meta.indeterminate_observations["50"], 13);
+  assert.equal(meta.multi_date_wells, 1136);
+  assert.equal(meta.temporal_crossings["10"].first_to_last_up, 8);
+  assert.equal(meta.temporal_crossings["10"].first_to_last_down, 11);
+  assert.equal(meta.temporal_crossings["10"].any_consecutive, 31);
+  assert.equal(meta.temporal_crossings["50"].first_to_last_up, 4);
+  assert.equal(meta.temporal_crossings["50"].first_to_last_down, 3);
+  assert.equal(meta.temporal_crossings["50"].any_consecutive, 8);
+  assert.equal(meta.latest_well_thresholds_ug_l.above_10, 596);
+  assert.equal(meta.latest_well_thresholds_ug_l.determinate_pct_above_10, 9.5);
+  assert.equal(meta.latest_well_thresholds_ug_l.above_50, 101);
+  assert.equal(meta.latest_well_thresholds_ug_l.determinate_pct_above_50, 1.6);
   assert.match(meta.censoring_policy, /without zero substitution/i);
   assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, false);
+  assert.equal(meta.spatial_density_assessment.median_nearest_neighbor_m, 3136);
   assert.match(meta.license, /Public Domain/i);
 });
 

@@ -2,7 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { validateBatch } from "../src/engine/validation.ts";
 import { parseIngestFileContent } from "../src/engine/ingestParser.ts";
-import { evaluateOfflineCacheEntries, REQUIRED_LAZY_DATASET_PREFIXES, REQUIRED_LOCAL_ASSETS } from "../src/engine/offlineCache.ts";
+import {
+  evaluateOfflineCacheEntries,
+  getCurrentPrecacheCacheName,
+  getCurrentPrecacheUrls,
+  REQUIRED_LAZY_DATASET_PREFIXES,
+  REQUIRED_LOCAL_ASSETS,
+} from "../src/engine/offlineCache.ts";
 import { parseOcrDraft } from "../src/ai/ocrExtractor.ts";
 import { formatSafeCsv, sanitizeCsvCell } from "../src/components/export.ts";
 
@@ -129,12 +135,18 @@ test("CSV and GeoJSON ingest parsers carry sample_event_id end-to-end into valid
   assert.equal(geoBatch.measurements[0].sample_event_id, "REP-X");
 });
 
-test("Offline cache audit verifies shell, OCR/fonts, and all 6 lazy-loaded dataset chunks", () => {
+test("Offline cache audit verifies shell, OCR/fonts, datasets, history, and PDF assets", () => {
   const shell = ["https://app.test/assets/index-abc123.js", "https://app.test/assets/index-def456.css"];
   const allCached = [
     ...REQUIRED_LOCAL_ASSETS.map((p) => `https://app.test${p}`),
     ...shell,
-    ...REQUIRED_LAZY_DATASET_PREFIXES.map((p) => `https://app.test/assets/${p}-XYZ99.js?__WB_REVISION__=1`),
+    ...REQUIRED_LAZY_DATASET_PREFIXES.map((p) => {
+      const ext = p.startsWith("india-") ? "json" : "js";
+      return `https://app.test/assets/${p}-XYZ99.${ext}?__WB_REVISION__=1`;
+    }),
+    "https://app.test/assets/pdf-ABC123.js",
+    "https://app.test/assets/pdf.worker.min-DEF456.js",
+    "https://app.test/assets/pdf.worker.min-GHI789.mjs",
   ];
 
   const full = evaluateOfflineCacheEntries(allCached, shell);
@@ -153,6 +165,92 @@ test("Offline cache audit verifies shell, OCR/fonts, and all 6 lazy-loaded datas
   const missingShell = allCached.filter((u) => !u.includes("index-abc123"));
   const notCached = evaluateOfflineCacheEntries(missingShell, shell);
   assert.equal(notCached.status, "not_cached");
+});
+
+test("Offline cache audit ignores assets found only in stale service-worker caches", async () => {
+  const scope = "https://app.test/";
+  const currentName = getCurrentPrecacheCacheName(scope);
+  const shell = ["https://app.test/assets/index-current.js"];
+  const currentUrls = [
+    "https://app.test/index.html",
+    ...shell,
+    ...REQUIRED_LOCAL_ASSETS.filter((p) => p !== "/index.html").map(
+      (p) => `https://app.test${p}`,
+    ),
+    "https://app.test/assets/pdf-current.js",
+    "https://app.test/assets/pdf.worker.min-current.js",
+    "https://app.test/assets/pdf.worker.min-current.mjs",
+  ];
+  const cachesByName = new Map([
+    [
+      "workbox-precache-v2-https://app.test/old-scope/",
+      [...currentUrls, ...REQUIRED_LAZY_DATASET_PREFIXES.map((p) => `https://app.test/assets/${p}-OLD.js`)],
+    ],
+    [currentName, currentUrls],
+  ]);
+  const storage = {
+    keys: async () => [...cachesByName.keys()],
+    open: async (name) => ({
+      keys: async () => (cachesByName.get(name) ?? []).map((url) => ({ url })),
+    }),
+  };
+
+  const activeUrls = await getCurrentPrecacheUrls(storage, scope);
+  const audit = evaluateOfflineCacheEntries(activeUrls, shell);
+  assert.equal(audit.status, "partial");
+  assert.deepEqual(audit.missingDatasets, [...REQUIRED_LAZY_DATASET_PREFIXES]);
+  assert.deepEqual(activeUrls, currentUrls);
+});
+
+test("Offline cache audit requires each new dataset chunk and all India history files", () => {
+  const shell = ["https://app.test/assets/index-current.js"];
+  const allCached = [
+    "https://app.test/index.html",
+    ...shell,
+    ...REQUIRED_LOCAL_ASSETS.filter((p) => p !== "/index.html").map(
+      (p) => `https://app.test${p}`,
+    ),
+    ...REQUIRED_LAZY_DATASET_PREFIXES.map((p) =>
+      `https://app.test/assets/${p}-CURRENT.${p.startsWith("india-") ? "json" : "js"}`,
+    ),
+    "https://app.test/assets/pdf-current.js",
+    "https://app.test/assets/pdf.worker.min-current.js",
+    "https://app.test/assets/pdf.worker.min-current.mjs",
+  ];
+
+  for (const prefix of [
+    "bd_araihazar_kit",
+    "bgs_bwdb",
+    "bgs_special",
+    "hs_paired_points",
+    "india-pre-01",
+    "india-post-03",
+  ]) {
+    const missing = allCached.filter((url) => !url.includes(`/${prefix}-CURRENT.`));
+    const audit = evaluateOfflineCacheEntries(missing, shell);
+    assert.equal(audit.status, "partial", prefix);
+    assert.deepEqual(audit.missingDatasets, [prefix]);
+  }
+});
+
+test("Offline cache audit requires the PDF.js worker module for offline PDF OCR", () => {
+  const shell = ["https://app.test/assets/index-current.js"];
+  const allCached = [
+    "https://app.test/index.html",
+    ...shell,
+    ...REQUIRED_LOCAL_ASSETS.filter((p) => p !== "/index.html").map(
+      (p) => `https://app.test${p}`,
+    ),
+    ...REQUIRED_LAZY_DATASET_PREFIXES.map((p) =>
+      `https://app.test/assets/${p}-CURRENT.${p.startsWith("india-") ? "json" : "js"}`,
+    ),
+    "https://app.test/assets/pdf-current.js",
+    "https://app.test/assets/pdf.worker.min-current.js",
+  ];
+
+  const audit = evaluateOfflineCacheEntries(allCached, shell);
+  assert.equal(audit.status, "partial");
+  assert.deepEqual(audit.missingLocal, ["pdf.worker.min.mjs"]);
 });
 
 test("unit conversions, scientific notation, namespacing, and pending_review invariant", () => {
