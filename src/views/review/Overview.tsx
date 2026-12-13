@@ -123,8 +123,8 @@ export default function Overview({
     <div className="ov">
       <div className="ov-head">
         <div>
-          <h1>Workspace overview</h1>
-          <p>Local fieldwork · Saved on this device</p>
+          <h1>Monitoring</h1>
+          <p>Arsenic changes across repeat-tested groundwater networks.</p>
         </div>
         <div className="ov-threshold">
           <span id="ov-th">Arsenic threshold</span>
@@ -147,79 +147,14 @@ export default function Overview({
         </div>
       </div>
 
-      <div className="opsLinks">
-        {[
-          [
-            "Wells with readings",
-            new Set(readings.map((m) => m.source_id)).size,
-            "#map/local",
-          ],
-          [
-            "Pending evidence",
-            readings.filter((m) => m.verification_status === "pending_review")
-              .length,
-            "#ingest",
-          ],
-          [
-            "Open field checks",
-            local.tasks.filter(
-              (t) =>
-                t.status === "open" &&
-                t.data_scope !== "demo" &&
-                !t.source_id.startsWith("DEMO-"),
-            ).length,
-            "#replay/queue",
-          ],
-          [
-            "Household plans",
-            local.plans.filter(
-              (p) =>
-                p.data_scope !== "demo" &&
-                !p.demand_location_id.startsWith("DEMO-"),
-            ).length,
-            "#cards/plans",
-          ],
-        ].map(([label, value, link]) => (
-          <a key={label} href={String(link)}>
-            {label}
-            <strong>{value}</strong>
-          </a>
-        ))}
-      </div>
-      <div className="flow">
-        <a href={plannerLink()}>Plan inspections →</a>
-        <a href="#ingest">Import readings</a>
-        <a href="#replay">Research & analytics</a>
-      </div>
-      {readings.length > 0 && (
-        <section className="ov-panel">
-          <h2>Recent imports</h2>
-          {[...readings]
-            .sort((a, b) =>
-              (b.imported_at || "").localeCompare(a.imported_at || ""),
-            )
-            .slice(0, 5)
-            .map((m) => (
-              <p key={m.measurement_id}>
-                {m.source_id} ·{" "}
-                {m.imported_at
-                  ? "Imported " + new Date(m.imported_at).toLocaleString()
-                  : "Import date unavailable"}{" "}
-                · Sampled {m.collection_date} ·{" "}
-                {m.verification_status.replaceAll("_", " ")}
-              </p>
-            ))}
-        </section>
-      )}
       <section
         className="ov-panel ov-comparison"
         aria-label="Threshold crossings"
       >
-        <h2>Historical networks · Sites crossing {threshold} µg/L</h2>
+        <h2>Sites crossing {threshold} µg/L</h2>
         <p className="sub">
-          Detail scale 0–{scale}% of all repeat-tested sites. A site counts once
-          if consecutive readings fall on opposite sides of the threshold.
-          Indeterminate non-detects are excluded.
+          Share of repeat-tested sites with consecutive readings on opposite
+          sides of the threshold. Indeterminate non-detects are excluded.
         </p>
         <div className="ov-scale" aria-hidden>
           <span>Network</span>
@@ -229,7 +164,7 @@ export default function Overview({
             ))}
           </div>
           <span>Share</span>
-          <span>Sites / total</span>
+          <span>Crossed / retested</span>
         </div>
         {networks.map((network) => {
           const share = network.of ? network.crossed / network.of : 0;
@@ -253,6 +188,75 @@ export default function Overview({
           );
         })}
       </section>
+      <details className="ov-panel ov-workspace">
+        <summary>
+          Local workspace <small>Readings, plans and field checks</small>
+        </summary>
+        <div className="opsLinks">
+          {[
+            [
+              "Wells with readings",
+              new Set(readings.map((m) => m.source_id)).size,
+              "#map/local",
+            ],
+            [
+              "Pending evidence",
+              readings.filter((m) => m.verification_status === "pending_review")
+                .length,
+              "#ingest",
+            ],
+            [
+              "Open field checks",
+              local.tasks.filter(
+                (t) =>
+                  t.status === "open" &&
+                  t.data_scope !== "demo" &&
+                  !t.source_id.startsWith("DEMO-"),
+              ).length,
+              "#replay/queue",
+            ],
+            [
+              "Household plans",
+              local.plans.filter(
+                (p) =>
+                  p.data_scope !== "demo" &&
+                  !p.demand_location_id.startsWith("DEMO-"),
+              ).length,
+              "#cards/plans",
+            ],
+          ].map(([label, value, link]) => (
+            <a key={label} href={String(link)}>
+              {label}
+              <strong>{value}</strong>
+            </a>
+          ))}
+        </div>
+        <div className="flow">
+          <a href={plannerLink()}>Plan inspections →</a>
+          <a href="#ingest">Import readings</a>
+          <a href="#replay">Field review</a>
+        </div>
+        {readings.length > 0 && (
+          <section className="ov-panel">
+            <h2>Recent imports</h2>
+            {[...readings]
+              .sort((a, b) =>
+                (b.imported_at || "").localeCompare(a.imported_at || ""),
+              )
+              .slice(0, 5)
+              .map((m) => (
+                <p key={m.measurement_id}>
+                  {m.source_id} ·{" "}
+                  {m.imported_at
+                    ? "Imported " + new Date(m.imported_at).toLocaleString()
+                    : "Import date unavailable"}{" "}
+                  · Sampled {m.collection_date} ·{" "}
+                  {m.verification_status.replaceAll("_", " ")}
+                </p>
+              ))}
+          </section>
+        )}
+      </details>
       <details className="ov-panel ov-demo">
         <summary>Fictional scenario · Household plan reassessment</summary>
         <a href="#replay/queue-demo">Open demo checks →</a>
@@ -363,10 +367,9 @@ export default function Overview({
       <section className="ov-panel ov-limits">
         <h2>Evidence and limits</h2>
         <p className="ov-safety">
-          <AlertTriangle size={15} aria-hidden /> Historical and screening data
-          cannot establish that water is safe to drink today. Aquifer ranks
-          records for re-testing. It does not issue drinking-water
-          recommendations.
+          <AlertTriangle size={15} aria-hidden /> Historical and screening
+          results help prioritize retesting. Current drinking-water safety
+          requires fresh evidence.
         </p>
         <details>
           <summary>Methods, sources and workspace backup</summary>

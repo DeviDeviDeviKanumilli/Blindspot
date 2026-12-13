@@ -178,9 +178,7 @@ export default function Ingest({
       });
       await onApprove(batch);
       replace([], "");
-      say(
-        "Transcription saved locally as pending verification (not lab-authenticated). Open Verification for follow-up tasks.",
-      );
+      say("Readings saved locally for verification.");
     } catch (e) {
       say(String(e instanceof Error ? e.message : e));
     } finally {
@@ -189,24 +187,32 @@ export default function Ingest({
   }
 
   return (
-    <div className="intake">
-      <h1>Import readings</h1>
-      <ol className="steps">
-        {["Upload", "Review and validate", "Submit for verification"].map(
-          (label, i) => (
-            <li
-              key={label}
-              aria-current={
-                i === (confirm ? 2 : rows.length ? 1 : 0) ? "step" : undefined
-              }
-            >
-              {i + 1}. {label}
-            </li>
-          ),
-        )}
-      </ol>
+    <div
+      className="intake intakeWorkspace"
+      data-stage={confirm ? "confirm" : rows.length ? "review" : "start"}
+    >
+      <div className="intakeTitle">
+        <h1>Import readings</h1>
+        {!rows.length && <p>Add groundwater test results to this workspace.</p>}
+      </div>
+      {rows.length > 0 && (
+        <ol className="steps">
+          {["Add readings", "Check details", "Save for review"].map(
+            (label, i) => (
+              <li
+                key={label}
+                aria-current={
+                  i === (confirm ? 2 : rows.length ? 1 : 0) ? "step" : undefined
+                }
+              >
+                <span>{i + 1}</span> {label}
+              </li>
+            ),
+          )}
+        </ol>
+      )}
       <section
-        className="hero"
+        className="hero intakeDrop"
         hidden={!!rows.length}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -215,10 +221,13 @@ export default function Ingest({
         }}
       >
         <div className="copy">
-          <h2>Drop a survey or lab report here</h2>
-          <p>
-            CSV, GeoJSON, single-page PDF or an English lab photo. Files are
-            processed on this device.
+          <div className="intakeGlyph">
+            <Upload size={26} strokeWidth={1.6} aria-hidden />
+          </div>
+          <h2>Add a survey or lab report</h2>
+          <p>Drop a file here or browse your device.</p>
+          <p className="intakeFormats">
+            CSV, GeoJSON, single-page PDF or an English lab photo
           </p>
           <div className="actions">
             <button disabled={busy} onClick={() => file.current?.click()}>
@@ -240,12 +249,14 @@ export default function Ingest({
                 e.target.value = "";
               }}
             />
+          </div>
+          <div className="intakeAlternatives">
             <button
               disabled={busy}
               className="plain"
               onClick={() => replace([emptyIngestRow()], "Manual entry")}
             >
-              Enter one reading
+              Enter a reading
             </button>
             <a
               download="aquifer-template.csv"
@@ -255,7 +266,7 @@ export default function Ingest({
               }
             >
               <Download />
-              Download template
+              CSV template
             </a>
           </div>
         </div>
@@ -286,7 +297,7 @@ export default function Ingest({
             <div className="head">
               <Table2 />
               <h2>Review readings</h2>
-              <span className="tag">{name || "Empty operational intake"}</span>
+              <span className="tag">{name || "Untitled import"}</span>
               {rows.length > 0 && (
                 <button
                   className="plain"
@@ -307,10 +318,10 @@ export default function Ingest({
               }}
             >
               <label>
-                Dataset / org namespace (required){" "}
+                Dataset ID{" "}
                 <input
                   aria-label="Dataset namespace"
-                  placeholder="e.g. team-a-2026 (avoids ID collisions)"
+                  placeholder="e.g. team-a-2026"
                   value={namespace}
                   onChange={(e) => setNamespace(e.target.value)}
                   disabled={busy}
@@ -396,7 +407,7 @@ export default function Ingest({
                       >
                         No operational readings loaded yet. Choose a
                         CSV/GeoJSON/OCR file or click{" "}
-                        <strong>Enter one reading</strong> to add a row.
+                        <strong>Enter a reading</strong> to add a row.
                       </td>
                     </tr>
                   )}
@@ -577,11 +588,9 @@ export default function Ingest({
           </section>
           <div className="bottom">
             <p>
-              {!rows.length
-                ? "Load a CSV, GeoJSON, OCR document, or add manual rows to begin operational intake."
-                : "Approving commits your transcription as pending_review (does not authenticate lab provenance). Units: µg/L, mg/L, or ppb (dilute water 1:1 with µg/L). Optional Sample event ID distinguishes same-day replicates from duplicate imports."}{" "}
-              {invalid > 0 &&
-                "Avoid reserved DEMO-/BD-/PK-R/MND-/BGS-/CA-/USGS-/EAWAG- IDs. Reject censored strings (<1, BDL), future dates, and invalid coordinates."}
+              {invalid > 0
+                ? "Check the highlighted fields before continuing."
+                : "Readings are saved locally as pending verification."}
             </p>
             <button
               disabled={!nsSlug || !!invalid || !rows.length || busy}
@@ -618,7 +627,7 @@ export default function Ingest({
               disabled={busy || !!invalid || !nsSlug}
               onClick={submit}
             >
-              Submit for verification
+              Save for review
             </button>
           </div>
         </section>
