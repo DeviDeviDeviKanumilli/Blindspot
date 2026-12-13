@@ -1,0 +1,25 @@
+{
+  "dataset_id": "hydroshare-arai-2021-dataset-2",
+  "title": "Groundwater arsenic measurements from Araihazar, Bangladesh (Dataset 2)",
+  "citation": "Jameel, M. Y. (2021). Groundwater arsenic measurements from Araihazar, Bangladesh. HydroShare. https://doi.org/10.4211/hs.8e1373d87419447c945625af13f0a2ea",
+  "doi": "https://doi.org/10.4211/hs.8e1373d87419447c945625af13f0a2ea",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source_unit": "ppb",
+  "unit_note": "Reported in ppb; interpreted 1:1 as ug/L for dilute groundwater in this historical screening demonstration.",
+  "date_note": "Individual sample collection dates are not established by Dataset2.csv. The Year column records well installation year and is not treated as a test date.",
+  "raw_rows": 6605,
+  "retained_wells": 6595,
+  "excluded_missing_or_invalid_coords": 10,
+  "excluded_invalid_arsenic": 0,
+  "excluded_missing_or_duplicate_id": 0,
+  "blank_or_na_install_year_retained": 2,
+  "duplicate_coordinate_pairs": 32,
+  "wells_sharing_exact_coordinates": 66,
+  "threshold_counts_ug_l": {
+    "at_or_below_10": 1735,
+    "above_10": 4860,
+    "above_10_through_50": 1407,
+    "above_50": 3453
+  }
+}
