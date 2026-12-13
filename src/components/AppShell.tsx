@@ -10,6 +10,8 @@ import {
   MapPin,
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
+import { DEFAULT_FRESHNESS_DAYS } from "../engine/spatial";
+
 const labels = {
   overview: "Overview",
   map: "Well explorer",
@@ -19,20 +21,63 @@ const labels = {
 };
 const icons = [LayoutGrid, MapPinned, Files, History, PanelsTopLeft];
 type Page = keyof typeof labels;
+
+type CacheStatus = "checking" | "cached" | "not_cached";
+
+async function checkOfflineCacheReady(): Promise<CacheStatus> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
+    return "not_cached";
+  }
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg || !reg.active) return "not_cached";
+    if (typeof caches === "undefined") return "not_cached";
+    const keys = await caches.keys();
+    for (const key of keys) {
+      const cache = await caches.open(key);
+      const entries = await cache.keys();
+      if (entries.length > 0) return "cached";
+    }
+    return "not_cached";
+  } catch {
+    return "not_cached";
+  }
+}
+
 export default function AppShell({
   pages,
   settings,
   set,
+  policyNotice,
+  onDismissNotice,
 }: {
   pages: Record<Page, ReactNode>;
   settings: Settings;
   set: (s: Settings) => void;
+  policyNotice?: string;
+  onDismissNotice?: () => void;
 }) {
   const workspace = useWorkspace();
-  const [cached, cache] = useState(false);
+  const [cacheStatus, setCacheStatus] = useState<CacheStatus>("checking");
+
   useEffect(() => {
-    navigator.serviceWorker?.ready.then(() => cache(true));
+    let active = true;
+    const refresh = () => {
+      checkOfflineCacheReady().then((status) => {
+        if (active) setCacheStatus(status);
+      });
+    };
+    refresh();
+    navigator.serviceWorker?.addEventListener("controllerchange", refresh);
+    navigator.serviceWorker?.ready.then(refresh).catch(() => {});
+    const timer = window.setTimeout(refresh, 2500);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      navigator.serviceWorker?.removeEventListener("controllerchange", refresh);
+    };
   }, []);
+
   const [hash, change] = useState(location.hash);
   const [online, status] = useState(navigator.onLine);
   useEffect(() => {
@@ -50,8 +95,16 @@ export default function AppShell({
       window.removeEventListener("offline", network);
     };
   }, []);
+
   const keys = Object.keys(labels) as Page[];
   const page = keys.find((k) => "#" + k === hash.split("/")[0]) ?? "overview";
+  const cacheLabel =
+    cacheStatus === "cached"
+      ? "Offline ready (cached)"
+      : cacheStatus === "checking"
+        ? "Checking cache…"
+        : "Not yet cached";
+
   return (
     <>
       <header className="topNav">
@@ -76,9 +129,11 @@ export default function AppShell({
               );
             })}
           </nav>
-          <span className="network">
-            {online ? "Online" : "Offline"}
-            {cached ? " · Cached" : ""}
+          <span
+            className="network"
+            title="Offline operation requires one successful online load to populate the service-worker cache. Data is stored locally in this browser profile only."
+          >
+            {online ? "Online" : "Offline"} · {cacheLabel}
           </span>
         </div>
       </header>
@@ -87,13 +142,13 @@ export default function AppShell({
           {page === "overview" && (
             <div className="locationHeading">
               <p>
-                <MapPin size={15} /> Araihazar, Bangladesh{" "}
+                <MapPin size={15} /> Araihazar, Bangladesh · Historical survey{" "}
                 <a
                   href="https://doi.org/10.1016/j.scitotenv.2013.12.049"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Original survey 2000–01
+                  2000–01 context
                 </a>
               </p>
               <h1>Groundwater overview</h1>
@@ -102,7 +157,7 @@ export default function AppShell({
           {page !== "overview" && (
             <a className="counter" href="#replay">
               {workspace.plans.filter((p) => p.status === "suspended").length}{" "}
-              suspended household plans
+              suspended plans
             </a>
           )}
           <label>
@@ -141,8 +196,36 @@ export default function AppShell({
               ))}
             </select>
           </label>
+          <label title="Demonstration freshness assumption — configurable policy, not a universal retesting standard.">
+            Freshness policy{" "}
+            <select
+              value={settings.freshness_days ?? DEFAULT_FRESHNESS_DAYS}
+              onChange={(e) =>
+                set({
+                  ...settings,
+                  freshness_days: +e.target.value,
+                })
+              }
+            >
+              <option value={180}>180 days</option>
+              <option value={365}>365 days (demo default)</option>
+              <option value={730}>730 days</option>
+            </select>
+          </label>
         </div>
       </div>
+      {policyNotice && (
+        <div className="wrap" role="status" aria-live="polite" style={{ paddingTop: 10 }}>
+          <p className="notice" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+            <span>{policyNotice}</span>
+            {onDismissNotice && (
+              <button className="plain" onClick={onDismissNotice}>
+                Dismiss
+              </button>
+            )}
+          </p>
+        </div>
+      )}
       <main
         className={
           page === "map"

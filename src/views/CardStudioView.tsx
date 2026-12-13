@@ -2,10 +2,22 @@ import { useState } from "react";
 import { Printer, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 import { useWorkspace } from "../data/workspace";
-import { stale, latest } from "../engine/spatial";
+import { freshnessDaysFrom, isDemoSource, latest, stale } from "../engine/spatial";
 import { draftLanguage } from "../ai/languageDrafter";
 import packs from "../data/lang_packs/cards.json";
 import { csv } from "../components/export";
+
+interface CardItem {
+  id: string;
+  well: string;
+  value?: number;
+  date?: string;
+  status: string;
+  provenance: string;
+  data_scope: string;
+  verification: string;
+}
+
 export default function Cards({ settings }: { settings: Settings }) {
   const local = useWorkspace();
   const [lang, set] = useState("English"),
@@ -17,55 +29,99 @@ export default function Cards({ settings }: { settings: Settings }) {
   const [reviewer, sign] = useState(""),
     [locale, packLocale] = useState("");
   const [draft, save] = useState<Record<string, string>>();
+
   const t = lang === "Draft" ? draft! : packs[lang as keyof typeof packs];
-  const levels = latest(local.measurements);
-  const items =
+  const levels = latest(local.measurements, settings.threshold);
+  const freshnessDays = freshnessDaysFrom(settings);
+  const sourceById = new Map(local.sources.map((s) => [s.source_id, s]));
+
+  const items: CardItem[] =
     filter === "Sample"
       ? [4, 18, 7.5, 52, 9].map((value, i) => ({
           id: "DEMO-0" + (i + 1),
           well: "DEMO-0" + (i + 1),
           value,
           date: "2026-10-0" + (i + 1),
-          status: "Sample",
+          status: "Fictional Sample",
+          provenance: "Fictional sample card — not real household data",
+          data_scope: "demo",
+          verification: "sample_fictional",
         }))
       : filter === "Imports"
         ? [...levels.values()]
-            .filter((m) => m.dataset_id !== "demo")
+            .filter((m) => {
+              const src = sourceById.get(m.source_id);
+              return (
+                m.data_scope !== "demo" &&
+                m.dataset_id !== "demo" &&
+                (!src || !isDemoSource(src))
+              );
+            })
             .map((m) => ({
               id: m.source_id,
               well: m.source_id,
               value: m.normalized_ug_l,
               date: m.collection_date,
-              status: "Pending verification",
+              status:
+                m.verification_status === "verified"
+                  ? "Verified measurement"
+                  : "Pending verification",
+              provenance: m.provenance ?? "Local browser import",
+              data_scope: "operational",
+              verification: m.verification_status,
             }))
         : local.plans
             .filter((p) => filter === "All plans" || p.status === filter)
-            .map((p) => ({
-              id: p.demand_location_id,
-              well: p.candidate_source_id,
-              value: levels.get(p.candidate_source_id)?.normalized_ug_l,
-              date: levels.get(p.candidate_source_id)?.collection_date,
-              status: p.status,
-            }));
-  const pos = Math.min(index, items.length - 1);
-  function card(item: (typeof items)[number]) {
+            .map((p) => {
+              const m = levels.get(p.candidate_source_id);
+              const isDemo =
+                p.data_scope === "demo" || p.demand_location_id.startsWith("DEMO-");
+              return {
+                id: p.demand_location_id,
+                well: p.candidate_source_id,
+                value: m?.normalized_ug_l,
+                date: m?.collection_date,
+                status: p.status,
+                provenance: isDemo
+                  ? "Fictional demonstration scenario"
+                  : (m?.provenance ?? "Local workspace plan"),
+                data_scope: isDemo ? "demo" : "operational",
+                verification: p.access_verified
+                  ? "access_verified"
+                  : "pending_verification",
+              };
+            });
+
+  const pos = Math.max(0, Math.min(index, items.length - 1));
+
+  function card(item: CardItem) {
+    const isDemo = item.data_scope === "demo" || item.id.startsWith("DEMO-");
+    const isStale = stale(item.date || "", Date.now(), freshnessDays);
     return (
       <article
         className="sheet"
         lang={lang === "বাংলা" ? "bn" : lang === "हिन्दी" ? "hi" : "en"}
+        style={{ overflowWrap: "anywhere", breakInside: "avoid" }}
       >
         <strong>
-          Aquifer · {item.id.startsWith("DEMO-") ? "DEMO · " : ""}
+          Aquifer · {isDemo ? "FICTIONAL DEMO · " : ""}
           {item.status.toUpperCase()}
         </strong>
-        {lang !== "English" && <p>Draft · Needs native speaker review</p>}
+        {lang !== "English" && (
+          <p>
+            <strong>Draft · Unreviewed translation</strong> (requires native
+            speaker review before distribution)
+          </p>
+        )}
         <h2>
           {t.title} · {item.id}
         </h2>
         {[
           [t.well, item.well],
           [t.level, (item.value ?? "—") + " µg/L"],
-          [t.date, item.date ?? "—"],
+          [t.date, item.date || "Unavailable"],
+          ["Threshold", `${settings.threshold} µg/L`],
+          ["Provenance", item.provenance],
         ].map(([key, v]) => (
           <div className="foot" key={key}>
             {key}
@@ -87,18 +143,24 @@ export default function Cards({ settings }: { settings: Settings }) {
           {settings.threshold} µg/L
         </div>
         {item.status === "suspended" && (
-          <b>Plan suspended · Request a new field check.</b>
+          <b>Plan suspended · Request a new field check immediately.</b>
         )}
-        {stale(item.date || "") && <b> Retest needed.</b>}
+        {item.status === "pending" && (
+          <b>Pending verification · Do not treat as an approved plan yet.</b>
+        )}
+        {isStale && (
+          <b> Retest needed (outside {freshnessDays}-day policy or undated).</b>
+        )}
         <p>{t.warning}</p>
         <div className="locked">
-          IMPORTANT: This card covers arsenic only. Lower arsenic does NOT
-          guarantee this water is safe from bacteria, pathogens, fluoride, or
-          other untested contaminants. Retest periodically.
+          IMPORTANT: This card covers arsenic readings only. Lower arsenic does
+          NOT guarantee this water is safe from bacteria, pathogens, fluoride,
+          or other untested contaminants. Retest periodically and verify access.
         </div>
       </article>
     );
   }
+
   return (
     <div className="intake studio">
       <div className="copy">
@@ -135,7 +197,12 @@ export default function Cards({ settings }: { settings: Settings }) {
           </select>
         </label>
         <details>
-          <summary>Draft another language</summary>
+          <summary>Draft another language (optional browser model)</summary>
+          <p style={{ fontSize: 13 }}>
+            Requires a browser with a locally installed Translator model. Fixed
+            English, Bengali, and Hindi packs remain available offline without
+            it.
+          </p>
           <input
             aria-label="Language code"
             value={target}
@@ -148,9 +215,9 @@ export default function Cards({ settings }: { settings: Settings }) {
                 packLocale(target);
                 sign("");
                 set("Draft");
-                say("Needs native speaker review");
+                say("Draft generated — unreviewed; requires native speaker review.");
               } catch (e) {
-                say(String(e));
+                say(String(e instanceof Error ? e.message : e));
               }
             }}
           >
@@ -158,7 +225,7 @@ export default function Cards({ settings }: { settings: Settings }) {
           </button>
           {draft && (
             <div className="pack">
-              <p>Draft · {locale}</p>
+              <p>Draft (unreviewed) · {locale}</p>
               {Object.entries(draft).map(([k, v]) => (
                 <label key={k}>
                   {k}
@@ -185,13 +252,14 @@ export default function Cards({ settings }: { settings: Settings }) {
                 }
                 onClick={() => {
                   const a = document.createElement("a");
-                  a.download = "aquifer-language.json";
+                  a.download = "aquifer-language-draft.json";
                   a.href = URL.createObjectURL(
                     new Blob(
                       [
                         JSON.stringify(
                           {
                             locale,
+                            status: "draft_reviewed_locally",
                             reviewer: reviewer.trim(),
                             reviewed_at: new Date().toISOString(),
                             labels: draft,
@@ -207,11 +275,11 @@ export default function Cards({ settings }: { settings: Settings }) {
                   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
                 }}
               >
-                Confirm review and export JSON
+                Export reviewed draft JSON
               </button>
             </div>
           )}
-          {message}
+          {message && <p role="status">{message}</p>}
         </details>
         <label>
           Paper
@@ -228,7 +296,19 @@ export default function Cards({ settings }: { settings: Settings }) {
           <button
             className="plain"
             disabled={!items.length}
-            onClick={() => csv("records", items)}
+            onClick={() =>
+              csv(
+                "field-cards",
+                items.map((item) => ({
+                  ...item,
+                  threshold_ug_l: settings.threshold,
+                  freshness_policy_days: freshnessDays,
+                  language: lang,
+                  translation_status:
+                    lang === "English" ? "source_english" : "draft_unreviewed",
+                })),
+              )
+            }
           >
             CSV
           </button>
@@ -258,7 +338,8 @@ export default function Cards({ settings }: { settings: Settings }) {
           </>
         ) : (
           <p className="notice">
-            No records in this group. Import a file or load the demo in Replay.
+            No records in this group. Import a file or load the fictional demo
+            in Replay.
           </p>
         )}
       </div>

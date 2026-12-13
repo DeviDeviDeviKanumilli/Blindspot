@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
-import { historical } from "../data/workspace";
+import { HISTORICAL_PROVENANCE, historical } from "../data/workspace";
 import villages from "../data/villages.json";
 import { optimize } from "../engine/greedyCoverage";
 import { distanceMeters } from "../engine/spatial";
@@ -72,7 +72,7 @@ export default function Overview({
   const [selected, pick] = useState(""),
     [table, toggle] = useState(false);
   const plan = useMemo(
-    () => optimize(historical, budget, settings),
+    () => optimize(historical, budget, settings, { mode: "historical" }),
     [budget, settings],
   );
   const rows = useMemo<Well[]>(
@@ -115,6 +115,13 @@ export default function Overview({
   }
   return (
     <div className="monitor">
+      <p className="notice" role="note" style={{ marginBottom: 14 }}>
+        <strong>Historical survey data only:</strong> Araihazar dataset (6,595
+        geolocated records, 2000–01 survey context; individual collection dates
+        unavailable; access unverified). Straight-line coverage prioritizes
+        sites for reverification — it does not establish current water safety or
+        households served.
+      </p>
       <div className="figures">
         <div>
           <span>
@@ -122,7 +129,7 @@ export default function Overview({
             Wells surveyed
           </span>
           <strong>{fmt(wells.length)}</strong>
-          <small>Individual test dates unavailable</small>
+          <small>Historical · Individual test dates unavailable</small>
         </div>
         <div className="alertMetric">
           <span>
@@ -143,13 +150,14 @@ export default function Overview({
         <div>
           <span>
             <Scan />
-            Inspection coverage
+            Geographic coverage
           </span>
           <strong>
             {fmt(plan.greedy)} <em>/ {fmt(high)}</em>
           </strong>
           <small>
-            {percent(plan.greedy, high)} within {radius} m of a test site
+            {percent(plan.greedy, high)} within {radius} m straight-line of a
+            candidate site
           </small>
         </div>
       </div>
@@ -221,16 +229,16 @@ export default function Overview({
                         : "At or below threshold"}
                   </p>
                   <p>
-                    {nearby.length} other wells at or below {threshold} µg/L
-                    within {radius} m.
+                    {nearby.length} other historical wells at or below{" "}
+                    {threshold} µg/L within {radius} m (straight-line).
                   </p>
                   {nearby.length > 0 && (
                     <button className="link" onClick={() => pick(nearby[0].id)}>
                       Nearest {nearby[0].id} · {Math.round(nearby[0].distance)}{" "}
-                      m
+                      m straight-line
                     </button>
                   )}
-                  <small>Historical only. Access unverified.</small>
+                  <small>Historical survey only · Access unknown · Retest required.</small>
                 </div>
               )}
             </div>
@@ -253,7 +261,7 @@ export default function Overview({
                 </span>
                 <span>
                   <i className="test" />
-                  Retest site
+                  Retest candidate
                 </span>
               </>
             )}
@@ -264,7 +272,7 @@ export default function Overview({
         </section>
         <section className="distribution">
           <h2>Arsenic distribution</h2>
-          <p>Number of wells by concentration (µg/L)</p>
+          <p>Historical wells by concentration (µg/L, reported as ppb)</p>
           <div className="histogram">
             {distribution.map((bin) => (
               <div key={bin.label}>
@@ -313,8 +321,9 @@ export default function Overview({
             </select>
           </div>
           <p>
-            Wells above {threshold} µg/L within {radius} m of a selected site,
-            counted once.
+            Distinct historical well locations above {threshold} µg/L within{" "}
+            {radius} m straight-line of selected candidate sites (≤ {threshold}{" "}
+            µg/L).
           </p>
           {Object.entries({
             "Greedy selection": plan.greedy,
@@ -336,12 +345,12 @@ export default function Overview({
           </div>
           <p className="improvement">
             <b>
-              {Math.abs(gain)}% {gain < 0 ? "less" : "more"} coverage than
-              highest density.
+              {Math.abs(gain)}% {gain < 0 ? "less" : "more"} geographic coverage
+              than highest density.
             </b>{" "}
-            Greedy selection adds the site that covers the most new wells at
-            each step. Highest density selects the busiest areas even when they
-            overlap.
+            Greedy selection adds the candidate site covering the most uncovered
+            well locations at each step. Highest density can over-concentrate in
+            overlapping clusters.
           </p>
         </section>
         <section>
@@ -350,17 +359,21 @@ export default function Overview({
             <button
               onClick={() =>
                 csv(
-                  "retest-sites",
+                  "retest-sites-historical",
                   ranked.map((w) => ({
+                    data_scope: "historical",
+                    verification_status: "historical_unverified",
                     rank: w.rank,
                     well_id: w.id,
                     village: w.place,
                     latitude: w.lat,
                     longitude: w.lng,
                     arsenic_ug_l: w.value,
-                    radius_m: radius,
+                    straight_line_radius_m: radius,
                     threshold_ug_l: threshold,
-                    action: "Retest and verify access",
+                    access_status: "unknown",
+                    action: "Retest and verify access before any operational use",
+                    provenance: HISTORICAL_PROVENANCE,
                   })),
                 )
               }
@@ -370,8 +383,9 @@ export default function Overview({
             </button>
           </div>
           <p>
-            These wells measured at or below {threshold} µg/L near higher
-            readings. They need current tests and access checks.
+            Historical wells at or below {threshold} µg/L near higher historical
+            readings. Candidate sites require current testing and access
+            verification.
           </p>
           <div className="ranked">
             <table>

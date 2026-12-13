@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpDown,
   ChevronLeft,
@@ -9,12 +9,18 @@ import {
   MapPin,
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
-import { historical, useWorkspace } from "../data/workspace";
-import { latest, stale } from "../engine/spatial";
+import { HISTORICAL_PROVENANCE, historical, useWorkspace } from "../data/workspace";
+import {
+  freshnessDaysFrom,
+  isDemoSource,
+  latest,
+  stale,
+} from "../engine/spatial";
 import { optimize } from "../engine/greedyCoverage";
 import { csv } from "../components/export";
 import { SurveyMap } from "../components/SurveyMap";
 import villages from "../data/villages.json";
+
 export type Well = {
   id: string;
   place: string;
@@ -23,9 +29,11 @@ export type Well = {
   lng: number;
   rank?: number;
 };
+
 const names: Record<string, string> = villages;
 const fmt = (n: number) => n.toLocaleString("en-US");
 const pageSize = 30;
+
 export default function MapView({
   settings,
   budget,
@@ -43,31 +51,65 @@ export default function MapView({
     [scope, filter] = useState("all"),
     [order, sort] = useState("rank"),
     [page, go] = useState(0);
+
+  useEffect(() => {
+    const syncHash = () => {
+      const target = location.hash.split("/")[1];
+      if (target) pick(target);
+    };
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+
   const history = mode === "Araihazar";
-  const demand = priorityOnly ? 50 : settings.threshold;
-  const batch = useMemo(
-    () =>
-      history
-        ? historical
-        : {
-            sources: local.sources.filter((s) => s.country !== "Demo"),
-            measurements: local.measurements,
-          },
-    [history, local],
+  const demand = priorityOnly && settings.threshold === 10 ? 50 : settings.threshold;
+  const freshnessDays = freshnessDaysFrom(settings);
+
+  const batch = useMemo(() => {
+    if (history) return historical;
+    // Strictly isolate fictional DEMO- records from local operational imports.
+    const realSources = local.sources.filter((s) => !isDemoSource(s));
+    const realIds = new Set(realSources.map((s) => s.source_id));
+    return {
+      sources: realSources,
+      measurements: local.measurements.filter((m) => realIds.has(m.source_id)),
+    };
+  }, [history, local]);
+
+  const levels = useMemo(
+    () => latest(batch.measurements, settings.threshold),
+    [batch, settings.threshold],
   );
-  const levels = useMemo(() => latest(batch.measurements), [batch]);
+
   const result = useMemo(
-    () => optimize(batch, budget, settings, demand),
+    () =>
+      optimize(batch, budget, settings, {
+        demandThreshold: demand,
+        mode: "historical",
+      }),
     [batch, budget, settings, demand],
   );
+
+  const sourceMap = useMemo(
+    () => new Map(batch.sources.map((s) => [s.source_id, s])),
+    [batch.sources],
+  );
+
   const rows = useMemo(
     () =>
       batch.sources
+        .filter((s) => levels.has(s.source_id))
         .map((s) => {
           const i = result.source_ids.indexOf(s.source_id);
           return {
             id: s.source_id,
-            place: history ? names[s.source_id] : "",
+            place: history
+              ? names[s.source_id] || ""
+              : s.namespace
+                ? `${s.namespace} · ${s.country}`
+                : s.country !== "unknown"
+                  ? s.country
+                  : "",
             lat: s.latitude,
             lng: s.longitude,
             value: levels.get(s.source_id)!.normalized_ug_l,
@@ -80,8 +122,11 @@ export default function MapView({
         ),
     [batch, history, levels, result],
   );
+
   const chosen = rows.find((r) => r.id === selected);
+  const chosenSource = chosen ? sourceMap.get(chosen.id) : undefined;
   const above = rows.filter((r) => r.value > settings.threshold).length;
+
   const matches = useMemo(() => {
     const text = query.toLowerCase().trim();
     const list = rows.filter(
@@ -100,12 +145,14 @@ export default function MapView({
       );
     return list;
   }, [rows, scope, query, order, settings.threshold]);
+
   const current = Math.min(
     page,
     Math.max(0, Math.ceil(matches.length / pageSize) - 1),
   );
   const offset = current * pageSize;
   const plan = rows.filter((r) => r.rank);
+
   return (
     <div className="explorer">
       <section className="register">
@@ -135,7 +182,7 @@ export default function MapView({
             ["all", "All wells"],
             ["above", "Above"],
             ["below", "At or below"],
-            ["plan", "Planned"],
+            ["plan", "Candidates"],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -191,7 +238,7 @@ export default function MapView({
             <p>
               {rows.length
                 ? "No matching wells. Try another ID or filter."
-                : "No imported wells yet."}
+                : "No local imported wells yet (fictional demo records are isolated in Replay)."}
             </p>
           )}
         </div>
@@ -229,10 +276,14 @@ export default function MapView({
               go(0);
             }}
           >
-            <option value="Araihazar">Araihazar, Bangladesh</option>
-            <option>Local imports</option>
+            <option value="Araihazar">Araihazar, Bangladesh (Historical)</option>
+            <option value="Local imports">Local imports (Pending review)</option>
           </select>
-          <span>{history ? "Historical survey" : "Pending verification"}</span>
+          <span>
+            {history
+              ? "Historical survey · No current dates or access"
+              : "Local imports · Demo excluded · Pending verification"}
+          </span>
         </div>
         <SurveyMap
           rows={rows}
@@ -240,6 +291,7 @@ export default function MapView({
           threshold={settings.threshold}
           pick={pick}
           history={history}
+          radius={settings.radius}
         />
         <div className="keyline">
           <span>
@@ -251,7 +303,7 @@ export default function MapView({
           </span>
           <span>
             <i className="planned" />
-            Planned <b>{plan.length}</b>
+            Retest candidates <b>{plan.length}</b>
           </span>
         </div>
       </section>
@@ -270,9 +322,9 @@ export default function MapView({
             </code>
             <p>
               {history
-                ? "Historical reading · Retest needed"
-                : levels.get(chosen.id)?.collection_date}{" "}
-              · Access unknown
+                ? "Historical reading · Collection date unavailable"
+                : `${levels.get(chosen.id)?.collection_date || "Undated"} · ${levels.get(chosen.id)?.verification_status === "verified" ? "Verified" : "Pending review"}`}{" "}
+              · Access: {chosenSource?.sharing_status ?? "unknown"}
             </p>
             {!history && (
               <details>
@@ -284,15 +336,18 @@ export default function MapView({
                   )
                   .map((m) => (
                     <p key={m.measurement_id}>
-                      {m.collection_date} · {m.normalized_ug_l} µg/L{" "}
-                      {stale(m.collection_date) ? " · Retest needed" : ""}
+                      {m.collection_date || "Undated"} · {m.normalized_ug_l}{" "}
+                      µg/L ({m.method}, {m.verification_status})
+                      {stale(m.collection_date, Date.now(), freshnessDays)
+                        ? " · Retest needed"
+                        : ""}
                     </p>
                   ))}
               </details>
             )}
           </section>
         )}
-        <h2>Inspection plan</h2>
+        <h2>Inspection screening</h2>
         <label>
           Inspection budget
           <select
@@ -318,11 +373,12 @@ export default function MapView({
           </label>
         )}
         <section className="coverage">
-          <h3>Estimated coverage</h3>
-          <strong>{fmt(result.greedy)}</strong> wells
+          <h3>Geographic screening coverage</h3>
+          <strong>{fmt(result.greedy)}</strong> well locations
           <p>
-            Readings above {demand} µg/L within {settings.radius} m of a planned
-            test site.
+            Distinct well locations above {demand} µg/L within{" "}
+            {settings.radius} m straight-line of a candidate retest site (≤{" "}
+            {settings.threshold} µg/L).
           </p>
           {Object.entries({
             "Greedy coverage": result.greedy,
@@ -349,19 +405,32 @@ export default function MapView({
           disabled={!plan.length}
           onClick={() =>
             csv(
-              "inspections",
-              plan.map((r) => ({
-                dataset: mode,
-                rank: r.rank,
-                id: r.id,
-                village: r.place,
-                latitude: r.lat,
-                longitude: r.lng,
-                arsenic_ug_l: r.value,
-                threshold: settings.threshold,
-                radius_m: settings.radius,
-                action: "Verify access and retest",
-              })),
+              history ? "inspections-historical" : "inspections-local",
+              plan.map((r) => {
+                const src = sourceMap.get(r.id);
+                const m = levels.get(r.id);
+                return {
+                  data_scope: history ? "historical" : "operational_pending",
+                  dataset: mode,
+                  rank: r.rank,
+                  id: r.id,
+                  village_or_region: r.place,
+                  latitude: r.lat,
+                  longitude: r.lng,
+                  arsenic_ug_l: r.value,
+                  threshold_ug_l: settings.threshold,
+                  demand_cutoff_ug_l: demand,
+                  straight_line_radius_m: settings.radius,
+                  verification_status: history
+                    ? "historical_unverified"
+                    : (m?.verification_status ?? "pending_review"),
+                  access_status: src?.sharing_status ?? "unknown",
+                  action: "Verify access and retest before operational use",
+                  provenance: history
+                    ? HISTORICAL_PROVENANCE
+                    : (src?.provenance ?? "Local browser import"),
+                };
+              }),
             )
           }
         >
@@ -369,8 +438,8 @@ export default function MapView({
           Export plan CSV
         </button>
         <p>
-          Verify access and retest before use. A reading alone cannot establish
-          drinking-water safety.
+          Verify access and retest before use. Straight-line proximity does not
+          measure walking distance or establish drinking-water safety.
         </p>
       </aside>
     </div>
