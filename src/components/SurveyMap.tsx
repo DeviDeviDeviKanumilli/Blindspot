@@ -85,24 +85,38 @@ export function SurveyMap({
   }, [all, mode]);
   const points = useMemo(() => {
     const tree = new Supercluster<
-      { id: string; high: boolean },
-      { above: number }
+      { id: string; high: boolean; indet: boolean },
+      { above: number; indet: number }
     >({
       radius: 126,
       extent: 512,
       maxZoom: 17,
       minPoints: 3,
-      map: (p) => ({ above: +p.high }),
+      map: (p) => ({ above: +p.high, indet: +p.indet }),
       reduce: (a, b) => {
         a.above += b.above;
+        a.indet += b.indet;
       },
     });
     tree.load(
-      rows.map((r) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [r.lng, r.lat] },
-        properties: { id: r.id, high: r.value > threshold },
-      })),
+      rows.map((r) => {
+        const cls =
+          r.classification ??
+          (Number.isFinite(r.value)
+            ? r.value > threshold
+              ? "exceeds"
+              : "at_or_below"
+            : "indeterminate");
+        return {
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [r.lng, r.lat] },
+          properties: {
+            id: r.id,
+            high: cls === "exceeds",
+            indet: cls === "indeterminate",
+          },
+        };
+      }),
     );
     return tree;
   }, [rows, threshold]);
@@ -290,23 +304,29 @@ export function SurveyMap({
           c.lineWidth = 3;
           c.strokeStyle = "#43b6ee";
           c.stroke();
-          c.beginPath();
-          c.arc(
-            x,
-            y,
-            r,
-            -Math.PI / 2,
-            -Math.PI / 2 + (Math.PI * 2 * p.above) / n,
-          );
-          c.strokeStyle = "#ff915f";
-          c.stroke();
+          const startAngle = -Math.PI / 2;
+          const aboveEnd = startAngle + (Math.PI * 2 * p.above) / n;
+          if (p.above > 0) {
+            c.beginPath();
+            c.arc(x, y, r, startAngle, aboveEnd);
+            c.strokeStyle = "#ff915f";
+            c.stroke();
+          }
+          if (p.indet > 0) {
+            c.beginPath();
+            c.arc(x, y, r, aboveEnd, aboveEnd + (Math.PI * 2 * p.indet) / n);
+            c.strokeStyle = "#64748b";
+            c.stroke();
+          }
           c.font = "bold 12px system-ui";
           c.fillStyle = "white";
           c.fillText(String(n), x, y + 0.5);
           hits.push({ x, y, r: r + 4, lat, lng, cluster: p.cluster_id });
         } else {
           const r = map.getZoom() >= 16 ? 5 : grouped && !planning ? 4 : 2.6;
-          if (p.high) {
+          if (p.indet) {
+            dot(x, y, r, "#64748b", "white", 1);
+          } else if (p.high) {
             c.beginPath();
             c.moveTo(x, y - r * 1.25);
             c.lineTo(x + r * 1.25, y);
@@ -386,7 +406,16 @@ export function SurveyMap({
         c.strokeStyle = "white";
         c.lineWidth = 2;
         c.stroke();
-        dot(x, y - 28, 7, selected.value > threshold ? "#de5c2a" : "#087bc2");
+        dot(
+          x,
+          y - 28,
+          7,
+          selected.classification === "indeterminate"
+            ? "#64748b"
+            : selected.classification === "exceeds" || selected.value > threshold
+              ? "#de5c2a"
+              : "#087bc2",
+        );
       }
     };
     const find = (p: L.Point) => {

@@ -13,29 +13,29 @@ Aquifer is an **offline fieldwork prototype** that helps groundwater-testing tea
 2. Preserve append-only measurement history under explicit evidentiary authority and configurable freshness rules.
 3. Automatically suspend affected intervention plans, keep replacement candidates strictly pending field verification, and generate deterministic follow-up tasks when new measurements or policy settings change.
 
-Aquifer does **not** establish current drinking-water safety, claim demonstrated exposure reductions or households served, provide multi-device cloud synchronization, or claim a newly invented optimization algorithm.
+Aquifer does **not** establish current drinking-water safety, claim demonstrated exposure reductions or households served, provide multi-device cloud synchronization, implement real-world household plan creation, laboratory chain-of-custody authentication, or supervisory plan approval workflows, or claim a newly invented optimization algorithm.
 
 ## Cross-dataset empirical validation (9 real datasets, global coverage)
 
-- **Araihazar, Bangladesh (HydroShare Dataset 2, Lab, CC BY 4.0, 6,595 geolocated wells)**:
+- **Araihazar, Bangladesh (HydroShare Dataset 2, Lab, CC BY 4.0, 6,595 geolocated wells / 6,561 unique coords)**:
   - At `100 m`, `20` inspections, candidates `<= 10 µg/L`:
-    - Demand `> 10 µg/L`: **641** greedy vs **339** density vs **162.5** analytical random.
-    - Demand `> 50 µg/L`: **497** greedy vs **313** density vs **91.0** analytical random.
-- **Northern Punjab, Pakistan (EarthChem 2724, ITS Econo Quick field kit, CC-BY-SA-4.0, 20,575 geolocated records across 215 villages)**:
+    - Demand `> 10 µg/L`: **641** greedy (**100.0% of exact HiGHS MILP `OPT = 641`**) vs **640** `NMS(2R)` vs **230** farthest-point vs **339** naive density vs **162.5** analytical random.
+    - Demand `> 50 µg/L`: **497** greedy (`99.6%` of `OPT = 499`) vs **488** `NMS(2R)` vs **313** naive density vs **91.0** random. At `200 m`, `k=50`: **2,765** (`98.7%` of `OPT = 2,802`) vs **2,649** `NMS(2R)` vs **1,192** naive density. Full 38-configuration multi-baseline & duplicate-coordinate sensitivity tables in [`RESULTS.md`](RESULTS.md).
+- **Northern Punjab, Pakistan (EarthChem 2724, ITS Econo Quick field kit, CC-BY-SA-4.0, 20,575 geolocated records / 19,672 unique coords across 215 villages)**:
   - Joined positionally across worksheets (`0` sample-name mismatches; `983` collector IDs recurred at differing coordinates; clearly distinguished as categorical field-kit screening, not lab assays, with `0 µg/L` not treated as proven absence).
-  - At `100 m`, `20` inspections: `> 10 µg/L` = **1,195** greedy vs **519** density vs **98.2** random (~107 ms runtime); `> 50 µg/L` = **722** vs **208** vs **31.3**. At `200 m`, `> 10 µg/L`: **1,956** greedy vs **195** density vs **212.4** random (showing how naive density collapses into a single hotspot).
-- **Mandari Village, Bangladesh (BGS/DPHE WC/00/19, Lab, 236 boreholes)**:
-  - Independent small-area transferability test (median 75.6 m spacing). Because 89.4% exceed 10 µg/L and only 25 candidates exist, coverage is inherently bounded (`27` at 100 m / 20 sites; `48` vs `42` density at 200 m / 5 sites) — reported honestly.
+  - At `100 m`, `20` inspections: `> 10 µg/L` = **1,195** (`100.0%` of `OPT = 1,195`; **1,131 / 1,133 `OPT`** after exact-coordinate deduplication) vs **239** farthest-point vs **519** naive density vs **98.2** random; `> 50 µg/L` = **722** (`99.6%` of `OPT = 725`) vs **208** naive density vs **31.3** random. At `100 m`, `k=50` (`>50`): **1,159** (`98.3%` of `OPT`) vs **1,093** `NMS(2R)`.
+- **Mandari Village, Bangladesh (BGS/DPHE WC/00/19, Lab, 236 boreholes / 226 unique coords)**:
+  - Independent small-area transferability test (median 75.6 m spacing). Preserving the actual ICP-AES laboratory detection limit (`< 30 µg/L` across 25 readings) without zero substitution exposes **0** determinate candidates at the `10 µg/L` WHO guideline (`25` indeterminate; honest negative result), while at the `50 µg/L` Bangladesh standard (`70` determinate `<= 50 µg/L` candidates vs `166` > `50 µg/L`), greedy covers **47** (`100% OPT`) vs **44** `NMS(2R)` vs **43** naive density (**19.2** random) at `100 m / 20 sites` and **99** (`98.0% OPT`) vs **80** `NMS(2R)` vs **83** farthest-point vs **74** naive density (**57.3** random) at `200 m / 20 sites`.
 - **Bangladesh National Survey (BGS/DPHE WC/00/19, Lab, 3,534 boreholes across 61 districts)**:
   - Median nearest-neighbor spacing is **2,957 m** (only 7.6% within 100 m). Neighborhood well-switching optimization is **explicitly disabled** to avoid fabricating local switching opportunities from sparse reconnaissance data; national mapping and 61-district summaries are provided instead.
 - **Araihazar Paired Field-Kit vs Lab (HydroShare Dataset 1, CC BY 4.0, n = 943 pairs)**:
-  - Quantifies screening reliability (`> 10 µg/L`: 97.2% sensitivity, 89.3% specificity; `> 50 µg/L`: 93.6% sensitivity, 85.0% specificity) and boundary uncertainty (`Kit=10`: 24.2% exceed 10 µg/L in lab; `Kit=50`: 19.3% exceed 50 µg/L in lab) with Wilson 95% CIs and an explicit non-transferability warning across different kit instruments.
+  - Quantifies screening reliability (`> 10 µg/L`: 97.2% sensitivity, 89.3% specificity; `> 50 µg/L`: 93.6% sensitivity, 85.0% specificity) and retrospective **held-out lab-confirmation prioritization** under 5-fold stratified CV and 4-quadrant spatial block holdout ([`RESULTS.md`](RESULTS.md)): under a `20%` testing budget (`B = 188`), held-out kit-bin calibration resolves **73.9%** (`3.70×` random) of all `10 µg/L` errors (**68.4%** spatial holdout) and **59.6%** (`2.99×` random; `>2×` naive `|kit - 50|` heuristic) of all `50 µg/L` errors (**55.0%** spatial holdout). Adding local 250 m spatial neighbor-kit features gave mixed/null gains on small false-reassurance pools and is reported honestly; calibration is strictly study-specific and never transferred to Pakistan.
 - **India CGWB 2024 Seasonal Monitoring (2,007 uniquely matched stations; aggregate bundled + local CSV replay)**:
   - At `10 µg/L`: **66** seasonal threshold crossings (**13 upward**, **53 downward**). At `50 µg/L`: **25** crossings (**6 upward**, **19 downward**). Monitoring stations only — not household drinking wells.
-- **California GAMA & DDW Public-Supply Wells (SWRCB via Data.CA.gov, 16,567 wells, 108,916 lab tests, 2002–2024)**:
-  - Distinguishes `14,126` Municipal & `2,031` Domestic supply wells from `217` Monitoring & `175` Irrigation wells. Across `10,936` multi-date Municipal wells (untreated raw groundwater), **895** crossed the `10 µg/L` EPA MCL across consecutive tests (`12.4%–15.4%` annual raw-water exceedance, 2010–2019). Local handpump switching disabled; raw well levels do not equate to treated tap water.
+- **California GAMA & DDW Public-Supply Wells (SWRCB via Data.CA.gov, 16,669 wells, 109,103 lab tests, 2002–2024)**:
+  - Preserves original measured values/units separately from normalized `µg/L` concentrations and keeps qualifiers (`=`, `<`, `ND`, `S`) and detection limits without zero substitution (`131` indeterminate observations at `10 µg/L`, `92` latest indeterminate wells; determinate exceedance **7.3%** [`1,218 / 16,577`]). Distinguishes `14,175` Municipal & `2,073` Domestic supply wells from `222` Monitoring & `181` Irrigation wells. Across `10,956` multi-date Municipal wells (untreated raw groundwater), **895** crossed the `10 µg/L` EPA MCL between consecutive determinate observations (excluding indeterminate non-detects; `12.4%–15.4%` annual raw-water exceedance, 2010–2019). Local handpump switching disabled; raw well levels do not equate to treated tap water.
 - **USGS Water Quality Portal WQX 3.0 (CA/NV/ME, 2018–2025, US Public Domain, 1,997 monitoring wells, 2,899 strict groundwater tests)**:
-  - Excludes 197 non-groundwater (produced/artificial/surface) and 6 QC-contaminated rows; tracks **396** multi-date NWIS monitoring wells (**6** crossing `10 µg/L`); local switching disabled (median 1,904 m spacing; monitoring wells only).
+  - Excludes 197 non-groundwater and 6 QC-contaminated rows, preserves original measured values/units and all 256 `Censoring Level` detection limits without zero substitution, attributes same-day status strictly to the selected observation, and tracks **396** multi-date NWIS monitoring wells (**6** crossing `10 µg/L` between consecutive determinate observations; **14.6%** latest determinate exceedance). Local switching disabled (median 1,904 m spacing; monitoring wells only).
 - **Eawag Global Groundwater Arsenic Synthesis (Podgorski & Berg 2020, *Science*, CC0 1.0 Public Domain, 56,190 `1 km²` pixels)**:
   - Macro-regional global context (`10,737` [19.1%] > `10 µg/L`; South Asia 31.8%, South America 29.5%, East/SE Asia 26.5%). Strictly labeled as `1 km²` pixel averages (NOT individual wells) with local switching disabled.
 - **Isolated fictional invalidation demo + Offline PWA + Local OCR + Multilingual cards**:
@@ -45,8 +45,9 @@ Aquifer does **not** establish current drinking-water safety, claim demonstrated
 
 AI coding assistants (OpenAI Codex and Google Antigravity) assisted with implementation, dataset adapters, automated tests, draft translations, and documentation. Tesseract runs locally for English OCR; optional browser translation uses a locally installed browser Translator model when available. No generative AI model ranks wells, modifies thresholds, assigns permissions, or approves plans. Non-English translations require native review.
 
-## Pre-submission checklist
+## License & Pre-submission checklist
 
+- **Software license**: MIT License ([`LICENSE`](LICENSE)); all third-party OCR/font assets and datasets retain their documented licenses in [`README.md`](README.md).
 - Confirm live deployment at `https://aquifer-field.vercel.app` matches the final integrated build.
 - Repository visibility is handled separately by the repository owner.
 - Verify the ≤ 2-minute captioned demonstration video link while signed out.

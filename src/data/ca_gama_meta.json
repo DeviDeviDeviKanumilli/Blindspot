@@ -6,33 +6,45 @@
   "license": "No Restrictions on Public Use (California Open Data / SWRCB)",
   "method": "lab",
   "instrument": "Certified laboratory arsenic assays compiled by SWRCB GAMA / DDW (untreated raw groundwater)",
+  "censoring_policy": "Non-detects ('<' and 'ND') preserve original qualifier, original measured value/limit, original unit, and positive normalized detection/reporting limit without zero substitution. Non-detects with missing/zero limit or DL > threshold (e.g., '< 12 ug/L' at 10 ug/L) are classified as 'indeterminate' and excluded from exceedance denominators; temporal threshold crossings count transitions between consecutive determinate observations (excluding indeterminate non-detects).",
   "raw_rows": 109628,
-  "retained_measurements": 108916,
-  "deduplicated_rows": 526,
-  "excluded_invalid": 186,
-  "non_detect_measurements": 34677,
-  "measurements_by_resource": {
-    "DDW_2010_2019": 104076,
-    "GAMA_2002_2024": 4840
+  "retained_measurements": 109103,
+  "deduplicated_rows": 525,
+  "excluded_blank_or_unknown_unit": 0,
+  "excluded_invalid": 0,
+  "non_detect_measurements": 35007,
+  "qualifier_counts": {
+    "=": 74095,
+    "<": 34864,
+    "ND": 143,
+    "S": 1
   },
-  "retained_wells": 16567,
+  "indeterminate_observations": {
+    "10": 131,
+    "50": 128
+  },
+  "measurements_by_resource": {
+    "DDW_2010_2019": 104077,
+    "GAMA_2002_2024": 5026
+  },
+  "retained_wells": 16669,
   "wells_by_category": {
-    "Municipal": 14126,
-    "Domestic": 2031,
-    "Monitoring": 217,
-    "Irrigation / Industrial": 175,
+    "Municipal": 14175,
+    "Domestic": 2073,
+    "Monitoring": 222,
+    "Irrigation / Industrial": 181,
     "Water Supply, Other": 18
   },
   "date_range": [
     "2002-01-07",
     "2024-11-21"
   ],
-  "multi_date_wells": 11124,
-  "multi_date_municipal_wells": 10936,
+  "multi_date_wells": 11161,
+  "multi_date_municipal_wells": 10956,
   "temporal_crossings_all_wells": {
     "10": {
-      "first_to_last_up": 165,
-      "first_to_last_down": 179,
+      "first_to_last_up": 164,
+      "first_to_last_down": 180,
       "any_consecutive": 902
     },
     "50": {
@@ -43,8 +55,8 @@
   },
   "temporal_crossings_municipal": {
     "10": {
-      "first_to_last_up": 161,
-      "first_to_last_down": 177,
+      "first_to_last_up": 160,
+      "first_to_last_down": 178,
       "any_consecutive": 895
     },
     "50": {
@@ -56,79 +68,114 @@
   "annual_municipal_trends_2010_2019": [
     {
       "year": 2010,
-      "municipal_wells_tested": 4217,
+      "municipal_wells_tested": 4224,
+      "determinate_10": 4224,
+      "indeterminate_10": 0,
       "above_10": 614,
       "above_50": 67,
-      "pct_above_10": 14.6
+      "indeterminate_50": 0,
+      "pct_above_10": 14.5
     },
     {
       "year": 2011,
-      "municipal_wells_tested": 5025,
+      "municipal_wells_tested": 5030,
+      "determinate_10": 5023,
+      "indeterminate_10": 7,
       "above_10": 624,
       "above_50": 64,
+      "indeterminate_50": 7,
       "pct_above_10": 12.4
     },
     {
       "year": 2012,
       "municipal_wells_tested": 4159,
+      "determinate_10": 4159,
+      "indeterminate_10": 0,
       "above_10": 642,
       "above_50": 65,
+      "indeterminate_50": 0,
       "pct_above_10": 15.4
     },
     {
       "year": 2013,
-      "municipal_wells_tested": 4313,
+      "municipal_wells_tested": 4317,
+      "determinate_10": 4316,
+      "indeterminate_10": 1,
       "above_10": 633,
       "above_50": 67,
+      "indeterminate_50": 1,
       "pct_above_10": 14.7
     },
     {
       "year": 2014,
-      "municipal_wells_tested": 5002,
+      "municipal_wells_tested": 5005,
+      "determinate_10": 5005,
+      "indeterminate_10": 0,
       "above_10": 653,
       "above_50": 72,
-      "pct_above_10": 13.1
+      "indeterminate_50": 0,
+      "pct_above_10": 13.0
     },
     {
       "year": 2015,
-      "municipal_wells_tested": 4269,
+      "municipal_wells_tested": 4274,
+      "determinate_10": 4274,
+      "indeterminate_10": 0,
       "above_10": 626,
       "above_50": 63,
-      "pct_above_10": 14.7
+      "indeterminate_50": 0,
+      "pct_above_10": 14.6
     },
     {
       "year": 2016,
-      "municipal_wells_tested": 4423,
+      "municipal_wells_tested": 4429,
+      "determinate_10": 4429,
+      "indeterminate_10": 0,
       "above_10": 599,
       "above_50": 77,
+      "indeterminate_50": 0,
       "pct_above_10": 13.5
     },
     {
       "year": 2017,
-      "municipal_wells_tested": 4897,
+      "municipal_wells_tested": 4899,
+      "determinate_10": 4898,
+      "indeterminate_10": 1,
       "above_10": 660,
       "above_50": 85,
+      "indeterminate_50": 1,
       "pct_above_10": 13.5
     },
     {
       "year": 2018,
-      "municipal_wells_tested": 4443,
+      "municipal_wells_tested": 4449,
+      "determinate_10": 4448,
+      "indeterminate_10": 1,
       "above_10": 673,
       "above_50": 86,
+      "indeterminate_50": 1,
       "pct_above_10": 15.1
     },
     {
       "year": 2019,
-      "municipal_wells_tested": 4400,
+      "municipal_wells_tested": 4402,
+      "determinate_10": 4402,
+      "indeterminate_10": 0,
       "above_10": 654,
       "above_50": 85,
+      "indeterminate_50": 0,
       "pct_above_10": 14.9
     }
   ],
   "latest_well_thresholds_ug_l": {
-    "at_or_below_10": 15348,
-    "above_10": 1219,
-    "above_50": 142
+    "at_or_below_10": 15359,
+    "above_10": 1218,
+    "indeterminate_10": 92,
+    "determinate_pct_above_10": 7.3,
+    "at_or_below_50": 16435,
+    "above_50": 142,
+    "indeterminate_50": 92,
+    "determinate_pct_above_50": 0.9
   },
   "untreated_water_note": "Per SWRCB GAMA documentation, results reflect UNTREATED ambient groundwater samples; municipal utilities may treat or blend water before distribution, so raw well exceedances do not directly equal customer tap concentrations.",
   "supports_neighborhood_optimization": false,

@@ -8,17 +8,13 @@ import {
   Trash2,
   RotateCcw,
 } from "lucide-react";
-import Papa from "papaparse";
 import type { Settings, Batch, WaterSource } from "../types/aquifer";
 import {
   LOW_CONFIDENCE_THRESHOLD,
   extractText,
   parseOcrDraft,
 } from "../ai/ocrExtractor";
-import {
-  freshnessDaysFrom,
-  stale,
-} from "../engine/spatial";
+import { freshnessDaysFrom, stale } from "../engine/spatial";
 import {
   rowSchema,
   slugNamespace,
@@ -26,28 +22,15 @@ import {
   validateBatch,
   type AllowedUnit,
 } from "../engine/validation";
+import {
+  INGEST_COLUMNS,
+  emptyIngestRow,
+  parseIngestFileContent,
+  type IngestRow,
+} from "../engine/ingestParser";
 import { useWorkspace } from "../data/workspace";
 
 const MAX_DATA_FILE_BYTES = 10 * 1024 * 1024;
-
-const columns = [
-  "source_id",
-  "latitude",
-  "longitude",
-  "arsenic",
-  "unit",
-  "collection_date",
-] as const;
-type Row = Record<(typeof columns)[number], string>;
-
-const sample = ["4", "18", "7.5", "52", "9"].map((arsenic, i) => ({
-  source_id: "SAMPLE-0" + (i + 1),
-  latitude: "23.78" + (102 + i * 17),
-  longitude: "90.62" + (120 + i * 31),
-  arsenic,
-  unit: "µg/L",
-  collection_date: "2026-10-0" + (i + 1),
-}));
 
 export default function Ingest({
   settings,
@@ -65,14 +48,15 @@ export default function Ingest({
   const [notes, note] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const [rows, set] = useState<Row[]>(sample);
+  // Start empty: never seed fictional SAMPLE records into the operational import form.
+  const [rows, set] = useState<IngestRow[]>([]);
   const [name, title] = useState("");
   const [msg, say] = useState("");
   const [busy, lock] = useState(false);
   const [page, go] = useState(0);
 
   // Source identity & provenance metadata to prevent cross-survey ID collisions.
-  const [namespace, setNamespace] = useState("");
+  const [namespace, setNamespace] = useState("local-field");
   const [country, setCountry] = useState("");
   const [sourceType, setSourceType] =
     useState<WaterSource["source_type"]>("drinking_well");
@@ -88,13 +72,15 @@ export default function Ingest({
   );
   const nsSlug = slugNamespace(namespace);
   const matchedExisting = useMemo(() => {
-    if (!name) return [];
+    if (!rows.length) return [];
     return rows
-      .map((r) => (nsSlug ? `${nsSlug}:${r.source_id.trim()}` : r.source_id.trim()))
+      .map((r) =>
+        nsSlug ? `${nsSlug}:${r.source_id.trim()}` : r.source_id.trim(),
+      )
       .filter((id) => id && existingIds.has(id));
-  }, [rows, nsSlug, existingIds, name]);
+  }, [rows, nsSlug, existingIds]);
 
-  function replace(next: Row[], label: string) {
+  function replace(next: IngestRow[], label: string) {
     show("");
     setOcrWarnings([]);
     confidence([]);
@@ -133,6 +119,7 @@ export default function Ingest({
               arsenic: draft.arsenic,
               unit: draft.unit,
               collection_date: draft.collection_date,
+              sample_event_id: "",
             },
           ],
           `OCR draft: ${f.name}`,
@@ -152,136 +139,10 @@ export default function Ingest({
         );
       }
 
-      let content = await f.text();
-      if (!content.trim()) {
-        throw new Error("The selected file contains no records.");
-      }
-
-      if (/\.(geojson|json)$/i.test(f.name)) {
-        let geo: { type?: string; features?: unknown[] };
-        try {
-          geo = JSON.parse(content);
-        } catch {
-          throw new Error("Malformed JSON/GeoJSON file. Previous rows unchanged.");
-        }
-        if (
-          geo.type !== "FeatureCollection" ||
-          !Array.isArray(geo.features) ||
-          !geo.features.length
-        ) {
-          throw new Error("Use a GeoJSON FeatureCollection of well points.");
-        }
-        content = Papa.unparse(
-          geo.features.map(
-            (item: unknown) => {
-              const feat = item as {
-                geometry?: { type?: string; coordinates?: number[] };
-                properties?: Record<string, unknown>;
-              };
-              if (
-                feat.geometry?.type !== "Point" ||
-                !Array.isArray(feat.geometry.coordinates) ||
-                feat.geometry.coordinates.length < 2 ||
-                !feat.geometry.coordinates.slice(0, 2).every(Number.isFinite)
-              ) {
-                throw new Error(
-                  "Use Point geometry with finite numeric longitude and latitude.",
-                );
-              }
-              return {
-                longitude: feat.geometry.coordinates[0],
-                latitude: feat.geometry.coordinates[1],
-                ...Object.fromEntries(
-                  Object.entries(feat.properties ?? {}).filter(
-                    ([key]) =>
-                      !/^(lat|latitude|lng|lon|longitude|gps_n|gps_e)$/i.test(
-                        key,
-                      ),
-                  ),
-                ),
-              };
-            },
-          ),
-        );
-      }
-
-      const result = Papa.parse<Record<string, string>>(content, {
-        header: true,
-        skipEmptyLines: "greedy",
-        transform: (s) => s.trim(),
-      });
-      const keys = result.meta.fields || [];
-      const match = (re: RegExp) =>
-        keys.find((k) =>
-          re.test(k.toLowerCase().replace(/[^a-z0-9µμ]/g, "")),
-        ) || "";
-      const mapping = {
-        source_id: match(
-          /^(sourceid|wellid|well|tubewell|tubewellid|id|station)$/,
-        ),
-        latitude: match(/^(lat|latitude|gpsn)$/),
-        longitude: match(/^(lon|lng|longitude|gpse)$/),
-        arsenic: match(/^(arsenic|as)([muµμ]gl|ppb)?$/),
-        unit: match(/^(unit|units|originalunit)$/),
-        collection_date: match(/^(collectiondate|date|testdate|sampledate)$/),
-      };
-      if (
-        result.errors.length ||
-        !result.data.length ||
-        !mapping.source_id ||
-        !mapping.arsenic
-      ) {
-        throw new Error(
-          "Check headers against the CSV template. Previous rows unchanged.",
-        );
-      }
-      if (
-        new Set(Object.values(mapping).filter(Boolean)).size !==
-        Object.values(mapping).filter(Boolean).length
-      ) {
-        throw new Error("Ambiguous column mapping. Check your headers.");
-      }
-      const inferred = /mg.?l/i.test(mapping.arsenic)
-        ? "mg/L"
-        : /ppb/i.test(mapping.arsenic)
-          ? "ppb"
-          : /[µμu]g.?l/i.test(mapping.arsenic)
-            ? "µg/L"
-            : "";
-      if (
-        inferred &&
-        mapping.unit &&
-        result.data.some(
-          (r) =>
-            r[mapping.unit] &&
-            r[mapping.unit].replace(/[μµ]/, "u").toLowerCase() !==
-              inferred.replace("µ", "u").toLowerCase(),
-        )
-      ) {
-        throw new Error("The arsenic header and unit column disagree.");
-      }
-      replace(
-        result.data.map(
-          (r) =>
-            Object.fromEntries(
-              columns.map((c) => [
-                c,
-                r[mapping[c]] || (c === "unit" ? inferred : ""),
-              ]),
-            ) as Row,
-        ),
-        f.name,
-      );
-      note(
-        columns
-          .map(
-            (c) =>
-              (mapping[c] || (c === "unit" && inferred) || "Missing") +
-              " → " +
-              c,
-          )
-          .join(" · "),
-      );
+      const content = await f.text();
+      const parsed = parseIngestFileContent(f.name, content);
+      replace(parsed.rows, f.name);
+      note(parsed.mappingSummary);
     } catch (e) {
       say(String(e instanceof Error ? e.message : e));
     } finally {
@@ -294,7 +155,8 @@ export default function Ingest({
     lock(true);
     try {
       const batch = validateBatch(rows, {
-        namespace: namespace.trim() || undefined,
+        namespace: namespace.trim(),
+        requireNamespace: true,
         country: country.trim() || "unknown",
         source_type: sourceType,
         location_precision: precision,
@@ -303,9 +165,9 @@ export default function Ingest({
           : `Local import (${name || "manual"})`,
       });
       await onApprove(batch);
-      replace(sample, "");
+      replace([], "");
       say(
-        "Transcription saved locally as pending verification (not lab-authenticated). See Replay for the verification queue.",
+        "Transcription saved locally as pending verification (not lab-authenticated). See Review for the verification queue.",
       );
     } catch (e) {
       say(String(e instanceof Error ? e.message : e));
@@ -329,7 +191,8 @@ export default function Ingest({
           <p>
             Drop a CSV, GeoJSON, single-page PDF or English lab photo here.
             Approving commits a draft transcription for verification — it does
-            not authenticate laboratory provenance.
+            not authenticate laboratory provenance. Fictional demonstration
+            scenarios are isolated in <a href="#replay">Review</a>.
           </p>
           <div className="actions">
             <button disabled={busy} onClick={() => file.current?.click()}>
@@ -354,21 +217,7 @@ export default function Ingest({
             <button
               disabled={busy}
               className="plain"
-              onClick={() =>
-                replace(
-                  [
-                    {
-                      source_id: "",
-                      latitude: "",
-                      longitude: "",
-                      unit: "µg/L",
-                      arsenic: "",
-                      collection_date: "",
-                    },
-                  ],
-                  "Manual entry",
-                )
-              }
+              onClick={() => replace([emptyIngestRow()], "Manual entry")}
             >
               Enter one reading
             </button>
@@ -376,7 +225,7 @@ export default function Ingest({
               download="aquifer-template.csv"
               href={
                 "data:text/csv;charset=utf-8," +
-                encodeURIComponent(columns.join(",") + "\n")
+                encodeURIComponent(INGEST_COLUMNS.join(",") + "\n")
               }
             >
               <Download />
@@ -397,17 +246,17 @@ export default function Ingest({
         <div className="head">
           <Table2 />
           <h2>Review readings</h2>
-          <span className="tag">
-            {name || "Fictional sample"}
-          </span>
-          <button
-            className="plain"
-            disabled={busy}
-            onClick={() => replace(sample, "")}
-          >
-            <RotateCcw />
-            Reset sample
-          </button>
+          <span className="tag">{name || "Empty operational intake"}</span>
+          {rows.length > 0 && (
+            <button
+              className="plain"
+              disabled={busy}
+              onClick={() => replace([], "")}
+            >
+              <RotateCcw />
+              Clear rows
+            </button>
+          )}
         </div>
         <div
           className="foot"
@@ -418,13 +267,14 @@ export default function Ingest({
           }}
         >
           <label>
-            Dataset / org namespace{" "}
+            Dataset / org namespace (required){" "}
             <input
               aria-label="Dataset namespace"
               placeholder="e.g. team-a-2026 (avoids ID collisions)"
               value={namespace}
               onChange={(e) => setNamespace(e.target.value)}
               disabled={busy}
+              required
             />
           </label>
           <label>
@@ -471,7 +321,8 @@ export default function Ingest({
             Source identity check: {matchedExisting.length} ID(s) match existing
             local source(s) ({matchedExisting.slice(0, 3).join(", ")}). New
             measurements will append to history if coordinates agree within 1 m;
-            use a distinct namespace if these are unrelated wells.
+            use a distinct namespace if these are unrelated wells, or a distinct
+            Sample event ID for same-day replicates.
           </p>
         )}
         <div className="scroll">
@@ -485,6 +336,7 @@ export default function Ingest({
                   "Arsenic",
                   "Unit",
                   "Test date",
+                  "Sample event (opt.)",
                   "Threshold",
                   "",
                 ].map((c) => (
@@ -493,6 +345,15 @@ export default function Ingest({
               </tr>
             </thead>
             <tbody>
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={9} style={{ textAlign: "center", padding: 20 }}>
+                    No operational readings loaded yet. Choose a CSV/GeoJSON/OCR
+                    file or click <strong>Enter one reading</strong> to add a
+                    row.
+                  </td>
+                </tr>
+              )}
               {rows.slice(start, start + 10).map((r, i) => {
                 const parsed = rowSchema.safeParse(r);
                 const above =
@@ -501,8 +362,8 @@ export default function Ingest({
                     unitFactorToUgL(parsed.data.unit as AllowedUnit) >
                     settings.threshold;
                 return (
-                  <tr key={i}>
-                    {columns.map((c) => {
+                  <tr key={start + i}>
+                    {INGEST_COLUMNS.map((c) => {
                       const matchedWord = ocr
                         ? words.find((w) => w.text === r[c])
                         : undefined;
@@ -513,6 +374,9 @@ export default function Ingest({
                         <td key={c}>
                           <input
                             aria-label={c + " row " + (start + i + 1)}
+                            placeholder={
+                              c === "sample_event_id" ? "e.g. BOTTLE-1" : undefined
+                            }
                             disabled={busy}
                             aria-invalid={parsed.error?.issues.some(
                               (x) => x.path[0] === c,
@@ -529,7 +393,7 @@ export default function Ingest({
                               );
                             }}
                           />
-                          {ocr && (
+                          {ocr && c !== "sample_event_id" && (
                             <small className="confidence">
                               {r[c]
                                 ? matchedWord != null
@@ -566,7 +430,7 @@ export default function Ingest({
                       <button
                         className="plain"
                         disabled={busy}
-                        aria-label={"Remove " + r.source_id}
+                        aria-label={"Remove " + (r.source_id || `row ${start + i + 1}`)}
                         onClick={() => {
                           set(rows.filter((_, j) => j !== start + i));
                           if (rows.length === start + 1 && page) go(page - 1);
@@ -586,18 +450,9 @@ export default function Ingest({
             className="plain"
             disabled={busy}
             onClick={() => {
+              if (!name) title("Manual entry");
               go(Math.floor(rows.length / 10));
-              set([
-                ...rows,
-                {
-                  source_id: "",
-                  latitude: "",
-                  longitude: "",
-                  arsenic: "",
-                  unit: "µg/L",
-                  collection_date: "",
-                },
-              ]);
+              set([...rows, emptyIngestRow()]);
             }}
           >
             <Plus />
@@ -624,14 +479,14 @@ export default function Ingest({
       </section>
       <div className="bottom">
         <p>
-          {!name
-            ? "Sample rows are fictional and cannot be submitted."
-            : "Approving commits your transcription as pending_review (does not authenticate lab provenance). Units: µg/L, mg/L, or ppb (dilute water 1:1 with µg/L)."}{" "}
+          {!rows.length
+            ? "Load a CSV, GeoJSON, OCR document, or add manual rows to begin operational intake."
+            : "Approving commits your transcription as pending_review (does not authenticate lab provenance). Units: µg/L, mg/L, or ppb (dilute water 1:1 with µg/L). Optional Sample event ID distinguishes same-day replicates from duplicate imports."}{" "}
           {invalid > 0 &&
-            "Avoid reserved DEMO-/BD- IDs. Reject censored strings (<1, BDL), future dates, and invalid coordinates."}
+            "Avoid reserved DEMO-/BD-/PK-R/MND-/BGS-/CA-/USGS-/EAWAG- IDs. Reject censored strings (<1, BDL), future dates, and invalid coordinates."}
         </p>
         <button
-          disabled={!name || !!invalid || !rows.length || busy}
+          disabled={!nsSlug || !!invalid || !rows.length || busy}
           onClick={submit}
         >
           <CheckCircle2 />

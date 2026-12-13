@@ -1,0 +1,4 @@
+gm_well_id,gm_samp_collection_date,gm_latitude,gm_longitude,gm_result,gm_reporting_limit,gm_chemical_units,gm_result_modifier,gm_well_category,gm_county_name
+CA-D1,2018-04-01,38.58,-121.49,NaN,0.1,UG/L,<,Domestic,SACRAMENTO
+CA-D2,2019-06-01,38.59,-121.50,NaN,NaN,UG/L,ND,Domestic,SACRAMENTO
+CA-BAD,2019-07-01,38.60,-121.51,15,2,,=,Monitoring,SACRAMENTO

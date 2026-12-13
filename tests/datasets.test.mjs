@@ -112,21 +112,31 @@ test("BGS National Survey (3,534 boreholes) disables neighborhood optimization a
   assert.equal(rows.length, 3534);
   assert.equal(meta.district_count, 61);
   assert.equal(meta.censored_below_dl_count, 1105);
+  assert.equal(meta.threshold_counts_ug_l.at_or_below_10, 2047);
   assert.equal(meta.threshold_counts_ug_l.above_10, 1487);
+  assert.equal(meta.threshold_counts_ug_l.indeterminate_10, 0);
   assert.equal(meta.threshold_counts_ug_l.above_50, 881);
+  // Censored BGS National rows preserve positive DL (0.5 or 6.0) and '<', NEVER 0.0
+  const censoredRows = rows.filter((r) => r[4] === 1);
+  assert.equal(censoredRows.length, 1105);
+  assert.ok(censoredRows.every((r) => (r[3] === 0.5 || r[3] === 6) && r[11] === "<"));
   assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, false);
   assert.ok(meta.spatial_density_assessment.median_nearest_neighbor_m > 2500);
   assert.match(meta.citation, /WC\/00\/19/);
 });
 
-test("BGS Mandari Village (236 boreholes) reproduces small-area transferability benchmarks", () => {
+test("BGS Mandari Village (236 boreholes) preserves <30 ug/L detection limit (0 determinate <=10, 70 determinate <=50) and reproduces 50 ug/L benchmarks", () => {
   const rows = readJson("src/data/bgs_mandari.json");
   const meta = readJson("src/data/bgs_mandari_meta.json");
 
   assert.equal(rows.length, 236);
+  assert.equal(meta.censored_lab_below_dl_count, 25);
+  assert.equal(meta.threshold_counts_ug_l.at_or_below_10, 0);
   assert.equal(meta.threshold_counts_ug_l.above_10, 211);
+  assert.equal(meta.threshold_counts_ug_l.indeterminate_10, 25);
+  assert.equal(meta.threshold_counts_ug_l.at_or_below_50, 70);
   assert.equal(meta.threshold_counts_ug_l.above_50, 166);
-  assert.equal(meta.threshold_counts_ug_l.at_or_below_10, 25);
+  assert.equal(meta.threshold_counts_ug_l.indeterminate_50, 0);
   assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, true);
 
   const sources = rows.map(([sid, lat, lon]) => ({
@@ -141,37 +151,47 @@ test("BGS Mandari Village (236 boreholes) reproduces small-area transferability 
     sharing_status: "unknown",
     operational_status: "unknown",
     preferred_language: "bn",
+    data_scope: "historical",
   }));
-  const measurements = rows.map(([sid, , , asLab]) => ({
+  const measurements = rows.map(([sid, , , valOrDl, isCens, , , , dt, qual]) => ({
     measurement_id: `MND-${sid}-lab`,
     source_id: `MND-${sid}`,
     analyte: "arsenic",
-    value: asLab,
+    value: valOrDl,
     original_unit: "ug/L",
-    normalized_ug_l: asLab,
-    collection_date: "",
+    normalized_ug_l: isCens ? Number.NaN : valOrDl,
+    censored: isCens === 1,
+    qualifier: qual || (isCens ? "<" : "="),
+    detection_limit_ug_l: isCens ? valOrDl : null,
+    collection_date: dt || "",
     method: "lab",
     verification_status: "pending_review",
     dataset_id: "bgs-dphe-mandari-2001",
+    data_scope: "historical",
   }));
 
-  const expected = [
-    [100, 20, 10, 27, 27, 21.6],
-    [100, 20, 50, 20, 20, 16.0],
-    [200, 5, 10, 48, 42, 21.6],
-    [200, 20, 50, 65, 65, 54.6],
+  // At 10 ug/L, '<30' is indeterminate -> 0 valid candidates!
+  const at10 = optimize({ sources, measurements }, 20, { threshold: 10, radius: 100 }, 10);
+  assert.deepEqual([at10.greedy, at10.density, at10.source_ids.length], [0, 0, 0]);
+
+  // At 50 ug/L Bangladesh standard, 70 determinate <=50 candidates cover 166 >50 demand wells
+  const expected50 = [
+    [100, 5, 50, 22, 19, 5.1],
+    [100, 20, 50, 47, 43, 19.2],
+    [200, 5, 50, 49, 25, 18.2],
+    [200, 20, 50, 99, 74, 57.3],
   ];
-  for (const [radius, budget, demandThreshold, g, d, r] of expected) {
+  for (const [radius, budget, demandThreshold, g, d, r] of expected50) {
     const res = optimize(
       { sources, measurements },
       budget,
-      { threshold: 10, radius },
+      { threshold: 50, radius },
       demandThreshold,
     );
     assert.deepEqual(
       [res.greedy, res.density, +res.random_mean.toFixed(1)],
       [g, d, r],
-      `Mandari mismatch at r=${radius}, k=${budget}, demand>${demandThreshold}`,
+      `Mandari 50 ug/L mismatch at r=${radius}, k=${budget}`,
     );
   }
 });
@@ -187,23 +207,32 @@ test("USGS Water Quality Portal WQX 3.0 excludes non-groundwater/contaminated ro
   assert.equal(meta.excluded_systematic_contamination, 6);
   assert.equal(meta.multi_date_wells, 396);
   assert.equal(meta.temporal_crossings["10"].any_consecutive, 6);
+  assert.equal(meta.indeterminate_observations["10"], 0);
+  assert.equal(meta.excluded_blank_or_unknown_unit, 0);
+  assert.match(meta.censoring_policy, /without zero substitution/i);
   assert.equal(meta.spatial_density_assessment.supports_neighborhood_optimization, false);
   assert.match(meta.license, /Public Domain/i);
 });
 
-test("California GAMA & DDW distinguishes Municipal/Domestic/Monitoring wells, tracks 10-year trends, and disables handpump switching", () => {
+test("California GAMA & DDW preserves non-detect limits, classifies indeterminates, tracks 10-year trends, and disables handpump switching", () => {
   const rows = readJson("src/data/ca_gama.json");
   const meta = readJson("src/data/ca_gama_meta.json");
 
-  assert.equal(rows.length, 16567);
-  assert.equal(meta.retained_measurements, 108916);
-  assert.equal(meta.wells_by_category.Municipal, 14126);
-  assert.equal(meta.wells_by_category.Domestic, 2031);
-  assert.equal(meta.wells_by_category.Monitoring, 217);
-  assert.equal(meta.multi_date_municipal_wells, 10936);
+  assert.equal(rows.length, 16669);
+  assert.equal(meta.retained_measurements, 109103);
+  assert.equal(meta.excluded_blank_or_unknown_unit, 0);
+  assert.equal(meta.wells_by_category.Municipal, 14175);
+  assert.equal(meta.wells_by_category.Domestic, 2073);
+  assert.equal(meta.wells_by_category.Monitoring, 222);
+  assert.equal(meta.multi_date_municipal_wells, 10956);
+  assert.equal(meta.indeterminate_observations["10"], 131);
+  assert.equal(meta.indeterminate_observations["50"], 128);
+  assert.equal(meta.latest_well_thresholds_ug_l.indeterminate_10, 92);
+  assert.equal(meta.latest_well_thresholds_ug_l.determinate_pct_above_10, 7.3);
   assert.equal(meta.temporal_crossings_municipal["10"].any_consecutive, 895);
   assert.equal(meta.annual_municipal_trends_2010_2019.length, 10);
   assert.equal(meta.supports_neighborhood_optimization, false);
+  assert.match(meta.censoring_policy, /indeterminate/i);
   assert.match(meta.untreated_water_note, /UNTREATED/i);
 });
 

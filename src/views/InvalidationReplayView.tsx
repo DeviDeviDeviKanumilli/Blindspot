@@ -375,9 +375,10 @@ export default function Replay({ settings }: { settings: Settings }) {
                 : caGamaMeta.temporal_crossings_municipal["10"].any_consecutive
               ).toLocaleString()}
             </strong>
-            CA GAMA Municipal wells crossing {settings.threshold} µg/L (of{" "}
+            CA GAMA Municipal wells crossing {settings.threshold} µg/L between
+            consecutive determinate observations (of{" "}
             {caGamaMeta.multi_date_municipal_wells.toLocaleString()} multi-date
-            raw-water public-supply wells) ·{" "}
+            raw-water public-supply wells; indeterminate non-detects excluded) ·{" "}
             <a href="#map/us-ca-gama">Explore CA GAMA ↗</a>
           </div>
           <div>
@@ -387,7 +388,8 @@ export default function Replay({ settings }: { settings: Settings }) {
                 : usgsMeta.temporal_crossings["10"].any_consecutive}
             </strong>
             USGS WQX 3.0 monitoring wells crossing {settings.threshold} µg/L
-            (of {usgsMeta.multi_date_wells} multi-date NWIS wells, 2018–2025) ·{" "}
+            between consecutive determinate observations (of{" "}
+            {usgsMeta.multi_date_wells} multi-date NWIS wells, 2018–2025) ·{" "}
             <a href="#map/us-usgs-wqp">Explore USGS WQX 3.0 ↗</a>
           </div>
         </div>

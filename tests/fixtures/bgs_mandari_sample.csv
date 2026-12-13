@@ -1,0 +1,9 @@
+BGS/DPHE Mandari Village Survey fixture
+Header line 2
+Header line 3
+Header line 4
+SAMPLE_ID,LAT_DEG,LONG_DEG,As lab,As arsenator,WELL_DEPTH,WELL_TYPE,SAMPLE_DATE
+id,deg,deg,ug/L,ug/L,m,text,dd/mm/yyyy
+M-01,22.94000,90.84000,<30,18,220,DTW,10/02/1999
+M-02,22.94020,90.84010,78.0,75,30,STW,10/02/1999
+M-03,22.94030,90.84020,40.0,38,210,DTW,11/02/1999

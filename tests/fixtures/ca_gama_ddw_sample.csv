@@ -1,0 +1,7 @@
+gm_well_id,gm_samp_collection_date,gm_latitude,gm_longitude,gm_result,gm_reporting_limit,gm_chemical_units,gm_result_modifier,gm_well_category,gm_county_name
+CA-M1,2012-01-10,36.74,-119.78,4,2,UG/L,=,Municipal,FRESNO
+CA-M1,2014-01-10,36.74,-119.78,12,12,UG/L,<,Municipal,FRESNO
+CA-M1,2016-01-10,36.74,-119.78,6,2,UG/L,=,Municipal,FRESNO
+CA-M2,2011-05-01,35.37,-119.01,0,2,UG/L,<,Municipal,KERN
+CA-M2,2015-05-01,35.37,-119.01,0.018,0.002,MG/L,=,Municipal,KERN
+CA-M3,2013-03-01,37.33,-121.88,0,0,UG/L,<,Municipal,SANTA CLARA

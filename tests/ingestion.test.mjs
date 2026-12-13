@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateBatch } from "../src/engine/validation.ts";
+import { parseIngestFileContent } from "../src/engine/ingestParser.ts";
+import { evaluateOfflineCacheEntries, REQUIRED_LAZY_DATASET_PREFIXES, REQUIRED_LOCAL_ASSETS } from "../src/engine/offlineCache.ts";
 import { parseOcrDraft } from "../src/ai/ocrExtractor.ts";
 import { formatSafeCsv, sanitizeCsvCell } from "../src/components/export.ts";
 
@@ -33,6 +35,12 @@ test("validation rejects invalid coordinates, missing/ambiguous units, negative/
     { source_id: "" },
     { source_id: "DEMO-H1" },
     { source_id: "BD-1234" },
+    { source_id: "PK-R00001" },
+    { source_id: "CA-001" },
+    { source_id: "USGS-001" },
+    { source_id: "MND-001" },
+    { source_id: "BGS-001" },
+    { source_id: "EAWAG-001" },
     { collection_date: "" },
     { collection_date: "2024-02-30" },
     { collection_date: "2026-12-25" }, // future relative to NOW
@@ -50,6 +58,101 @@ test("validation rejects invalid coordinates, missing/ambiguous units, negative/
   assert.throws(() =>
     validateBatch([validRow], { now: NOW, source_type: "invalid_type" }),
   );
+  // P1 #6: requireNamespace rejects empty/symbol-only namespaces
+  assert.throws(() =>
+    validateBatch([validRow], { now: NOW, requireNamespace: true, namespace: "" }),
+  );
+  assert.throws(() =>
+    validateBatch([validRow], { now: NOW, requireNamespace: true, namespace: "   ---  " }),
+  );
+});
+
+test("P1 #6: independent same-day replicate rows with distinct sample_event_id are accepted in one batch", () => {
+  const batch = validateBatch(
+    [
+      { ...validRow, sample_event_id: "REP-1" },
+      { ...validRow, sample_event_id: "REP-2" },
+    ],
+    { namespace: "field-team-a", requireNamespace: true, now: NOW },
+  );
+  assert.equal(batch.sources.length, 1);
+  assert.equal(batch.measurements.length, 2);
+  assert.equal(batch.measurements[0].sample_event_id, "REP-1");
+  assert.equal(batch.measurements[1].sample_event_id, "REP-2");
+  assert.notEqual(
+    batch.measurements[0].measurement_id,
+    batch.measurements[1].measurement_id,
+  );
+});
+
+test("CSV and GeoJSON ingest parsers carry sample_event_id end-to-end into validated measurements", () => {
+  const csvParsed = parseIngestFileContent(
+    "replicates.csv",
+    "source_id,latitude,longitude,arsenic,unit,collection_date,sample_event_id\nTW-1,23.78,90.62,14,ug/L,2026-10-10,BOTTLE-A\nTW-1,23.78,90.62,14,ug/L,2026-10-10,BOTTLE-B\n",
+  );
+  assert.equal(csvParsed.rows.length, 2);
+  assert.equal(csvParsed.rows[0].sample_event_id, "BOTTLE-A");
+  assert.equal(csvParsed.rows[1].sample_event_id, "BOTTLE-B");
+  const csvBatch = validateBatch(csvParsed.rows, {
+    namespace: "team-a",
+    requireNamespace: true,
+    now: NOW,
+  });
+  assert.equal(csvBatch.sources.length, 1);
+  assert.equal(csvBatch.measurements.length, 2);
+  assert.equal(csvBatch.measurements[0].sample_event_id, "BOTTLE-A");
+  assert.equal(csvBatch.measurements[1].sample_event_id, "BOTTLE-B");
+
+  const geojson = JSON.stringify({
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [90.62, 23.78] },
+        properties: {
+          well_id: "TW-9",
+          arsenic: 22,
+          unit: "ug/L",
+          collection_date: "2026-10-12",
+          replicate_id: "REP-X",
+        },
+      },
+    ],
+  });
+  const geoParsed = parseIngestFileContent("points.geojson", geojson);
+  assert.equal(geoParsed.rows[0].sample_event_id, "REP-X");
+  const geoBatch = validateBatch(geoParsed.rows, {
+    namespace: "team-a",
+    requireNamespace: true,
+    now: NOW,
+  });
+  assert.equal(geoBatch.measurements[0].sample_event_id, "REP-X");
+});
+
+test("Offline cache audit verifies shell, OCR/fonts, and all 6 lazy-loaded dataset chunks", () => {
+  const shell = ["https://app.test/assets/index-abc123.js", "https://app.test/assets/index-def456.css"];
+  const allCached = [
+    ...REQUIRED_LOCAL_ASSETS.map((p) => `https://app.test${p}`),
+    ...shell,
+    ...REQUIRED_LAZY_DATASET_PREFIXES.map((p) => `https://app.test/assets/${p}-XYZ99.js?__WB_REVISION__=1`),
+  ];
+
+  const full = evaluateOfflineCacheEntries(allCached, shell);
+  assert.equal(full.status, "cached");
+  assert.equal(full.missingShell.length, 0);
+  assert.equal(full.missingLocal.length, 0);
+  assert.equal(full.missingDatasets.length, 0);
+
+  // Removing a single lazy dataset chunk downgrades to "partial"
+  const missingPk = allCached.filter((u) => !u.includes("pk_2724"));
+  const partial = evaluateOfflineCacheEntries(missingPk, shell);
+  assert.equal(partial.status, "partial");
+  assert.deepEqual(partial.missingDatasets, ["pk_2724"]);
+
+  // Removing current-release shell JS downgrades to "not_cached"
+  const missingShell = allCached.filter((u) => !u.includes("index-abc123"));
+  const notCached = evaluateOfflineCacheEntries(missingShell, shell);
+  assert.equal(notCached.status, "not_cached");
 });
 
 test("unit conversions, scientific notation, namespacing, and pending_review invariant", () => {

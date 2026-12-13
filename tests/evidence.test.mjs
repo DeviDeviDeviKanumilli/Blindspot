@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  classifyAtThreshold,
   evaluateEvidence,
   isLowerArsenicEvidence,
   latest,
@@ -196,4 +197,121 @@ test("unknown dates, seasonal labels, stale evidence, and future dates cannot au
       assert.equal(latest([m], 10, NOW).get("W1"), undefined);
     }
   }
+});
+
+test("P0 #2 regression: newer lower-authority low reading cannot mask an earlier lower-authority elevated conflict", () => {
+  const labLow = makeMeasurement({
+    measurement_id: "m-lab-jan",
+    normalized_ug_l: 5,
+    collection_date: "2026-01-15",
+    method: "lab",
+    verification_status: "verified",
+  });
+  const kitHigh = makeMeasurement({
+    measurement_id: "m-kit-jun",
+    normalized_ug_l: 100,
+    collection_date: "2026-06-15",
+    method: "field_kit",
+    verification_status: "verified",
+  });
+  const kitLowLater = makeMeasurement({
+    measurement_id: "m-kit-jul",
+    normalized_ug_l: 5,
+    collection_date: "2026-07-15",
+    method: "field_kit",
+    verification_status: "verified",
+  });
+
+  // Across all 6 input permutations, verified field_kit=5 CANNOT erase field_kit=100 conflict
+  const perms = [
+    [labLow, kitHigh, kitLowLater],
+    [labLow, kitLowLater, kitHigh],
+    [kitHigh, labLow, kitLowLater],
+    [kitHigh, kitLowLater, labLow],
+    [kitLowLater, labLow, kitHigh],
+    [kitLowLater, kitHigh, labLow],
+  ];
+  for (const rows of perms) {
+    const ev = evaluateEvidence(rows, 10, NOW).get("W1");
+    assert.equal(ev.verified.measurement_id, "m-lab-jan");
+    assert.equal(ev.hasConflict, true);
+    assert.equal(ev.conflictingElevated?.measurement_id, "m-kit-jun");
+    assert.equal(isLowerArsenicEvidence(ev, settings, NOW), false);
+  }
+
+  // Same for pending_review: pending=100 followed by pending=3 must remain flagged
+  const pendingHigh = makeMeasurement({
+    measurement_id: "m-pend-jun",
+    normalized_ug_l: 100,
+    collection_date: "2026-06-15",
+    method: "user_entry",
+    verification_status: "pending_review",
+  });
+  const pendingLow = makeMeasurement({
+    measurement_id: "m-pend-jul",
+    normalized_ug_l: 3,
+    collection_date: "2026-07-15",
+    method: "user_entry",
+    verification_status: "pending_review",
+  });
+  const evPend = evaluateEvidence([labLow, pendingHigh, pendingLow], 10, NOW).get("W1");
+  assert.equal(evPend.hasConflict, true);
+  assert.equal(evPend.conflictingElevated?.measurement_id, "m-pend-jun");
+  assert.equal(isLowerArsenicEvidence(evPend, settings, NOW), false);
+
+  // ONLY a strictly newer verified reading at >= top authority (lab) resolves the conflict
+  const labCleared = makeMeasurement({
+    measurement_id: "m-lab-aug",
+    normalized_ug_l: 4,
+    collection_date: "2026-08-15",
+    method: "lab",
+    verification_status: "verified",
+  });
+  const evCleared = evaluateEvidence(
+    [labLow, kitHigh, kitLowLater, labCleared],
+    10,
+    NOW,
+  ).get("W1");
+  assert.equal(evCleared.verified.measurement_id, "m-lab-aug");
+  assert.equal(evCleared.hasConflict, false);
+  assert.equal(evCleared.conflictingElevated, undefined);
+  assert.equal(isLowerArsenicEvidence(evCleared, settings, NOW), true);
+});
+
+test("P0 #1 censoring: classifyAtThreshold handles detected, determinate non-detect, and indeterminate non-detect", () => {
+  const detectedHigh = makeMeasurement({ normalized_ug_l: 12, censored: false, qualifier: "=" });
+  const detectedLow = makeMeasurement({ normalized_ug_l: 8, censored: false, qualifier: "=" });
+  const ndLowDl = makeMeasurement({
+    normalized_ug_l: 2,
+    censored: true,
+    qualifier: "<",
+    detection_limit_ug_l: 2,
+  });
+  const ndHighDl = makeMeasurement({
+    normalized_ug_l: 12,
+    censored: true,
+    qualifier: "<",
+    detection_limit_ug_l: 12,
+  });
+  const ndMissingDl = makeMeasurement({
+    normalized_ug_l: Number.NaN,
+    censored: true,
+    qualifier: "ND",
+    detection_limit_ug_l: null,
+  });
+
+  assert.equal(classifyAtThreshold(detectedHigh, 10), "exceeds");
+  assert.equal(classifyAtThreshold(detectedLow, 10), "at_or_below");
+  assert.equal(classifyAtThreshold(ndLowDl, 10), "at_or_below");
+  assert.equal(classifyAtThreshold(ndHighDl, 10), "indeterminate");
+  assert.equal(classifyAtThreshold(ndHighDl, 50), "at_or_below");
+  assert.equal(classifyAtThreshold(ndMissingDl, 10), "indeterminate");
+  assert.equal(classifyAtThreshold(ndMissingDl, 50), "indeterminate");
+
+  // Indeterminate non-detect at 10 ug/L MUST NOT authorize lower-arsenic evidence at 10 ug/L,
+  // but CAN satisfy threshold 50 ug/L when fresh & verified.
+  const evHighDl10 = evaluateEvidence([ndHighDl], 10, NOW).get("W1");
+  assert.equal(isLowerArsenicEvidence(evHighDl10, { ...settings, threshold: 10 }, NOW), false);
+  const evHighDl50 = evaluateEvidence([ndHighDl], 50, NOW).get("W1");
+  assert.equal(isLowerArsenicEvidence(evHighDl50, { ...settings, threshold: 50 }, NOW), true);
 });

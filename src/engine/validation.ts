@@ -46,6 +46,16 @@ const arsenicSchema = z
   .transform(Number)
   .pipe(z.number().finite().nonnegative());
 
+const RESERVED_HISTORICAL_PREFIXES = [
+  "BD-",
+  "PK-R",
+  "MND-",
+  "BGS-",
+  "CA-",
+  "USGS-",
+  "EAWAG-",
+];
+
 export function createRowSchema(now = Date.now(), allowDemo = false) {
   const todayUtc = new Date(now).toISOString().slice(0, 10);
   return z.object({
@@ -58,8 +68,11 @@ export function createRowSchema(now = Date.now(), allowDemo = false) {
         "DEMO- prefix is reserved for fictional scenarios",
       )
       .refine(
-        (id) => !id.toUpperCase().startsWith("BD-"),
-        "BD- prefix is reserved for historical Araihazar survey records",
+        (id) =>
+          !RESERVED_HISTORICAL_PREFIXES.some((p) =>
+            id.toUpperCase().startsWith(p),
+          ),
+        "Prefix is reserved for bundled historical reference datasets",
       ),
     latitude: coordinateSchema.pipe(z.number().min(-90).max(90)),
     longitude: coordinateSchema.pipe(z.number().min(-180).max(180)),
@@ -75,14 +88,17 @@ export function createRowSchema(now = Date.now(), allowDemo = false) {
         "Collection date must be a valid YYYY-MM-DD calendar date",
       )
       .refine((d) => d <= todayUtc, "Future-dated measurements are not accepted"),
+    sample_event_id: z.string().trim().optional(),
   });
 }
 
 export const rowSchema = createRowSchema();
 
 export interface ValidateBatchOptions {
-  /** Optional organization or survey namespace to prevent external ID collisions. */
+  /** Stable organization or survey namespace to prevent cross-survey external ID collisions. */
   namespace?: string;
+  /** When true, rejects batches without a non-empty namespace slug. */
+  requireNamespace?: boolean;
   country?: string;
   source_type?: WaterSource["source_type"];
   location_precision?: string;
@@ -128,9 +144,19 @@ export function validateBatch(
   const rows = z.array(schema).min(1, "Provide at least one measurement row").parse(input);
 
   const ns = slugNamespace(options.namespace);
+  if (options.requireNamespace && !ns) {
+    throw new Error(
+      "A stable dataset or organization namespace is required to prevent external ID collisions across surveys.",
+    );
+  }
   const internalIds = rows.map((r) => (ns ? `${ns}:${r.source_id}` : r.source_id));
-  if (new Set(internalIds).size !== rows.length) {
-    throw new Error("Use one reading per source in each upload.");
+  const eventKeys = rows.map(
+    (r, i) => `${internalIds[i]}|${r.collection_date}|${r.sample_event_id ?? ""}`,
+  );
+  if (new Set(eventKeys).size !== rows.length) {
+    throw new Error(
+      "Use one reading per source per upload (or supply distinct sample_event_id values for independent replicate samples).",
+    );
   }
 
   const country = options.country?.trim() || "unknown";
@@ -149,7 +175,7 @@ export function validateBatch(
       ? `import:${ns}`
       : `import:${stableHash(JSON.stringify(rows.map((r) => [r.source_id, r.collection_date, r.arsenic, r.unit])))}`);
 
-  const sources: WaterSource[] = [];
+  const sourceMap = new Map<string, WaterSource>();
   const measurements: Measurement[] = [];
 
   for (let i = 0; i < rows.length; i++) {
@@ -162,23 +188,36 @@ export function validateBatch(
       );
     }
 
-    sources.push({
-      source_id,
-      external_id: r.source_id,
-      ...(ns ? { namespace: ns } : {}),
-      country,
-      latitude: r.latitude,
-      longitude: r.longitude,
-      location_precision: locationPrecision,
-      source_type: sourceType,
-      ownership: "unknown",
-      sharing_status: "unknown",
-      operational_status: "unknown",
-      preferred_language: "und",
-      provenance,
-      data_scope: "operational",
-    });
+    const existingSrc = sourceMap.get(source_id);
+    if (existingSrc) {
+      if (
+        Math.abs(existingSrc.latitude - r.latitude) > 1e-5 ||
+        Math.abs(existingSrc.longitude - r.longitude) > 1e-5
+      ) {
+        throw new Error(
+          `Conflicting coordinates within upload for source ${r.source_id}.`,
+        );
+      }
+    } else {
+      sourceMap.set(source_id, {
+        source_id,
+        external_id: r.source_id,
+        ...(ns ? { namespace: ns } : {}),
+        country,
+        latitude: r.latitude,
+        longitude: r.longitude,
+        location_precision: locationPrecision,
+        source_type: sourceType,
+        ownership: "unknown",
+        sharing_status: "unknown",
+        operational_status: "unknown",
+        preferred_language: "und",
+        provenance,
+        data_scope: "operational",
+      });
+    }
 
+    const sampleEvent = r.sample_event_id?.trim() || "";
     const deterministicId = `m:${stableHash(
       JSON.stringify([
         source_id,
@@ -187,6 +226,7 @@ export function validateBatch(
         normalized,
         r.unit,
         method,
+        sampleEvent,
       ]),
     )}`;
 
@@ -204,8 +244,9 @@ export function validateBatch(
       dataset_id,
       provenance,
       data_scope: "operational",
+      ...(sampleEvent ? { sample_event_id: sampleEvent } : {}),
     });
   }
 
-  return { sources, measurements };
+  return { sources: [...sourceMap.values()], measurements };
 }

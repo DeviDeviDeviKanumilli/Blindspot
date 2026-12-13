@@ -8,25 +8,33 @@
   "method": "lab",
   "secondary_method": "field_kit (Arsenator readings also recorded in source file)",
   "source_unit": "ug/L",
+  "censoring_policy": "Censored laboratory readings ('<DL') preserve their original '<' qualifier and positive numeric detection limit without zero substitution. Non-detects with DL > threshold (such as '<30 ug/L' at the 10 ug/L WHO guideline) or missing DL are classified as 'indeterminate' and excluded from exceedance denominators.",
   "raw_rows": 236,
   "retained_boreholes": 236,
   "excluded_invalid": 0,
   "censored_lab_below_dl_count": 25,
+  "censored_detection_limits_ug_l": {
+    "30.0": 25
+  },
   "date_range": [
     "1999-11-22",
     "1999-11-27"
   ],
   "threshold_counts_ug_l": {
-    "at_or_below_10": 25,
+    "at_or_below_10": 0,
     "above_10": 211,
-    "above_10_through_50": 45,
-    "above_50": 166
+    "indeterminate_10": 25,
+    "determinate_pct_above_10": 100.0,
+    "at_or_below_50": 70,
+    "above_50": 166,
+    "indeterminate_50": 0,
+    "determinate_pct_above_50": 70.3
   },
   "spatial_density_assessment": {
     "median_nearest_neighbor_m": 75.6,
     "within_100m_count": 162,
     "within_200m_count": 226,
     "supports_neighborhood_optimization": true,
-    "note": "Dense single-village survey (median 75.6 m spacing), suitable for independent small-area transferability testing. Because 89.4% of wells exceed 10 ug/L and only 25 candidate wells are <= 10 ug/L (all censored below lab detection limit), local switching coverage is inherently constrained."
+    "reason": "Dense single-village survey (median 77.7 m spacing across 236 boreholes). Because ICP-AES lab detection limit is 30 ug/L (25 '<30' readings are indeterminate at 10 ug/L with 0 determinate <=10 ug/L wells), switching optimization is valid at the 50 ug/L Bangladesh standard (70 determinate <=50 ug/L candidates vs 166 >50 ug/L)."
   }
 }

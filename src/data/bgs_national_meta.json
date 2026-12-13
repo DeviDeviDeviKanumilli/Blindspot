@@ -7,6 +7,7 @@
   "license": "BGS/DPHE reproduction permitted with mandatory acknowledgement and citation (Technical Report WC/00/19).",
   "method": "lab",
   "source_unit": "ug/L",
+  "censoring_policy": "Censored laboratory readings ('<DL') preserve their original '<' qualifier and positive numeric detection limit without zero substitution. Non-detects with DL > threshold (such as '<30 ug/L' at the 10 ug/L WHO guideline) or missing DL are classified as 'indeterminate' and excluded from exceedance denominators.",
   "raw_rows": 3534,
   "retained_boreholes": 3534,
   "excluded_invalid": 0,
@@ -35,8 +36,12 @@
   "threshold_counts_ug_l": {
     "at_or_below_10": 2047,
     "above_10": 1487,
-    "above_10_through_50": 606,
-    "above_50": 881
+    "indeterminate_10": 0,
+    "determinate_pct_above_10": 42.1,
+    "at_or_below_50": 2653,
+    "above_50": 881,
+    "indeterminate_50": 0,
+    "determinate_pct_above_50": 24.9
   },
   "spatial_density_assessment": {
     "median_nearest_neighbor_m": 2956.8,

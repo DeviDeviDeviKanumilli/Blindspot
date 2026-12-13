@@ -193,7 +193,7 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
     geographicPrecision: "Village borehole GPS (median 75.6 m nearest-neighbor spacing)",
     limitations: [
       "Historical 1999 survey — unsuitable for current drinking-water decisions.",
-      "High local contamination (89.4% > 10 µg/L); only 25 candidate boreholes <= 10 µg/L (all censored below lab detection limit), inherently limiting local switching coverage.",
+      "ICP-AES laboratory detection limit is 30 µg/L (25 boreholes recorded as '<30 µg/L' are indeterminate at the 10 µg/L WHO guideline, leaving 0 determinate <=10 µg/L candidates; switching optimization is valid at the 50 µg/L Bangladesh national standard with 70 determinate <=50 µg/L candidates vs 166 >50 µg/L).",
     ],
     supportedModes: ["map", "spatial_optimization"],
   },
@@ -217,7 +217,7 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
       "National reconnaissance boreholes (median 2,957 m nearest-neighbor spacing; only 7.6% within 100 m)",
     limitations: [
       "Neighborhood-level switching optimization (50–200 m) is DISABLED: reconnaissance spacing (~3 km median) cannot support local well-switching claims.",
-      "1,105 of 3,534 boreholes are censored below laboratory detection limits (<0.5 to <6 µg/L).",
+      "1,105 of 3,534 boreholes are censored below laboratory detection limits (994 '<0.5 µg/L', 111 '<6 µg/L'); detection limits and '<' qualifiers are preserved without zero substitution.",
       "Historical 1998–99 survey — for national/district-scale analysis only.",
     ],
     supportedModes: ["map", "regional_summary"],
@@ -239,15 +239,16 @@ export const DATASET_REGISTRY: readonly DatasetDescriptor[] = [
     method: "lab",
     instrument: caGamaMeta.instrument,
     availableAnalytes: [
-      "Arsenic (µg/L; 108,916 lab tests across 16,567 wells; 34,677 non-detects)",
+      `Arsenic (µg/L; ${caGamaMeta.retained_measurements.toLocaleString()} lab tests across ${caGamaMeta.retained_wells.toLocaleString()} wells; ${caGamaMeta.non_detect_measurements.toLocaleString()} non-detects, ${caGamaMeta.indeterminate_observations["10"]} indeterminate at 10 µg/L)`,
     ],
     collectionDatePrecision: `Exact sample dates (${caGamaMeta.date_range.join(" to ")})`,
     geographicPrecision:
-      "Statewide public-supply & monitoring well coordinates (14,126 Municipal, 2,031 Domestic, 217 Monitoring, 175 Irrigation, 18 Other)",
+      `Statewide public-supply & monitoring well coordinates (${caGamaMeta.wells_by_category.Municipal.toLocaleString()} Municipal, ${caGamaMeta.wells_by_category.Domestic.toLocaleString()} Domestic, ${caGamaMeta.wells_by_category.Monitoring} Monitoring, ${caGamaMeta.wells_by_category["Irrigation / Industrial"]} Irrigation, ${caGamaMeta.wells_by_category["Water Supply, Other"]} Other)`,
     limitations: [
       caGamaMeta.untreated_water_note,
+      caGamaMeta.censoring_policy,
       caGamaMeta.disabled_optimization_reason,
-      "DDW datastore covers 2010–2019 (104,076 retained measurements) and GAMA program covers 2002–2024 (4,840 measurements); the 2020–present DDW CKAN datastore table was empty at query time.",
+      `DDW datastore covers 2010–2019 (${caGamaMeta.measurements_by_resource.DDW_2010_2019.toLocaleString()} retained measurements) and GAMA program covers 2002–2024 (${caGamaMeta.measurements_by_resource.GAMA_2002_2024.toLocaleString()} measurements); the 2020–present DDW CKAN datastore table was empty at query time.`,
     ],
     supportedModes: ["map", "regional_summary", "temporal_replay"],
     disabledOptimizationReason: caGamaMeta.disabled_optimization_reason,
@@ -386,7 +387,7 @@ const cache = new Map<MapDatasetId, LoadedDataset>();
 
 /**
  * Lazily loads and normalizes a map-capable dataset into the shared Aquifer Batch schema.
- * Heavy datasets (Pakistan 20,575; CA GAMA 16,567; Eawag Global 56,190) are dynamically
+ * Heavy datasets (Pakistan 20,575; CA GAMA 16,669; Eawag Global 56,190) are dynamically
  * code-split and loaded only when selected.
  */
 export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
@@ -505,15 +506,29 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
       string,
       number,
       number,
-      number,
+      number | null,
       number,
       number | null,
       number | null,
+      string,
       string,
       string,
     ][];
-    for (const [sid, lat, lon, asLab, isCens, asArs, depthM, wtype, dateIso] of rows) {
+    for (const [
+      sid,
+      lat,
+      lon,
+      valOrDl,
+      isCens,
+      asArs,
+      depthM,
+      wtype,
+      dateIso,
+      qualifier,
+    ] of rows) {
       const source_id = `MND-${sid}`;
+      const censored = isCens === 1;
+      const numericVal = valOrDl ?? Number.NaN;
       sources.push({
         source_id,
         external_id: sid,
@@ -534,22 +549,25 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
         measurement_id: `${source_id}-lab`,
         source_id,
         analyte: "arsenic",
-        value: +asLab,
-        original_unit: isCens ? "ug/L (<DL censored)" : "ug/L",
-        normalized_ug_l: +asLab,
+        value: numericVal,
+        original_unit: "ug/L",
+        normalized_ug_l: censored ? Number.NaN : numericVal,
         collection_date: dateIso,
         method: "lab",
         verification_status: "pending_review",
         dataset_id: "bgs-dphe-mandari-2001",
         provenance: descriptor.citation,
         data_scope: "historical",
+        qualifier: qualifier || (censored ? "<" : "="),
+        censored,
+        detection_limit_ug_l: censored ? valOrDl : null,
       });
       const parts: string[] = [];
       if (asArs != null) parts.push(`Arsenator ${asArs} µg/L`);
       if (depthM != null) parts.push(`Depth ${depthM} m`);
       metaById.set(source_id, {
         place: "Mandari, Lakshmipur",
-        censored: isCens === 1,
+        censored,
         depth: depthM != null ? `${depthM} m` : undefined,
         wellType: wtype,
         collectionDate: dateIso,
@@ -562,17 +580,33 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
       string,
       number,
       number,
+      number | null,
       number,
-      number,
       string,
       string,
       number | null,
       string,
       number | null,
       number | null,
+      string,
     ][];
-    for (const [sid, lat, lon, asVal, isCens, district, wtype, depthM, dateIso, fe, mn] of rows) {
+    for (const [
+      sid,
+      lat,
+      lon,
+      valOrDl,
+      isCens,
+      district,
+      wtype,
+      depthM,
+      dateIso,
+      fe,
+      mn,
+      qualifier,
+    ] of rows) {
       const source_id = `BGS-${sid}`;
+      const censored = isCens === 1;
+      const numericVal = valOrDl ?? Number.NaN;
       sources.push({
         source_id,
         external_id: sid,
@@ -593,15 +627,18 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
         measurement_id: `${source_id}-lab`,
         source_id,
         analyte: "arsenic",
-        value: +asVal,
-        original_unit: isCens ? "ug/L (<DL censored)" : "ug/L",
-        normalized_ug_l: +asVal,
+        value: numericVal,
+        original_unit: "ug/L",
+        normalized_ug_l: censored ? Number.NaN : numericVal,
         collection_date: dateIso,
         method: "lab",
         verification_status: "pending_review",
         dataset_id: "bgs-dphe-national-2001",
         provenance: descriptor.citation,
         data_scope: "historical",
+        qualifier: qualifier || (censored ? "<" : "="),
+        censored,
+        detection_limit_ug_l: censored ? valOrDl : null,
       });
       const parts: string[] = [];
       if (depthM != null) parts.push(`Depth ${depthM} m`);
@@ -609,7 +646,7 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
       if (mn != null) parts.push(`Mn ${mn} mg/L`);
       metaById.set(source_id, {
         place: district,
-        censored: isCens === 1,
+        censored,
         depth: depthM != null ? `${depthM} m` : undefined,
         wellType: wtype,
         collectionDate: dateIso,
@@ -622,33 +659,42 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
       string,
       number,
       number,
-      number,
+      number | null,
       number,
       string,
       string,
       string,
       number,
+      number | null,
       number,
-      number,
+      string,
+      string,
+      number | null,
     ][];
     for (const [
       wid,
       lat,
       lon,
-      latestVal,
+      valOrDl,
       isCens,
       county,
       category,
       latestDate,
       sampleDates,
-      firstVal,
+      firstValOrDl,
       crossed10,
+      qualifier,
+      origUnit,
+      origValOrDl,
     ] of rows) {
       const source_id = `CA-${wid}`;
       const isDrinkingSupply =
         category === "Municipal" ||
         category === "Domestic" ||
         category === "Water Supply, Other";
+      const censored = isCens === 1;
+      const numericNorm = valOrDl ?? Number.NaN;
+      const numericOrig = (origValOrDl ?? valOrDl) ?? Number.NaN;
       sources.push({
         source_id,
         external_id: wid,
@@ -669,25 +715,33 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
         measurement_id: `${source_id}-${latestDate}`,
         source_id,
         analyte: "arsenic",
-        value: +latestVal,
-        original_unit: isCens ? "ug/L (<RL non-detect)" : "ug/L",
-        normalized_ug_l: +latestVal,
+        value: numericOrig,
+        original_unit: origUnit || "UG/L",
+        normalized_ug_l: censored ? Number.NaN : numericNorm,
         collection_date: latestDate,
         method: "lab",
         verification_status: "pending_review",
         dataset_id: "ca-gama-ddw-groundwater-as",
         provenance: descriptor.citation,
         data_scope: "historical",
+        qualifier: qualifier || (censored ? "<" : "="),
+        censored,
+        detection_limit_ug_l: censored ? valOrDl : null,
       });
+      const latestDisplay = censored
+        ? valOrDl != null
+          ? `<${valOrDl} µg/L`
+          : `${qualifier || "ND"} (no DL)`
+        : `${valOrDl} µg/L`;
       metaById.set(source_id, {
         place: county,
-        censored: isCens === 1,
+        censored,
         wellType: `${category} (untreated raw well)`,
         collectionDate: latestDate,
         sampleDatesCount: sampleDates,
-        firstValue: firstVal,
+        firstValue: firstValOrDl ?? undefined,
         crossed10: crossed10 === 1,
-        secondary: `${category} · ${sampleDates} sample date(s)${sampleDates > 1 ? ` · First ${firstVal} → Latest ${latestVal} µg/L` : ""}${crossed10 ? " · Crossed 10 µg/L MCL" : ""}`,
+        secondary: `${category} · ${sampleDates} sample date(s) · Latest ${latestDisplay} (${qualifier || "="})${crossed10 ? " · Crossed 10 µg/L MCL" : ""}`,
       });
     }
   } else if (id === "us-usgs-wqp") {
@@ -696,29 +750,38 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
       string,
       number,
       number,
+      number | null,
       number,
+      string,
+      string,
+      number,
+      number | null,
       number,
       string,
       string,
-      number,
-      number,
-      number,
       string,
+      number | null,
     ][];
     for (const [
       wid,
       lat,
       lon,
-      latestVal,
+      valOrDl,
       isCens,
       countyState,
       latestDate,
       sampleDates,
-      firstVal,
+      firstValOrDl,
       crossed10,
       statusNote,
+      qualifier,
+      origUnit,
+      origValOrDl,
     ] of rows) {
       const source_id = wid;
+      const censored = isCens === 1;
+      const numericNorm = valOrDl ?? Number.NaN;
+      const numericOrig = (origValOrDl ?? valOrDl) ?? Number.NaN;
       sources.push({
         source_id,
         external_id: wid,
@@ -739,26 +802,34 @@ export async function loadMapDataset(id: MapDatasetId): Promise<LoadedDataset> {
         measurement_id: `${source_id}-${latestDate}`,
         source_id,
         analyte: "arsenic",
-        value: +latestVal,
-        original_unit: isCens ? "ug/L (Not Detected)" : "ug/L",
-        normalized_ug_l: +latestVal,
+        value: numericOrig,
+        original_unit: origUnit || "ug/L",
+        normalized_ug_l: censored ? Number.NaN : numericNorm,
         collection_date: latestDate,
         method: "lab",
         verification_status: "pending_review",
         dataset_id: "usgs-wqp-wqx3-us-2018-2025",
         provenance: descriptor.citation,
         data_scope: "historical",
+        qualifier: qualifier || (censored ? "<" : "="),
+        censored,
+        detection_limit_ug_l: censored ? valOrDl : null,
       });
+      const latestDisplay = censored
+        ? valOrDl != null
+          ? `<${valOrDl} µg/L`
+          : "ND (no DL)"
+        : `${valOrDl} µg/L`;
       metaById.set(source_id, {
         place: countyState,
-        censored: isCens === 1,
+        censored,
         wellType: "USGS NWIS monitoring well",
         collectionDate: latestDate,
         sampleDatesCount: sampleDates,
-        firstValue: firstVal,
+        firstValue: firstValOrDl ?? undefined,
         crossed10: crossed10 === 1,
         statusNote,
-        secondary: `WQX 3.0 (${statusNote}) · ${sampleDates} sample date(s)${sampleDates > 1 ? ` · First ${firstVal} → Latest ${latestVal} µg/L` : ""}${crossed10 ? " · Crossed 10 µg/L" : ""}`,
+        secondary: `WQX 3.0 (${statusNote}) · ${sampleDates} sample date(s) · Latest ${latestDisplay}${crossed10 ? " · Crossed 10 µg/L" : ""}`,
       });
     }
   } else if (id === "global-eawag-2020") {

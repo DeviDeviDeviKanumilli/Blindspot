@@ -1,10 +1,13 @@
 import type { Batch, OptimizationResult, Settings } from "../types/aquifer.ts";
 import {
   accessible,
+  classifyAtThreshold,
   evaluateEvidence,
   hasCoordinates,
   hasRoutingCoordinates,
   indexNearby,
+  isDemoSource,
+  isHistoricalSource,
   isLowerArsenicEvidence,
 } from "./spatial.ts";
 
@@ -14,10 +17,12 @@ export interface OptimizeOptions {
   /**
    * "historical": geographic screening of historical survey points (valid coordinates,
    * drinking wells, not denied/broken/private_restricted).
+   * "pending_screening": geographic screening of locally imported pending records
+   * (excludes demo/historical; explicitly NOT operational intervention eligibility).
    * "operational": requires verified routing coordinates, confirmed access, and fresh
-   * verified lower-arsenic evidence without conflicts.
+   * verified lower-arsenic evidence without conflicts (excludes historical/demo).
    */
-  mode?: "historical" | "operational";
+  mode?: "historical" | "pending_screening" | "operational";
   now?: number;
 }
 
@@ -59,15 +64,27 @@ export function optimize(
 
   const evidence = evaluateEvidence(batch.measurements, settings.threshold, now);
 
-  const validPoints = uniqueSources.filter(
-    (s) =>
-      s.source_type === "drinking_well" &&
-      (mode === "operational" ? hasRoutingCoordinates(s) : hasCoordinates(s)),
-  );
+  const validPoints = uniqueSources.filter((s) => {
+    if (s.source_type !== "drinking_well") return false;
+    if (mode === "operational") {
+      return (
+        !isDemoSource(s) &&
+        !isHistoricalSource(s) &&
+        hasRoutingCoordinates(s, false)
+      );
+    }
+    if (mode === "pending_screening") {
+      return !isDemoSource(s) && !isHistoricalSource(s) && hasCoordinates(s);
+    }
+    return hasCoordinates(s);
+  });
 
   const demand = validPoints.filter((s) => {
     const reading = evidence.get(s.source_id)?.effective;
-    return reading !== undefined && reading.normalized_ug_l > demandThreshold;
+    return (
+      reading !== undefined &&
+      classifyAtThreshold(reading, demandThreshold) === "exceeds"
+    );
   });
 
   const candidates = validPoints.filter((s) => {
@@ -80,7 +97,7 @@ export function optimize(
       );
     }
     return (
-      ev.effective.normalized_ug_l <= settings.threshold &&
+      classifyAtThreshold(ev.effective, settings.threshold) === "at_or_below" &&
       s.sharing_status !== "denied" &&
       s.operational_status !== "broken" &&
       s.ownership !== "private_restricted"

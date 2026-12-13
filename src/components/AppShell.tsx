@@ -11,6 +11,12 @@ import {
 } from "lucide-react";
 import type { Settings } from "../types/aquifer";
 import { DEFAULT_FRESHNESS_DAYS } from "../engine/spatial";
+import {
+  evaluateOfflineCacheEntries,
+  type OfflineCacheAudit,
+  type OfflineCacheStatus,
+} from "../engine/offlineCache";
+
 const labels = {
   map: "Explore",
   ingest: "Import",
@@ -19,29 +25,47 @@ const labels = {
 };
 const icons = [MapIcon, FileUp, History, PanelsTopLeft];
 type Page = keyof typeof labels | "stations";
-type CacheStatus = "checking" | "cached" | "not_cached";
 
-async function checkOfflineCacheReady(): Promise<CacheStatus> {
+async function checkOfflineCacheReady(): Promise<{
+  status: OfflineCacheStatus;
+  audit?: OfflineCacheAudit;
+}> {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
-    return "not_cached";
+    return { status: "not_cached" };
   }
   try {
     const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg || !reg.active) return "not_cached";
-    if (typeof caches === "undefined") return "not_cached";
+    if (!reg || !reg.active || reg.active.state !== "activated") {
+      return { status: "not_cached" };
+    }
+    if (typeof caches === "undefined") return { status: "not_cached" };
+
+    const shellUrls: string[] = [];
+    if (typeof document !== "undefined") {
+      document
+        .querySelectorAll<HTMLScriptElement>('script[type="module"][src]')
+        .forEach((s) => {
+          if (s.src) shellUrls.push(s.src);
+        });
+      document
+        .querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href]')
+        .forEach((l) => {
+          if (l.href) shellUrls.push(l.href);
+        });
+    }
+
     const keys = await caches.keys();
+    const cachedUrls: string[] = [];
     for (const key of keys) {
       const cache = await caches.open(key);
-      const entries = await cache.keys();
-      if (
-        entries.some((e) => new URL(e.url).pathname === "/index.html") &&
-        entries.some((e) => new URL(e.url).pathname.endsWith(".js"))
-      )
-        return "cached";
+      const reqs = await cache.keys();
+      for (const req of reqs) cachedUrls.push(req.url);
     }
-    return "not_cached";
+
+    const audit = evaluateOfflineCacheEntries(cachedUrls, shellUrls);
+    return { status: audit.status, audit };
   } catch {
-    return "not_cached";
+    return { status: "not_cached" };
   }
 }
 
@@ -59,13 +83,16 @@ export default function AppShell({
   onDismissNotice?: () => void;
 }) {
   const workspace = useWorkspace();
-  const [cacheStatus, setCacheStatus] = useState<CacheStatus>("checking");
+  const [cacheState, setCacheState] = useState<{
+    status: OfflineCacheStatus;
+    audit?: OfflineCacheAudit;
+  }>({ status: "checking" });
 
   useEffect(() => {
     let active = true;
     const refresh = () => {
-      checkOfflineCacheReady().then((status) => {
-        if (active) setCacheStatus(status);
+      checkOfflineCacheReady().then((next) => {
+        if (active) setCacheState(next);
       });
     };
     refresh();
@@ -114,6 +141,7 @@ export default function AppShell({
         document.getElementById("calibration")?.scrollIntoView(),
       );
   }, [hash]);
+
   const route = hash.slice(1).split("/")[0];
   const page: Page =
     hash === "#replay/india"
@@ -122,6 +150,19 @@ export default function AppShell({
         ? (route as Page)
         : "map";
   const count = workspace.plans.filter((p) => p.status === "suspended").length;
+
+  const missingCount =
+    (cacheState.audit?.missingLocal.length ?? 0) +
+    (cacheState.audit?.missingDatasets.length ?? 0);
+  const cacheLabel =
+    cacheState.status === "cached"
+      ? "Offline ready (app, OCR & datasets cached)"
+      : cacheState.status === "partial"
+        ? `Partially cached (${missingCount} dataset/OCR asset${missingCount === 1 ? "" : "s"} missing)`
+        : cacheState.status === "checking"
+          ? "Checking offline cache…"
+          : "Not cached for offline";
+
   return (
     <>
       <div className="aqbar">
@@ -200,13 +241,8 @@ export default function AppShell({
               <X />
             </button>
           </div>
-          <p>
-            {online ? "Online" : "Offline"} ·{" "}
-            {cacheStatus === "cached"
-              ? "App cache detected"
-              : cacheStatus === "checking"
-                ? "Checking storage"
-                : "Cache unavailable"}
+          <p data-cache-status={cacheState.status}>
+            {online ? "Online" : "Offline"} · {cacheLabel}
           </p>
           <label>
             Arsenic threshold{" "}
@@ -262,8 +298,8 @@ export default function AppShell({
           </label>
 
           <p>
-            Changing these settings rechecks active plans. Freshness is a
-            demonstration policy.
+            Changing these settings rechecks active plans atomically. Freshness
+            is a configurable demonstration policy.
           </p>
         </div>
       )}

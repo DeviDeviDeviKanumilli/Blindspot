@@ -12,6 +12,7 @@ Source:
 
 from __future__ import annotations
 
+import argparse
 import collections
 import csv
 import json
@@ -90,12 +91,12 @@ def metrics_for_threshold(
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
-        raise SystemExit(
-            "Usage: python3 scripts/preprocess_hydroshare_paired.py path/to/Dataset1.csv"
-        )
-
-    csv_path = Path(sys.argv[1])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("csv_path", type=Path)
+    parser.add_argument("--output-dir", type=Path, default=Path("src/data"))
+    parser.add_argument("--no-assert-full", action="store_true")
+    args = parser.parse_args()
+    csv_path = args.csv_path
     with csv_path.open(encoding="utf-8-sig", newline="") as handle:
         raw_rows = list(csv.DictReader(handle))
 
@@ -142,7 +143,8 @@ def main() -> None:
             }
         )
 
-    assert len(pairs) == 943, f"Expected 943 valid pairs, got {len(pairs)}"
+    if not args.no_assert_full:
+        assert len(pairs) == 943, f"Expected 943 valid pairs, got {len(pairs)}"
 
     output = {
         "dataset_id": "hydroshare-arai-2021-dataset-1",
@@ -178,7 +180,8 @@ def main() -> None:
         "by_kit_category": categories,
     }
 
-    Path("src/data/hs_paired_validation.json").write_text(
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "hs_paired_validation.json").write_text(
         json.dumps(output, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps(output, indent=2))

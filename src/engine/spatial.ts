@@ -35,8 +35,21 @@ export function isDemoSource(source: Pick<WaterSource, "source_id" | "country" |
   );
 }
 
+const HISTORICAL_PREFIXES = [
+  "BD-",
+  "PK-R",
+  "MND-",
+  "BGS-",
+  "CA-",
+  "USGS-",
+  "EAWAG-",
+];
+
 export function isHistoricalSource(source: Pick<WaterSource, "source_id" | "data_scope">): boolean {
-  return source.data_scope === "historical" || source.source_id.startsWith("BD-");
+  return (
+    source.data_scope === "historical" ||
+    HISTORICAL_PREFIXES.some((prefix) => source.source_id.startsWith(prefix))
+  );
 }
 
 const IMPRECISE_RE =
@@ -61,13 +74,56 @@ export function hasRoutingCoordinates(
   return true;
 }
 
-export function isArsenic(measurement: Pick<Measurement, "analyte" | "normalized_ug_l">): boolean {
+export function isArsenic(
+  measurement: Pick<Measurement, "analyte" | "normalized_ug_l" | "censored">,
+): boolean {
+  if (
+    typeof measurement.analyte !== "string" ||
+    !/^(arsenic|as)$/i.test(measurement.analyte.trim())
+  ) {
+    return false;
+  }
+  if (measurement.censored) {
+    return (
+      measurement.normalized_ug_l === null ||
+      Number.isNaN(measurement.normalized_ug_l) ||
+      (Number.isFinite(measurement.normalized_ug_l) && measurement.normalized_ug_l >= 0)
+    );
+  }
   return (
-    typeof measurement.analyte === "string" &&
-    /^(arsenic|as)$/i.test(measurement.analyte.trim()) &&
     Number.isFinite(measurement.normalized_ug_l) &&
     measurement.normalized_ug_l >= 0
   );
+}
+
+export type ThresholdClassification = "exceeds" | "at_or_below" | "indeterminate";
+
+/**
+ * Threshold-aware classification that preserves left-censored non-detect detection limits
+ * without substituting zero:
+ * - Detected reading: "exceeds" if normalized_ug_l > threshold else "at_or_below"
+ * - Censored non-detect: "at_or_below" ONLY if a positive detection limit <= threshold is known;
+ *   otherwise "indeterminate" (e.g., '< 12 ug/L' at 10 ug/L, or 'ND' with missing detection limit).
+ */
+export function classifyAtThreshold(
+  measurement: Pick<Measurement, "normalized_ug_l" | "censored" | "detection_limit_ug_l" | "qualifier">,
+  threshold: number,
+): ThresholdClassification {
+  const isCensored =
+    measurement.censored === true ||
+    measurement.qualifier === "<" ||
+    measurement.qualifier === "ND";
+  if (isCensored) {
+    const dl = measurement.detection_limit_ug_l;
+    if (typeof dl === "number" && Number.isFinite(dl) && dl > 0 && dl <= threshold) {
+      return "at_or_below";
+    }
+    return "indeterminate";
+  }
+  if (!Number.isFinite(measurement.normalized_ug_l) || measurement.normalized_ug_l < 0) {
+    return "indeterminate";
+  }
+  return measurement.normalized_ug_l > threshold ? "exceeds" : "at_or_below";
 }
 
 /**
@@ -286,31 +342,38 @@ export function evaluateEvidence(
       ? measurementOrderingTime(verified.collection_date)
       : -Infinity;
 
-    // Check lower verified tiers for newer credible elevated readings that exceed verified.
+    // Check ALL readings at lower verified tiers (not just the latest at each tier) for
+    // newer/undated credible elevated readings that exceed verified.
+    // Documented conflict-resolution policy:
+    // A lower-authority elevated reading (e.g. field_kit = 100 after lab = 5) creates an
+    // unresolved conflict that CANNOT be silently erased by a subsequent lower-authority
+    // low reading (e.g. field_kit = 5). Only a strictly newer verified reading of equal
+    // or higher authority than `topRank` (e.g. a newer lab measurement) resolves it.
     const conflictCandidates: Measurement[] = [];
     for (let rank = topRank - 1; rank >= 1; rank--) {
-      const entry = bestByRank.get(rank);
-      if (!entry) continue;
-      const m = entry.winner;
-      const isNewerOrUndated =
-        entry.latestTime === -Infinity || entry.latestTime >= verifiedTime;
-      if (
-        isNewerOrUndated &&
-        m.normalized_ug_l > threshold &&
-        (!verified || m.normalized_ug_l > verified.normalized_ug_l)
-      ) {
-        conflictCandidates.push(m);
+      const tierRows = verifiedByRank.get(rank);
+      if (!tierRows?.length) continue;
+      for (const m of tierRows) {
+        if (classifyAtThreshold(m, threshold) !== "exceeds") continue;
+        const mTime = measurementOrderingTime(m.collection_date);
+        const isNewerOrUndated = mTime === -Infinity || mTime >= verifiedTime;
+        if (
+          isNewerOrUndated &&
+          (!verified || m.normalized_ug_l > verified.normalized_ug_l)
+        ) {
+          conflictCandidates.push(m);
+        }
       }
     }
 
     // Check pending_review readings for newer/undated elevated alerts.
     for (const p of pendingRows) {
+      if (classifyAtThreshold(p, threshold) !== "exceeds") continue;
       const pTime = measurementOrderingTime(p.collection_date);
       const isNewerOrUndated =
         !verified || pTime === -Infinity || pTime >= verifiedTime;
       if (
         isNewerOrUndated &&
-        p.normalized_ug_l > threshold &&
         (!verified || p.normalized_ug_l > verified.normalized_ug_l)
       ) {
         conflictCandidates.push(p);
@@ -399,7 +462,7 @@ export function isLowerArsenicEvidence(
   if (v.method !== "lab" && v.method !== "institutional" && v.method !== "field_kit") {
     return false;
   }
-  if (v.normalized_ug_l > settings.threshold) return false;
+  if (classifyAtThreshold(v, settings.threshold) !== "at_or_below") return false;
   if (stale(v.collection_date, now, freshnessDaysFrom(settings))) return false;
   if (evidence.conflictingElevated) return false;
   if (evidence.hasConflict) return false;
