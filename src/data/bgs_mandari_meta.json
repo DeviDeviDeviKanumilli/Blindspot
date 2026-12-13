@@ -1,0 +1,32 @@
+{
+  "dataset_id": "bgs-dphe-mandari-2001",
+  "title": "BGS/DPHE Mandari Village Survey, Lakshmipur, Bangladesh (1999)",
+  "citation": "BGS and DPHE (2001). Arsenic contamination of groundwater in Bangladesh. Kinniburgh, D. G., and Smedley, P. L. (eds). British Geological Survey Technical Report WC/00/19.",
+  "source_url": "https://www.bgs.ac.uk/groundwater/download/bangladesh-village-survey/",
+  "inventory_url": "https://www.bgs.ac.uk/groundwater/quality/groundwater-and-health/arsenic-contamination-of-groundwater/bangladesh-reports/",
+  "license": "BGS/DPHE reproduction permitted with mandatory acknowledgement and citation (Technical Report WC/00/19).",
+  "method": "lab",
+  "secondary_method": "field_kit (Arsenator readings also recorded in source file)",
+  "source_unit": "ug/L",
+  "raw_rows": 236,
+  "retained_boreholes": 236,
+  "excluded_invalid": 0,
+  "censored_lab_below_dl_count": 25,
+  "date_range": [
+    "1999-11-22",
+    "1999-11-27"
+  ],
+  "threshold_counts_ug_l": {
+    "at_or_below_10": 25,
+    "above_10": 211,
+    "above_10_through_50": 45,
+    "above_50": 166
+  },
+  "spatial_density_assessment": {
+    "median_nearest_neighbor_m": 75.6,
+    "within_100m_count": 162,
+    "within_200m_count": 226,
+    "supports_neighborhood_optimization": true,
+    "note": "Dense single-village survey (median 75.6 m spacing), suitable for independent small-area transferability testing. Because 89.4% of wells exceed 10 ug/L and only 25 candidate wells are <= 10 ug/L (all censored below lab detection limit), local switching coverage is inherently constrained."
+  }
+}
